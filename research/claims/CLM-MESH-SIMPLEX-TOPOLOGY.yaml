@@ -3,82 +3,114 @@ id: CLM-MESH-SIMPLEX-TOPOLOGY
 context: CTX-K-MESH-SIMPLEX
 acceptance: A1
 statement: 'kernels.mesh.simplex (kernels/mesh/simplex/include/imce/kernels/mesh/unstructured_mesh.h,
-  header-only, host only) gives one mesh type UnstructuredMesh<Dim> for dimensions 1, 2 and 3 (constrained
-  by GeometryDimension) with five cell types (CellType: interval, triangle, quadrilateral, tetrahedron,
-  hexahedron) built from coordinate and connectivity arrays (MakeUnstructuredMesh) with its full topology:
-  facets numbered by their sorted vertex lists, the cells on each side of a facet with their local numbers,
-  neighbours across facets, edges (2D and 3D), the boundary facets and the cells of every vertex; positivity
-  (a simplex or interval of positive determinant, a quadrilateral with positive corner determinants, a
-  hexahedron with positive Jacobian determinants at its eight corners and its eight two-point Gauss points)
-  and orientation repair (kRepair reorders each negatively oriented cell by the documented reorder and
-  counts it, kRequirePositive refuses it); cell measures, centroids and facet area vectors; and point
-  location (Locate: the lowest-index cell whose bounding box, widened by 16e-12 times its extent, holds
-  the point and whose inverse map takes it into the reference cell within 1e-12, with that reference point;
-  the affine inverse for intervals and simplices, Newton''s method from the centre and then from the centres
-  of the 4^D subcells whose corner images'' widened bounding box holds the point for quadrilaterals and
-  hexahedra, for which convergence is not proven). imce.kernels.mesh.simplex.unstructured_mesh (tests/unstructured_mesh_test.cc)
-  shows, against tables and values written in the test and brute-force scans written in tests/mesh_test_support.h:
-  the dimension, vertex, facet, facet-vertex and edge counts of the five types and their facet and edge
-  tables, equal to tables written out again; for each reference cell its measure (exactly; the hexahedron
-  within 4 * 2^-52 of 1), every facet on the boundary, each area vector pointing away from the cell''s
-  vertex average with length equal to the facet measure computed from its coordinates within 1e-15, the
-  area vectors of the cell summing exactly to zero, and no repaired cell; for the unit square as two triangles
-  every vertex count, edge, cell facet and edge, facet record (both cells and local numbers), all six
-  neighbour entries, the boundary list and the cells of every vertex written out; for box meshes of all
-  five types (7; 4 x 3 triangles and quadrilaterals; 3 x 2 x 2 tetrahedra and hexahedra, on the boxes
-  with axis k from -(k + 1)/2 to k + 1) that the facets are in strictly increasing order of their sorted
-  vertex lists, that the cells a scan finds containing each facet''s vertices are exactly its recorded
-  cells, that the boundary list, neighbours and cells'' local facets agree with that, that each cell''s
-  signed facet area vectors sum to zero within 1e-15, that the edges are sorted and equal the set of the
-  cells'' local edges, that the cells of every vertex equal a scan, that the Euler characteristic is 1
-  and that the measures are positive and add up to the box''s within 1e-14 relative; that flipping every
-  other cell of a box mesh of each type by the documented reorder is repaired back to the original vertex
-  lists with the original measures and half the cells counted, and refused with kInvalidArgument under
-  kRequirePositive; measures 3.5 (a convex quadrilateral, equal to the shoelace formula in the test),
-  2 within 8 * 2^-52 (a hexahedron with a slanted planar top, corner heights 1, 2, 3, 2), 9/4 within 9
-  * 2^-52 (a non-planar bilinear top, heights 1, 2, 4, 2), 4 (a tetrahedron) and 1.75 (an interval), and
-  the quadrilateral''s vertex average (1.25, 0.75); refusals: a cell type of another dimension (kInvalidArgument),
-  arrays that are not whole vertices or cells, no vertex or no cell (kShape), NaN or infinite coordinates
-  (kInvalidArgument), vertex indices outside the coordinates (kIndex), a cell naming a vertex twice, a
-  vertex in no cell, a collinear triangle, a zero-length interval, a flat tetrahedron, a non-convex and
-  a self-intersecting quadrilateral, a hexahedron with corner determinants of both signs, a hexahedron
-  (the map ((1 - 12 w) u, (1 - 5 w / 4) v, w) at the corners) whose corner determinants are positive but
-  whose Jacobian determinant is negative at the Gauss points, a facet in three cells, and two cells that
-  see a shared facet with the same orientation (triangles and intervals) (kInvalidArgument), and 2^31
-  + 1 vertices or cells (kShape, with every input array in an unreadable PROT_NONE reservation, so refused
-  before any element is read); moved-from and default meshes are empty. imce.kernels.mesh.simplex.point_location
-  (tests/point_location_test.cc) shows: at 400 pseudo-random points of [-1.25, 2.25]^D, for interval,
-  triangle and tetrahedron box meshes of [-1, 2]^D (6; 5 x 4; 3 x 3 x 2 cells), the located cell equal
-  to the lowest-index cell whose barycentric coordinates, solved in the test by Cramer''s rule, are inside
-  within 1e-12, with the reference point within 1e-12 of them, and kIndex when there is no such cell;
-  at 300 points of the quarter lattice of [0, 3]^D for quadrilateral and hexahedron box meshes of unit
-  cells, the lowest grid cell whose closed box holds the point, with the offset in that box as reference
-  point within 1e-12; for a non-affine quadrilateral, a hexahedron with a slanted planar top and one with
-  a non-planar top (corner heights 1, 2, 4, 2), the images under the test''s own bilinear and trilinear
-  maps of 25, 125 and 125 reference points located in cell 0 with those reference points within 1e-12,
-  and points outside them refused with kIndex; for the hexahedron whose corners are the images of the
-  cube''s under the injective trilinear map (u + f, v + f, w), f = uv - (31/4)(u - v)(2w - 1) (Jacobian
-  determinant 1 + u + v), where Newton''s method from the centre meets a singular Jacobian at the image
-  of (3/4, 1/4, 3/4), that point and 300 pseudo-random points located in cell 0 with their reference points
-  within 1e-12; for the triangle (0, 0), (1, 0), (1, 1) the point (-1.5e-12, -7.5e-13), whose reference
-  point (-7.5e-13, -7.5e-13) is inside within 1e-12 but which is outside the bounding box widened by 1e-12,
-  located with that reference point within 1e-24, and (-2.5e-12, -1.25e-12) refused with kIndex; points
-  on the shared diagonal of two triangles located in the lower cell, points inside each triangle with
-  the barycentric coordinates written in the test, and points 1e-9 and far outside refused with kIndex;
-  and a point coordinate that is NaN, infinite, of magnitude 2^501, 2^-501, the smallest subnormal or
-  the largest double refused with kInvalidArgument while the domain ends +-2^500, +-2^-500 and +-0 are
-  accepted. The limit 2^31 and the tolerance 1e-12 are the tests'' own constants, checked equal to the
-  header''s at compile time. The public headers compile with exceptions disabled (imce.kernels.mesh.simplex.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.mesh.simplex.docs), and imce.kernels.mesh.simplex.interface
-  checks research/interfaces/mesh_simplex.json against the headers: module and context, the set of header
-  files, dimensions [1, 2, 3] with unstructured_mesh.h naming the GeometryDimension constraint, the cell
-  types equal to the CellType enumerators in order, and the sets of public types and functions declared
-  at namespace scope. The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only
-  builds, on the remote test host; the log of each build records the version of the compiler its command
-  selects, of CMake and of Doxygen). These are the cases the tests show; they are not a proof for every
-  input.'
-status: proposed
+  header-only, host only) gives one mesh type UnstructuredMesh<Dim> for dimensions
+  1, 2 and 3 (constrained by GeometryDimension) with five cell types (CellType:
+  interval, triangle, quadrilateral, tetrahedron, hexahedron) built from coordinate
+  and connectivity arrays (MakeUnstructuredMesh) with its full topology: facets
+  numbered by their sorted vertex lists, the cells on each side of a facet with
+  their local numbers, neighbours across facets, edges (2D and 3D), the boundary
+  facets and the cells of every vertex; positivity (a simplex or interval of positive
+  determinant, a quadrilateral with positive corner determinants, a hexahedron with
+  positive Jacobian determinants at its eight corners and its eight two-point Gauss
+  points) and orientation repair (kRepair reorders each negatively oriented cell
+  by the documented reorder and counts it, kRequirePositive refuses it); cell measures,
+  centroids and facet area vectors; and point location (Locate: the lowest-index
+  cell whose bounding box, widened by 16e-12 times its extent, holds the point and
+  whose inverse map takes it into the reference cell within 1e-12, with that reference
+  point; the affine inverse for intervals and simplices, Newton''s method from the
+  centre and then from the centres of the 4^D subcells whose corner images'' widened
+  bounding box holds the point for quadrilaterals and hexahedra, for which convergence
+  is not proven). imce.kernels.mesh.simplex.unstructured_mesh (tests/unstructured_mesh_test.cc)
+  shows, against tables and values written in the test and brute-force scans written
+  in tests/mesh_test_support.h: the dimension, vertex, facet, facet-vertex and edge
+  counts of the five types and their facet and edge tables, equal to tables written
+  out again; for each reference cell its measure (exactly; the hexahedron within
+  4 * 2^-52 of 1), every facet on the boundary, each area vector pointing away from
+  the cell''s vertex average with length equal to the facet measure computed from
+  its coordinates within 1e-15, the area vectors of the cell summing exactly to
+  zero, and no repaired cell; for the unit square as two triangles every vertex
+  count, edge, cell facet and edge, facet record (both cells and local numbers),
+  all six neighbour entries, the boundary list and the cells of every vertex written
+  out; for box meshes of all five types (7; 4 x 3 triangles and quadrilaterals;
+  3 x 2 x 2 tetrahedra and hexahedra, on the boxes with axis k from -(k + 1)/2 to
+  k + 1) that the facets are in strictly increasing order of their sorted vertex
+  lists, that the cells a scan finds containing each facet''s vertices are exactly
+  its recorded cells, that the boundary list, neighbours and cells'' local facets
+  agree with that, that each cell''s signed facet area vectors sum to zero within
+  1e-15, that the edges are sorted and equal the set of the cells'' local edges,
+  that the cells of every vertex equal a scan, that the Euler characteristic is
+  1 and that the measures are positive and add up to the box''s within 1e-14 relative;
+  that flipping every other cell of a box mesh of each type by the documented reorder
+  is repaired back to the original vertex lists with the original measures and half
+  the cells counted, and refused with kInvalidArgument under kRequirePositive; measures
+  3.5 (a convex quadrilateral, equal to the shoelace formula in the test), 2 within
+  8 * 2^-52 (a hexahedron with a slanted planar top, corner heights 1, 2, 3, 2),
+  9/4 within 9 * 2^-52 (a non-planar bilinear top, heights 1, 2, 4, 2), 4 (a tetrahedron)
+  and 1.75 (an interval), and the quadrilateral''s vertex average (1.25, 0.75);
+  refusals: a cell type of another dimension (kInvalidArgument), arrays that are
+  not whole vertices or cells, no vertex or no cell (kShape), NaN or infinite coordinates
+  (kInvalidArgument), vertex indices outside the coordinates (kIndex), a cell naming
+  a vertex twice, a vertex in no cell, a collinear triangle, a zero-length interval,
+  a flat tetrahedron, a non-convex and a self-intersecting quadrilateral, a hexahedron
+  with corner determinants of both signs, a hexahedron (the map ((1 - 12 w) u, (1
+  - 5 w / 4) v, w) at the corners) whose corner determinants are positive but whose
+  Jacobian determinant is negative at the Gauss points, a facet in three cells,
+  and two cells that see a shared facet with the same orientation (triangles and
+  intervals) (kInvalidArgument), and 2^31 + 1 vertices or cells (kShape, with every
+  input array in an unreadable PROT_NONE reservation, so refused before any element
+  is read); moved-from and default meshes are empty. imce.kernels.mesh.simplex.point_location
+  (tests/point_location_test.cc) shows: at 400 pseudo-random points of [-1.25, 2.25]^D,
+  for interval, triangle and tetrahedron box meshes of [-1, 2]^D (6; 5 x 4; 3 x
+  3 x 2 cells), the located cell equal to the lowest-index cell whose barycentric
+  coordinates, solved in the test by Cramer''s rule, are inside within 1e-12, with
+  the reference point within 1e-12 of them, and kIndex when there is no such cell;
+  at 300 points of the quarter lattice of [0, 3]^D for quadrilateral and hexahedron
+  box meshes of unit cells, the lowest grid cell whose closed box holds the point,
+  with the offset in that box as reference point within 1e-12; for a non-affine
+  quadrilateral, a hexahedron with a slanted planar top and one with a non-planar
+  top (corner heights 1, 2, 4, 2), the images under the test''s own bilinear and
+  trilinear maps of 25, 125 and 125 reference points located in cell 0 with those
+  reference points within 1e-12, and points outside them refused with kIndex; for
+  the hexahedron whose corners are the images of the cube''s under the injective
+  trilinear map (u + f, v + f, w), f = uv - (31/4)(u - v)(2w - 1) (Jacobian determinant
+  1 + u + v), where Newton''s method from the centre meets a singular Jacobian at
+  the image of (3/4, 1/4, 3/4), that point and 300 pseudo-random points located
+  in cell 0 with their reference points within 1e-12; for the triangle (0, 0), (1,
+  0), (1, 1) the point (-1.5e-12, -7.5e-13), whose reference point (-7.5e-13, -7.5e-13)
+  is inside within 1e-12 but which is outside the bounding box widened by 1e-12,
+  located with that reference point within 1e-24, and (-2.5e-12, -1.25e-12) refused
+  with kIndex; points on the shared diagonal of two triangles located in the lower
+  cell, points inside each triangle with the barycentric coordinates written in
+  the test, and points 1e-9 and far outside refused with kIndex; and a point coordinate
+  that is NaN, infinite, of magnitude 2^501, 2^-501, the smallest subnormal or the
+  largest double refused with kInvalidArgument while the domain ends +-2^500, +-2^-500
+  and +-0 are accepted. The limit 2^31 and the tolerance 1e-12 are the tests'' own
+  constants, checked equal to the header''s at compile time. The public headers
+  compile with exceptions disabled (imce.kernels.mesh.simplex.no_exceptions), Doxygen
+  reports no warning for them (imce.kernels.mesh.simplex.docs), and imce.kernels.mesh.simplex.interface
+  checks research/interfaces/mesh_simplex.json against the headers: module and context,
+  the set of header files, dimensions [1, 2, 3] with unstructured_mesh.h naming
+  the GeometryDimension constraint, the cell types equal to the CellType enumerators
+  in order, and the sets of public types and functions declared at namespace scope.
+  The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only
+  builds, on the remote test host; the log of each build records the version of
+  the compiler its command selects, of CMake and of Doxygen). These are the cases
+  the tests show; they are not a proof for every input.'
+status: verified
 inputs:
 - kernels/mesh/simplex
 - research/interfaces/mesh_simplex.json
-evidence: []
+evidence:
+- EVD-MESH-SIMPLEX-DEBUG-GCC-3
+- EVD-MESH-SIMPLEX-DEBUG-CLANG-3
+- EVD-MESH-SIMPLEX-RELEASE-GCC-3
+- EVD-MESH-SIMPLEX-RELEASE-CLANG-3
+- EVD-MESH-SIMPLEX-REVIEW-3
+input_hashes:
+  claim: ca7bdcaeb79b7777cb22ba507c11220abb1ca0337f8bf9b3ab14ba5166059b5e
+  kernels: e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c
+  kernels/mesh: ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45
+  kernels/mesh/simplex: d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d
+  research/interfaces/mesh_simplex.json: 031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd
+sealed_at: '2026-12-29T03:24:03+00:00'
+sealed_commit: 11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c
