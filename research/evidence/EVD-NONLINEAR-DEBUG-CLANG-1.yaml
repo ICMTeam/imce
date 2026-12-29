@@ -1,0 +1,41 @@
+kind: Evidence
+id: EVD-NONLINEAR-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: fail
+commit: b22939b6d2fd449da0dbe9d6ffc8dcee1ec89f3a
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]nonlinear[.]' -V
+recorded_at: '2026-12-29T10:42:20+00:00'
+sources:
+- path: .imce-evidence/CTX-K-NONLINEAR/debug-clang-1.log
+  sha256: a2ae702f958cb48e4037bbfd0c2bc745268347c2d79b520d6f85c11900303cb3
+  size: 1849
+  excerpt: 'command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21
+    && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset
+    cpu-debug && ctest --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-cla
+
+    CMake Error: The source directory "<remote>/work/cpu-debug" does not exist.
+
+    == imce-os remote 0cc736a5f212b0e1ee8939995bc3c16f exit 1
+
+    == imce-os remote: exit status 1, inputs digest 465719a162e3322955a45a81c20c0241fce351eee5ce0a0e57ac422d633c22b1
+    on the host before and after'
+tested_inputs:
+  kernels: efa57f9559af694e45474c36cfd59d0e3a7372901f2ccd3456dde16e47ef6a7a
+  kernels/algebra: 4424c7efe8a74149dde0923b7f91f4d792d7fc7a9a7a744a3c2fad7b10ec05df
+  kernels/algebra/nonlinear: b5ae06911a6707c5327984f94bea22ec6c00dd34b9416e96e07c19fd21d6f723
+supports:
+- CLM-NONLINEAR-SOLVERS
+- CLM-NONLINEAR-BRACKET-AGREE
+claim_specs:
+  CLM-NONLINEAR-SOLVERS: da1e53e2caf582c7ebad81fb6009eb3967caa4629f822dc9d7696263e979dac7
+  CLM-NONLINEAR-BRACKET-AGREE: b835c2fe9fbec62afdb7a56549ca91901ef82405bca15e71b4c981ca220afbe9
+config: clang-21
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-K-DIRECT: ca1a102071392044d806c40aedcc9c8a1c5396a37f9dea16b28ff793bb8598ba
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 375d80900cf41966d877fc6aee536bb14909e9681b9beb50045d5ffd821abb60
