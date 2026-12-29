@@ -1,0 +1,79 @@
+kind: Evidence
+id: EVD-MESH-SIMPLEX-DEBUG-CLANG-3
+type: test
+by: claude
+verdict: pass
+commit: a036ee9a5ef693d691d7225b20e06162d68e077a
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]mesh[.]simplex[.]' -V
+recorded_at: '2026-12-29T02:39:14+00:00'
+sources:
+- path: .imce-evidence/CTX-K-MESH-SIMPLEX/debug-clang-3.log
+  sha256: 56a5b5d70489dd95df45e0337a4f0ac5007919a4222f393608061bc63e180709
+  size: 149353
+  excerpt: '250: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-clang++-21"
+    "--target" "imce_kernels_mesh_simplex_no_exceptions"
+
+    250: Test timeout computed to be: 7200
+
+    7/9 Test #250: imce.kernels.mesh.simplex.no_exceptions .......   Passed    0.10
+    sec
+
+    test 251
+
+    251: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/mesh/simplex/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-clang++-21" "-DWORK=<remote>/work/build/cpu-debug-clang++-21/
+
+    251: Test timeout computed to be: 7200
+
+    251: doxygen exit: 0
+
+    8/9 Test #251: imce.kernels.mesh.simplex.docs ................   Passed    0.17
+    sec
+
+    test 252
+
+    252: Test command: /usr/bin/cmake "-DJSON=<remote>/work/research/interfaces/mesh_simplex.json"
+    "-DINCLUDE=<remote>/work/kernels/mesh/simplex/include" "-P" "<remote>/work/kernels/mesh/simplex/cmake/check_interface.cmake"
+
+    252: Test timeout computed to be: 7200
+
+    9/9 Test #252: imce.kernels.mesh.simplex.interface ...........   Passed    0.06
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 9
+
+    Label Time Summary:
+
+    docs       =   0.17 sec*proc (1 test)
+
+    kernels    =   7.39 sec*proc (9 tests)
+
+    Total Test time (real) =   7.42 sec
+
+    == imce-os remote 43d9d76a411324c61951c95c433e6182 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 1f75e46da2356266229dc248b2b49644cec9b96b335448b1c502376b19974384
+    on the host before and after'
+tested_inputs:
+  kernels: e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c
+  kernels/mesh: ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45
+  kernels/mesh/simplex: d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d
+  research/interfaces/mesh_simplex.json: 031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd
+supports:
+- CLM-MESH-SIMPLEX-TOPOLOGY
+- CLM-MESH-SIMPLEX-REFINE
+- CLM-MESH-SIMPLEX-IO
+claim_specs:
+  CLM-MESH-SIMPLEX-TOPOLOGY: 24e4e6395441f1fc66f245a69b27fe50f3cbb78d6112c57cbbfef342183f5f7c
+  CLM-MESH-SIMPLEX-REFINE: 27c2054d578d4caab2ed255de774a559dbc5ada34599d084ab998b07792c5692
+  CLM-MESH-SIMPLEX-IO: adf67a50164a2fb1bd68efd96d3679b2c4a9c42b81ba480723549dc2883dde6b
+config: clang-21
+input_exports:
+  CTX-K-MESH-GRID: c0b18d3a2eef1078f3e2000e8105e1ce89030ebdb739a01d3bf63cfcfcd99116
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: a5887f4cb2b47d15dd1ebb72e325ce8b22bd9c20f52b0d1accf6f316a1e4e094
