@@ -13,7 +13,6 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <span>
 #include <utility>
 #include <vector>
@@ -44,10 +43,9 @@ static_assert(kMeshLocateTolerance == 1e-12);
 constexpr double kHexVolumeTolerance = 4 * 0x1p-52;
 
 template <std::size_t D>
-Result<UnstructuredMesh<D>> Make(
-    CellType type, const std::vector<double>& x,
-    const std::vector<index_t>& c,
-    MeshOrientation o = MeshOrientation::kRepair) {
+Result<UnstructuredMesh<D>> Make(CellType type, const std::vector<double>& x,
+                                 const std::vector<index_t>& c,
+                                 MeshOrientation o = MeshOrientation::kRepair) {
   return MakeUnstructuredMesh<D>(type, x, c, o);
 }
 
@@ -71,6 +69,7 @@ std::vector<double> ReferenceCoordinates(CellType type) {
 
 std::vector<index_t> Iota(int n) {
   std::vector<index_t> v;
+  v.reserve(static_cast<std::size_t>(n));
   for (int i = 0; i < n; ++i) {
     v.push_back(i);
   }
@@ -101,15 +100,14 @@ TEST(CellTypes, FacetAndEdgeTablesEqualTheWrittenTables) {
   const std::vector<std::vector<int>> hex_f{{0, 3, 2, 1}, {4, 5, 6, 7},
                                             {0, 1, 5, 4}, {1, 2, 6, 5},
                                             {2, 3, 7, 6}, {3, 0, 4, 7}};
-  const std::vector<std::vector<int>> hex_e{
-      {0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6},
-      {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+  const std::vector<std::vector<int>> hex_e{{0, 1}, {1, 2}, {2, 3}, {3, 0},
+                                            {4, 5}, {5, 6}, {6, 7}, {7, 4},
+                                            {0, 4}, {1, 5}, {2, 6}, {3, 7}};
   const std::vector<std::vector<int>> tet_e{{0, 1}, {0, 2}, {0, 3},
                                             {1, 2}, {1, 3}, {2, 3}};
   for (int j = 0; j < 4; ++j) {
     for (int i = 0; i < 3; ++i) {
-      EXPECT_EQ(CellFacetVertices(CellType::kTetrahedron, j)[i],
-                tet_f[j][i]);
+      EXPECT_EQ(CellFacetVertices(CellType::kTetrahedron, j)[i], tet_f[j][i]);
     }
   }
   for (int j = 0; j < 6; ++j) {
@@ -133,10 +131,8 @@ TEST(CellTypes, FacetAndEdgeTablesEqualTheWrittenTables) {
     EXPECT_EQ(CellEdgeVertices(CellType::kTriangle, j)[0], tri_f[j][0]);
   }
   for (int j = 0; j < 4; ++j) {
-    EXPECT_EQ(CellFacetVertices(CellType::kQuadrilateral, j)[0],
-              quad_f[j][0]);
-    EXPECT_EQ(CellFacetVertices(CellType::kQuadrilateral, j)[1],
-              quad_f[j][1]);
+    EXPECT_EQ(CellFacetVertices(CellType::kQuadrilateral, j)[0], quad_f[j][0]);
+    EXPECT_EQ(CellFacetVertices(CellType::kQuadrilateral, j)[1], quad_f[j][1]);
   }
   EXPECT_EQ(CellFacetVertices(CellType::kInterval, 0)[0], 0);
   EXPECT_EQ(CellFacetVertices(CellType::kInterval, 1)[0], 1);
@@ -149,8 +145,8 @@ TEST(CellTypes, FacetAndEdgeTablesEqualTheWrittenTables) {
 template <std::size_t D>
 void CheckReferenceCell(CellType type, double measure, double tolerance) {
   SCOPED_TRACE(static_cast<int>(type));
-  Result<UnstructuredMesh<D>> m = Make<D>(type, ReferenceCoordinates(type),
-                                          Iota(CellVertexCount(type)));
+  Result<UnstructuredMesh<D>> m =
+      Make<D>(type, ReferenceCoordinates(type), Iota(CellVertexCount(type)));
   ASSERT_TRUE(m.ok()) << m.status().message();
   EXPECT_NEAR(m->CellMeasure(0), measure, tolerance);
   EXPECT_EQ(m->facet_count(), CellFacetCount(type));
@@ -186,7 +182,8 @@ void CheckReferenceCell(CellType type, double measure, double tolerance) {
       // two edges (triangle) or of the diagonals (quadrilateral).
       const P<3> a = Minus(fv[1], fv[0]);
       const P<3> b = fv.size() == 3 ? Minus(fv[2], fv[0]) : Minus(fv[3], fv[0]);
-      const P<3> cr{(a[1] * b[2]) - (a[2] * b[1]), (a[2] * b[0]) - (a[0] * b[2]),
+      const P<3> cr{(a[1] * b[2]) - (a[2] * b[1]),
+                    (a[2] * b[0]) - (a[0] * b[2]),
                     (a[0] * b[1]) - (a[1] * b[0])};
       area = std::sqrt((cr[0] * cr[0]) + (cr[1] * cr[1]) + (cr[2] * cr[2])) *
              (fv.size() == 3 ? 0.5 : 1.0);
@@ -211,8 +208,8 @@ TEST(UnstructuredMesh, ReferenceCellsHaveTheirMeasureAndOutwardFacets) {
 
 // The unit square as two triangles, every topological fact written out.
 TEST(UnstructuredMesh, TwoTrianglesHaveTheWrittenTopology) {
-  Result<UnstructuredMesh<2>> m =
-      Make<2>(CellType::kTriangle, {0, 0, 1, 0, 1, 1, 0, 1}, {0, 1, 2, 0, 2, 3});
+  Result<UnstructuredMesh<2>> m = Make<2>(
+      CellType::kTriangle, {0, 0, 1, 0, 1, 1, 0, 1}, {0, 1, 2, 0, 2, 3});
   ASSERT_TRUE(m.ok());
   EXPECT_EQ(m->vertex_count(), 4);
   EXPECT_EQ(m->cell_count(), 2);
@@ -271,6 +268,7 @@ void CheckFacets(const UnstructuredMesh<D>& m) {
   std::vector<index_t> boundary;
   for (index_t f = 0; f < m.facet_count(); ++f) {
     std::vector<index_t> fv;
+    fv.reserve(static_cast<std::size_t>(FacetVertexCount(type)));
     for (int j = 0; j < FacetVertexCount(type); ++j) {
       fv.push_back(m.FacetVertex(f, j));
     }
@@ -310,10 +308,12 @@ void CheckFacets(const UnstructuredMesh<D>& m) {
         sum[k] += sign * m.FacetAreaVector(f)[k];
       }
       std::vector<index_t> local;
+      local.reserve(static_cast<std::size_t>(FacetVertexCount(type)));
       for (int i = 0; i < FacetVertexCount(type); ++i) {
         local.push_back(m.CellVertex(c, CellFacetVertices(type, j)[i]));
       }
       std::vector<index_t> fv;
+      fv.reserve(static_cast<std::size_t>(FacetVertexCount(type)));
       for (int i = 0; i < FacetVertexCount(type); ++i) {
         fv.push_back(m.FacetVertex(f, i));
       }
@@ -505,7 +505,8 @@ TEST(UnstructuredMesh, RefusesInvalidInputs) {
     ExpectRefused(Make<2>(t, x, c).status(), code);
   };
   // A cell type of another dimension.
-  refuse2(CellType::kTetrahedron, sq, {0, 1, 2, 3}, ErrorCode::kInvalidArgument);
+  refuse2(CellType::kTetrahedron, sq, {0, 1, 2, 3},
+          ErrorCode::kInvalidArgument);
   refuse2(CellType::kInterval, sq, {0, 1}, ErrorCode::kInvalidArgument);
   // Arrays that are not whole vertices or cells; no vertex; no cell.
   refuse2(CellType::kTriangle, {0, 0, 1}, {0, 1, 2}, ErrorCode::kShape);
@@ -545,12 +546,12 @@ TEST(UnstructuredMesh, RefusesInvalidInputs) {
 TEST(UnstructuredMesh, RefusesFoldedHexahedronAndBadTopology) {
   // The unit cube with its top corner 6 pushed through the bottom: the
   // corner determinants take both signs.
-  ExpectRefused(Make<3>(CellType::kHexahedron,
-                        {0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1,
-                         0.2, 0.2, -2, 0, 1, 1},
-                        Iota(8))
-                    .status(),
-                ErrorCode::kInvalidArgument);
+  ExpectRefused(
+      Make<3>(CellType::kHexahedron, {0, 0, 0, 1, 0, 0, 1,   1,   0,  0, 1, 0,
+                                      0, 0, 1, 1, 0, 1, 0.2, 0.2, -2, 0, 1, 1},
+              Iota(8))
+          .status(),
+      ErrorCode::kInvalidArgument);
   // Three triangles on one edge (0, 1): a facet in three cells.
   ExpectRefused(Make<2>(CellType::kTriangle, {0, 0, 1, 0, 0, 1, 0, -1, 2, 2},
                         {0, 1, 2, 1, 0, 3, 0, 1, 4})
@@ -558,19 +559,19 @@ TEST(UnstructuredMesh, RefusesFoldedHexahedronAndBadTopology) {
                 ErrorCode::kInvalidArgument);
   // Two positive triangles on the same side of edge (0, 1): overlapping,
   // so they see the edge with the same orientation.
-  ExpectRefused(Make<2>(CellType::kTriangle, {0, 0, 1, 0, 0, 1, 1, 1},
-                        {0, 1, 2, 0, 1, 3})
-                    .status(),
-                ErrorCode::kInvalidArgument);
+  ExpectRefused(
+      Make<2>(CellType::kTriangle, {0, 0, 1, 0, 0, 1, 1, 1}, {0, 1, 2, 0, 1, 3})
+          .status(),
+      ErrorCode::kInvalidArgument);
   // Two positive intervals (0, 1) on [0, 1] and (2, 1) on [0.5, 1]
   // overlap: vertex 1 is the right end (local facet 1) of both.
   ExpectRefused(Make<1>(CellType::kInterval, {0, 1, 0.5}, {0, 1, 2, 1},
                         MeshOrientation::kRequirePositive)
                     .status(),
                 ErrorCode::kInvalidArgument);
-  ExpectRefused(Make<1>(CellType::kInterval, {0, 1, 0.5}, {0, 1, 2, 1})
-                    .status(),
-                ErrorCode::kInvalidArgument);
+  ExpectRefused(
+      Make<1>(CellType::kInterval, {0, 1, 0.5}, {0, 1, 2, 1}).status(),
+      ErrorCode::kInvalidArgument);
 }
 
 // 2^31 + 1 vertices (or cells) are refused before the coordinates are
@@ -578,9 +579,8 @@ TEST(UnstructuredMesh, RefusesFoldedHexahedronAndBadTopology) {
 TEST(UnstructuredMesh, RefusesMoreThanTwoToTheThirtyOneEntities) {
   const std::size_t n = static_cast<std::size_t>(kSpecMaxEntities) + 1;
   const std::size_t bytes = 2 * n * sizeof(index_t);
-  void* p = mmap(nullptr, bytes, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS |
-                                                MAP_NORESERVE,
-                 -1, 0);
+  void* p = mmap(nullptr, bytes, PROT_READ,
+                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
   ASSERT_NE(p, MAP_FAILED);
   const std::span<const double> many_x(static_cast<const double*>(p), n);
   const std::span<const index_t> many_c(static_cast<const index_t*>(p), 2 * n);

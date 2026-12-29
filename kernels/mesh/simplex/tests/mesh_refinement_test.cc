@@ -17,7 +17,6 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/kernels/mesh/mesh_generation.h"
-#include "imce/kernels/mesh/shapes.h"
 #include "imce/kernels/mesh/unstructured_mesh.h"
 #include "mesh_test_support.h"
 
@@ -55,8 +54,8 @@ std::vector<std::vector<P<D>>> ExpectedChildren(CellType type,
     const P<D> m01 = Mid(v[0], v[1]);
     const P<D> m02 = Mid(v[0], v[2]);
     const P<D> m12 = Mid(v[1], v[2]);
-    return {{v[0], m01, m02}, {m01, v[1], m12}, {m02, m12, v[2]},
-            {m01, m12, m02}};
+    return {
+        {v[0], m01, m02}, {m01, v[1], m12}, {m02, m12, v[2]}, {m01, m12, m02}};
   }
   if (type == CellType::kTetrahedron) {
     const P<D> m01 = Mid(v[0], v[1]);
@@ -65,9 +64,8 @@ std::vector<std::vector<P<D>>> ExpectedChildren(CellType type,
     const P<D> m12 = Mid(v[1], v[2]);
     const P<D> m13 = Mid(v[1], v[3]);
     const P<D> m23 = Mid(v[2], v[3]);
-    return {{v[0], m01, m02, m03}, {m01, v[1], m12, m13},
-            {m02, m12, v[2], m23}, {m03, m13, m23, v[3]},
-            {m01, m02, m03, m13},  {m01, m02, m13, m12},
+    return {{v[0], m01, m02, m03}, {m01, v[1], m12, m13}, {m02, m12, v[2], m23},
+            {m03, m13, m23, v[3]}, {m01, m02, m03, m13},  {m01, m02, m13, m12},
             {m02, m03, m13, m23},  {m02, m12, m23, m13}};
   }
   // Tensor cells: child k holds parent corner k; its corners are the
@@ -107,8 +105,8 @@ void CheckRefinement(const UnstructuredMesh<D>& coarse) {
   const bool tensor =
       type == CellType::kQuadrilateral || type == CellType::kHexahedron;
   const extent_t edges = D == 1 ? coarse.cell_count() : coarse.edge_count();
-  const extent_t faces = type == CellType::kHexahedron ? coarse.facet_count()
-                                                       : 0;
+  const extent_t faces =
+      type == CellType::kHexahedron ? coarse.facet_count() : 0;
   EXPECT_EQ(fine.vertex_count(), coarse.vertex_count() + edges + faces +
                                      (tensor ? coarse.cell_count() : 0));
   const extent_t kids = extent_t{1} << D;
@@ -157,8 +155,9 @@ void CheckRefinement(const UnstructuredMesh<D>& coarse) {
                 kMeasureTolerance * coarse.CellMeasure(c));
   }
   // Conforming: each boundary facet splits into 2^(D-1).
-  EXPECT_EQ(fine.BoundaryFacets().size(),
-            coarse.BoundaryFacets().size() * static_cast<std::size_t>(kids / 2));
+  EXPECT_EQ(
+      fine.BoundaryFacets().size(),
+      coarse.BoundaryFacets().size() * static_cast<std::size_t>(kids / 2));
 }
 
 TEST(MeshRefinement, ChildrenEqualTheDefinitions) {
@@ -186,11 +185,11 @@ TEST(MeshRefinement, GeneralCellsRefineByTheirMaps) {
   Result<UnstructuredMesh<2>> t = MakeUnstructuredMesh<2>(
       CellType::kTriangle, std::vector<double>{0.1, 0.2, 2.3, 0.4, 0.7, 1.9},
       std::vector<index_t>{0, 1, 2});
-  Result<UnstructuredMesh<3>> te = MakeUnstructuredMesh<3>(
-      CellType::kTetrahedron,
-      std::vector<double>{0.1, 0.0, 0.3, 1.7, 0.2, 0.1, 0.4, 1.3, 0.2, 0.3,
-                          0.2, 1.1},
-      std::vector<index_t>{0, 1, 2, 3});
+  Result<UnstructuredMesh<3>> te =
+      MakeUnstructuredMesh<3>(CellType::kTetrahedron,
+                              std::vector<double>{0.1, 0.0, 0.3, 1.7, 0.2, 0.1,
+                                                  0.4, 1.3, 0.2, 0.3, 0.2, 1.1},
+                              std::vector<index_t>{0, 1, 2, 3});
   Result<UnstructuredMesh<2>> q = MakeUnstructuredMesh<2>(
       CellType::kQuadrilateral, std::vector<double>{0, 0, 2, 0, 3, 2, 0, 1},
       std::vector<index_t>{0, 1, 2, 3});
@@ -221,9 +220,9 @@ TEST(MeshRefinement, TwoLevelsKeepTheTotalMeasure) {
   }
   EXPECT_NEAR(total, 6.0, 1e-13);
   // V - E + F - C of a box stays 1.
-  EXPECT_EQ(b->vertex_count() - b->edge_count() + b->facet_count() -
-                b->cell_count(),
-            1);
+  EXPECT_EQ(
+      b->vertex_count() - b->edge_count() + b->facet_count() - b->cell_count(),
+      1);
 }
 
 TEST(MeshRefinement, RefusesAnEmptyMeshAndAnInvalidChild) {
@@ -234,9 +233,8 @@ TEST(MeshRefinement, RefusesAnEmptyMeshAndAnInvalidChild) {
   // A hexahedron (coordinates in eighths) whose corner determinants are
   // all positive while its trilinear Jacobian is negative at a corner of
   // a child: accepted as a cell, its refinement refused.
-  const std::vector<P<3>> v{{-4, -3, 4}, {12, -4, 4}, {4, 6, -1},
-                            {4, 12, 4},  {-1, -1, 8}, {4, -3, 7},
-                            {5, 12, 4},  {-3, 7, 12}};
+  const std::vector<P<3>> v{{-4, -3, 4}, {12, -4, 4}, {4, 6, -1}, {4, 12, 4},
+                            {-1, -1, 8}, {4, -3, 7},  {5, 12, 4}, {-3, 7, 12}};
   std::vector<double> x;
   std::vector<P<3>> corners;
   for (const P<3>& p : v) {
@@ -275,20 +273,20 @@ TEST(MeshRefinement, CountsAboveTheLimitAreRefusedBeforeAllocation) {
   namespace detail = internal_kernels_mesh_refinement;
   constexpr extent_t kCap = extent_t{1} << 31;
   // Tetrahedra: 8 children, so 2^28 cells are the most.
-  EXPECT_TRUE(detail::RefinedVertices(CellType::kTetrahedron, 10, 20, 0,
-                                      kCap / 8)
-                  .ok());
-  EXPECT_EQ(detail::RefinedVertices(CellType::kTetrahedron, 10, 20, 0,
-                                    (kCap / 8) + 1)
-                .status()
-                .code(),
-            ErrorCode::kShape);
+  EXPECT_TRUE(
+      detail::RefinedVertices(CellType::kTetrahedron, 10, 20, 0, kCap / 8)
+          .ok());
+  EXPECT_EQ(
+      detail::RefinedVertices(CellType::kTetrahedron, 10, 20, 0, (kCap / 8) + 1)
+          .status()
+          .code(),
+      ErrorCode::kShape);
   // Triangles: 4 children; hexahedra add faces and centres.
-  EXPECT_EQ(detail::RefinedVertices(CellType::kTriangle, 1, 1, 0,
-                                    (kCap / 4) + 1)
-                .status()
-                .code(),
-            ErrorCode::kShape);
+  EXPECT_EQ(
+      detail::RefinedVertices(CellType::kTriangle, 1, 1, 0, (kCap / 4) + 1)
+          .status()
+          .code(),
+      ErrorCode::kShape);
   EXPECT_EQ(*detail::RefinedVertices(CellType::kHexahedron, 27, 54, 36, 8),
             27 + 54 + 36 + 8);
   EXPECT_EQ(*detail::RefinedVertices(CellType::kQuadrilateral, 9, 12, 0, 4),

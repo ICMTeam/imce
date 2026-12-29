@@ -44,16 +44,15 @@ bool Use(CellType type) {
     return false;
   }
   const UnstructuredMesh<D>& m = *box;
-  bool ok = m.cell_count() > 0 && m.vertex_count() > 0 &&
-            m.facet_count() > 0 && m.edge_count() >= 0 &&
-            m.repaired_cells() == 0 && m.CellVertex(0, 0) >= 0 &&
-            m.CellFacet(0, 0) >= 0 && m.Facet(0).first >= 0 &&
-            m.FacetVertex(0, 0) >= 0 && m.Neighbour(0, 0) >= -1 &&
-            !m.BoundaryFacets().empty() && !m.VertexCells(0).empty() &&
-            m.CellMeasure(0) > 0.0 && m.Vertex(0)[0] <= 2.0 &&
-            m.CellCentroid(0)[0] <= 2.0 && m.FacetAreaVector(0)[0] <= 1e9 &&
-            m.Locate(lo).ok() && m.cell_type() == type &&
-            UnstructuredMesh<D>::dimension() == D;
+  bool ok = m.cell_count() > 0 && m.vertex_count() > 0 && m.facet_count() > 0 &&
+            m.edge_count() >= 0 && m.repaired_cells() == 0 &&
+            m.CellVertex(0, 0) >= 0 && m.CellFacet(0, 0) >= 0 &&
+            m.Facet(0).first >= 0 && m.FacetVertex(0, 0) >= 0 &&
+            m.Neighbour(0, 0) >= -1 && !m.BoundaryFacets().empty() &&
+            !m.VertexCells(0).empty() && m.CellMeasure(0) > 0.0 &&
+            m.Vertex(0)[0] <= 2.0 && m.CellCentroid(0)[0] <= 2.0 &&
+            m.FacetAreaVector(0)[0] <= 1e9 && m.Locate(lo).ok() &&
+            m.cell_type() == type && UnstructuredMesh<D>::dimension() == D;
   if constexpr (D >= 2) {
     ok = ok && m.CellEdge(0, 0) >= 0 && m.EdgeVertex(0, 0) >= 0;
   }
@@ -79,15 +78,15 @@ bool UseGenerators() {
     cells[a] = 4;
   }
   Result<DistanceMesh<D>> d = MakeDistanceMesh<D>(Distance<D>, lo, hi, cells);
-  const std::string_view text = "";
+  const std::string_view text;
   Result<UnstructuredMesh<D>> g = ReadGmshMesh<D>(text);
   Result<UnstructuredMesh<D>> v = ReadVtkMesh<D>(text);
   Result<UnstructuredMesh<D>> gf =
       ReadGmshMeshFile<D>(std::filesystem::path("missing.msh"), 1024);
   Result<UnstructuredMesh<D>> vf = ReadVtkMeshFile<D>(
       std::filesystem::path("missing.vtk"), 1024, MeshOrientation::kRepair);
-  return d.ok() && d->boundary_vertices >= d->projected_vertices &&
-         !g.ok() && !v.ok() && !gf.ok() && !vf.ok() &&
+  return d.ok() && d->boundary_vertices >= d->projected_vertices && !g.ok() &&
+         !v.ok() && !gf.ok() && !vf.ok() &&
          RefinementChildren(CellType::kHexahedron) == 8 &&
          CellTypeDimension(CellType::kTriangle) == 2 &&
          CellEdgeVertices(CellType::kTetrahedron, 0)[1] == 1;

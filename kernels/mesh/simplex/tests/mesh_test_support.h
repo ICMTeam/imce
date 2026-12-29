@@ -28,10 +28,14 @@ inline constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 // Numbers outside the numeric domain (docs/OS.md): not finite, or nonzero
 // of magnitude outside [2^-500, 2^500].
 inline std::vector<double> OutsideDomain() {
-  return {kNaN,      kInf,
-          -kInf,     0x1p501,
-          -0x1p501,  0x1p-501,
-          -0x1p-501, std::numeric_limits<double>::denorm_min(),
+  return {kNaN,
+          kInf,
+          -kInf,
+          0x1p501,
+          -0x1p501,
+          0x1p-501,
+          -0x1p-501,
+          std::numeric_limits<double>::denorm_min(),
           std::numeric_limits<double>::max()};
 }
 
@@ -145,6 +149,7 @@ P<D> At(const UnstructuredMesh<D>& m, index_t v) {
 template <std::size_t D>
 std::vector<P<D>> CellCorners(const UnstructuredMesh<D>& m, index_t c) {
   std::vector<P<D>> v;
+  v.reserve(static_cast<std::size_t>(CellVertexCount(m.cell_type())));
   for (int j = 0; j < CellVertexCount(m.cell_type()); ++j) {
     v.push_back(At(m, m.CellVertex(c, j)));
   }
@@ -159,8 +164,7 @@ double SimplexMeasure(const std::vector<P<D>>& v) {
   } else if constexpr (D == 2) {
     return 0.5 * Det2(Minus(v[1], v[0]), Minus(v[2], v[0]));
   } else {
-    return Det3(Minus(v[1], v[0]), Minus(v[2], v[0]), Minus(v[3], v[0])) /
-           6.0;
+    return Det3(Minus(v[1], v[0]), Minus(v[2], v[0]), Minus(v[3], v[0])) / 6.0;
   }
 }
 
@@ -168,6 +172,7 @@ double SimplexMeasure(const std::vector<P<D>>& v) {
 template <std::size_t D>
 std::vector<index_t> SortedCell(const UnstructuredMesh<D>& m, index_t c) {
   std::vector<index_t> v;
+  v.reserve(static_cast<std::size_t>(CellVertexCount(m.cell_type())));
   for (int j = 0; j < CellVertexCount(m.cell_type()); ++j) {
     v.push_back(m.CellVertex(c, j));
   }

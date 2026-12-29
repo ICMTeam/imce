@@ -133,7 +133,9 @@ template <std::size_t Dim>
   const CellType type = mesh.cell_type();
   std::array<index_t, 27> l{};
   const auto at = [](const std::array<int, 3>& p) {
-    return static_cast<std::size_t>(p[0] + (3 * p[1]) + (9 * p[2]));
+    return static_cast<std::size_t>(p[0]) +
+           (3 * static_cast<std::size_t>(p[1])) +
+           (9 * static_cast<std::size_t>(p[2]));
   };
   const int corners = CellVertexCount(type);
   for (int v = 0; v < corners; ++v) {
@@ -245,8 +247,9 @@ void RefinedCells(const UnstructuredMesh<Dim>& mesh,
           const std::array<int, 3> o = Corner(k);
           for (int j = 0; j < n; ++j) {
             const std::array<int, 3> p = Corner(j);
-            const auto i = static_cast<std::size_t>(
-                (o[0] + p[0]) + (3 * (o[1] + p[1])) + (9 * (o[2] + p[2])));
+            const std::size_t i = static_cast<std::size_t>(o[0] + p[0]) +
+                                  (3 * static_cast<std::size_t>(o[1] + p[1])) +
+                                  (9 * static_cast<std::size_t>(o[2] + p[2]));
             conn[w++] = l.at(i);
           }
         }
@@ -261,14 +264,15 @@ void RefinedCells(const UnstructuredMesh<Dim>& mesh,
       lp[2] = base[0] + c;
     } else {
       for (int e = 0; e < CellEdgeCount(type); ++e) {
-        lp.at(static_cast<std::size_t>(n + e)) = base[0] + mesh.CellEdge(c, e);
+        lp.at(static_cast<std::size_t>(n) + static_cast<std::size_t>(e)) =
+            base[0] + mesh.CellEdge(c, e);
       }
     }
     for (int k = 0; k < children; ++k) {
       const std::array<int, 4> ch = SimplexChild(type, k);
       for (int j = 0; j < n; ++j) {
-        conn[w++] = lp.at(static_cast<std::size_t>(
-            ch.at(static_cast<std::size_t>(j))));
+        conn[w++] =
+            lp.at(static_cast<std::size_t>(ch.at(static_cast<std::size_t>(j))));
       }
     }
   }
@@ -293,8 +297,8 @@ void RefinedCells(const UnstructuredMesh<Dim>& mesh,
   const bool tensor =
       type == CellType::kQuadrilateral || type == CellType::kHexahedron;
   const extent_t cap = kMaxMeshEntities;
-  if (vertices < 0 || edges < 0 || faces < 0 || cells < 1 ||
-      vertices > cap || edges > 12 * cap || faces > 6 * cap || cells > cap) {
+  if (vertices < 0 || edges < 0 || faces < 0 || cells < 1 || vertices > cap ||
+      edges > 12 * cap || faces > 6 * cap || cells > cap) {
     return Status(ErrorCode::kShape, "a count is outside the mesh limits");
   }
   // Each term is at most 12 * 2^31, so the sum does not overflow.

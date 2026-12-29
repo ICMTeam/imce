@@ -7,7 +7,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -128,8 +127,8 @@ TEST(PeriodicMatching, BoxFacesMatchAcrossThePeriod) {
 // Vertices moved by up to 2^-30 in each coordinate: matched within 2^-28,
 // and the same as the brute force within 2^-40 (where nothing matches).
 TEST(PeriodicMatching, ToleranceDecidesPerturbedMatches) {
-  Result<UnstructuredMesh<2>> box = MakeBoxMesh<2>(
-      {0.0, 0.0}, {1.0, 1.0}, {4, 4}, CellType::kTriangle);
+  Result<UnstructuredMesh<2>> box =
+      MakeBoxMesh<2>({0.0, 0.0}, {1.0, 1.0}, {4, 4}, CellType::kTriangle);
   ASSERT_TRUE(box.ok());
   std::vector<double> x;
   Lcg rng(3);
@@ -148,8 +147,8 @@ TEST(PeriodicMatching, ToleranceDecidesPerturbedMatches) {
       MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
   ASSERT_TRUE(m.ok());
   for (const double tol : {0x1p-28, 0x1p-40}) {
-    const Result<PeriodicMatching> r = MatchPeriodicFacets<2>(*m, {1.0, 0.0},
-                                                              tol);
+    const Result<PeriodicMatching> r =
+        MatchPeriodicFacets<2>(*m, {1.0, 0.0}, tol);
     ASSERT_TRUE(r.ok());
     EXPECT_EQ(Facets<2>(*r), BruteFacets<2>(*m, {1.0, 0.0}, tol));
     EXPECT_EQ(r->facets().size(), tol > 0x1p-30 ? 4U : 0U);
@@ -163,8 +162,8 @@ void ExpectInvalid(const Result<PeriodicMatching>& r) {
 }
 
 TEST(PeriodicMatching, RefusesBadArgumentsAndAmbiguity) {
-  Result<UnstructuredMesh<2>> m = MakeBoxMesh<2>(
-      {0.0, 0.0}, {1.0, 1.0}, {2, 2}, CellType::kQuadrilateral);
+  Result<UnstructuredMesh<2>> m =
+      MakeBoxMesh<2>({0.0, 0.0}, {1.0, 1.0}, {2, 2}, CellType::kQuadrilateral);
   ASSERT_TRUE(m.ok());
   ExpectInvalid(MatchPeriodicFacets<2>(*m, {0.0, 0.0}, 0.0));
   ExpectInvalid(MatchPeriodicFacets<2>(*m, {-0.0, 0.0}, 0.0));

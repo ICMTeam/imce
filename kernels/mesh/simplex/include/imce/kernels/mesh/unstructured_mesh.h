@@ -53,8 +53,10 @@
  * | interval | (0), (1) | |
  * | triangle | (1,2), (2,0), (0,1) | the facets |
  * | quadrilateral | (0,1), (1,2), (2,3), (3,0) | the facets |
- * | tetrahedron | (1,2,3), (0,3,2), (0,1,3), (0,2,1) | (0,1), (0,2), (0,3), (1,2), (1,3), (2,3) |
- * | hexahedron | (0,3,2,1), (4,5,6,7), (0,1,5,4), (1,2,6,5), (2,3,7,6), (3,0,4,7) | (0,1), (1,2), (2,3), (3,0), (4,5), (5,6), (6,7), (7,4), (0,4), (1,5), (2,6), (3,7) |
+ * | tetrahedron | (1,2,3), (0,3,2), (0,1,3), (0,2,1) | (0,1), (0,2), (0,3),
+ * (1,2), (1,3), (2,3) | | hexahedron | (0,3,2,1), (4,5,6,7), (0,1,5,4),
+ * (1,2,6,5), (2,3,7,6), (3,0,4,7) | (0,1), (1,2), (2,3), (3,0), (4,5), (5,6),
+ * (6,7), (7,4), (0,4), (1,5), (2,6), (3,7) |
  *
  * Facet @f$j@f$ of a simplex is the one opposite vertex @f$j@f$.
  *
@@ -74,6 +76,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <span>
 #include <utility>
 
@@ -316,9 +319,9 @@ enum class MeshOrientation : std::uint8_t {
  * @ingroup imce_kernels
  */
 struct FacetCells {
-  index_t first = -1;   ///< The cell of lower index.
-  int first_local = 0;  ///< The facet's local number in `first`.
-  index_t second = -1;  ///< The other cell; -1 for a boundary facet.
+  index_t first = -1;     ///< The cell of lower index.
+  int first_local = 0;    ///< The facet's local number in `first`.
+  index_t second = -1;    ///< The other cell; -1 for a boundary facet.
   int second_local = -1;  ///< Its local number in `second`; -1 on the boundary.
 };
 
@@ -367,10 +370,17 @@ class HostVector {
   HostVector() noexcept = default;
   HostVector(const HostVector&) = delete;
   HostVector& operator=(const HostVector&) = delete;
+  /// Moves; `other` is left empty.
+  /// @param[in,out] other The source.
   HostVector(HostVector&& other) noexcept
       : array_(std::move(other.array_)),
         data_(std::exchange(other.data_, nullptr)),
         size_(std::exchange(other.size_, 0)) {}
+  /**
+   * @brief Moves; `other` is left empty.
+   * @param[in,out] other The source.
+   * @return This vector.
+   */
   HostVector& operator=(HostVector&& other) noexcept {
     if (this != &other) {
       array_ = std::move(other.array_);
@@ -397,9 +407,9 @@ class HostVector {
   }
   /// @return The elements.
   [[nodiscard]] std::span<const T> span() const noexcept {
-    return data_ == nullptr ? std::span<const T>()
-                            : std::span<const T>(
-                                  data_, static_cast<std::size_t>(size_));
+    return data_ == nullptr
+               ? std::span<const T>()
+               : std::span<const T>(data_, static_cast<std::size_t>(size_));
   }
 
  private:
@@ -437,13 +447,26 @@ template <typename T>
   return v;
 }
 
-/// A 2 x 2 determinant.
+/**
+ * @brief The determinant of the rows (a, b) and (c, d).
+ * @param[in] a Row 0, column 0.
+ * @param[in] b Row 0, column 1.
+ * @param[in] c Row 1, column 0.
+ * @param[in] d Row 1, column 1.
+ * @return ad - bc.
+ */
 [[nodiscard]] inline double Det2(double a, double b, double c,
                                  double d) noexcept {
   return (a * d) - (b * c);
 }
 
-/// The determinant of the columns `a`, `b`, `c`.
+/**
+ * @brief The determinant of the columns `a`, `b`, `c`.
+ * @param[in] a Column 0.
+ * @param[in] b Column 1.
+ * @param[in] c Column 2.
+ * @return The determinant.
+ */
 [[nodiscard]] inline double Det3(const GeometryPoint<3>& a,
                                  const GeometryPoint<3>& b,
                                  const GeometryPoint<3>& c) noexcept {
@@ -452,7 +475,13 @@ template <typename T>
          (c[0] * Det2(a[1], b[1], a[2], b[2]));
 }
 
-/// The difference `a - b`.
+/**
+ * @brief The difference `a - b`.
+ * @tparam Dim The dimension.
+ * @param[in] a A point.
+ * @param[in] b Another.
+ * @return a - b.
+ */
 template <std::size_t Dim>
 [[nodiscard]] inline GeometryPoint<Dim> Sub(
     const GeometryPoint<Dim>& a, const GeometryPoint<Dim>& b) noexcept {
@@ -463,14 +492,24 @@ template <std::size_t Dim>
   return d;
 }
 
-/// The cross product.
+/**
+ * @brief The cross product.
+ * @param[in] a A vector.
+ * @param[in] b Another.
+ * @return a x b.
+ */
 [[nodiscard]] inline GeometryPoint<3> Cross(
     const GeometryPoint<3>& a, const GeometryPoint<3>& b) noexcept {
   return {Det2(a[1], a[2], b[1], b[2]), Det2(a[2], a[0], b[2], b[0]),
           Det2(a[0], a[1], b[0], b[1])};
 }
 
-/// The Euclidean norm.
+/**
+ * @brief The Euclidean norm.
+ * @tparam Dim The dimension.
+ * @param[in] a A vector.
+ * @return |a|.
+ */
 template <std::size_t Dim>
 [[nodiscard]] inline double Length(const GeometryPoint<Dim>& a) noexcept {
   double s = 0.0;
@@ -996,8 +1035,7 @@ class UnstructuredMesh {
    * @param[in] v The vertex.
    * @return Them, in increasing order.
    */
-  [[nodiscard]] std::span<const index_t> VertexCells(
-      index_t v) const noexcept {
+  [[nodiscard]] std::span<const index_t> VertexCells(index_t v) const noexcept {
     const std::span<const index_t> all = vertex_cells_.span();
     const auto lo = static_cast<std::size_t>(vertex_offsets_[v]);
     const auto hi = static_cast<std::size_t>(vertex_offsets_[v + 1]);
@@ -1077,8 +1115,8 @@ class UnstructuredMesh {
   Vec<double> coordinates_;
   Vec<index_t> connectivity_;
   Vec<index_t> cell_facets_;
-  Vec<index_t> facet_cells_;  // two per facet: cell * m + local, or -1
-  Vec<index_t> cell_edges_;   // 3D only
+  Vec<index_t> facet_cells_;    // two per facet: cell * m + local, or -1
+  Vec<index_t> cell_edges_;     // 3D only
   Vec<index_t> edge_vertices_;  // 2D and 3D
   Vec<index_t> boundary_;
   Vec<index_t> vertex_offsets_;
@@ -1107,7 +1145,7 @@ double UnstructuredMesh<Dim>::CellMeasure(index_t c) const noexcept {
                           detail::Sub(p[3], p[0])) /
              6.0;
     }
-    const double g = 0.5 / std::sqrt(3.0);
+    const double g = 0.5 / std::numbers::sqrt3;
     const std::array<double, 2> t{0.5 - g, 0.5 + g};
     double v = 0.0;
     std::array<GeometryPoint<3>, 3> jac{};
@@ -1250,7 +1288,12 @@ struct EntityKey {
   index_t origin;  ///< cell * (entities per cell) + local number.
 };
 
-/// Lexicographic order by sorted vertices, then origin.
+/**
+ * @brief Lexicographic order by sorted vertices, then origin.
+ * @param[in] a A key.
+ * @param[in] b Another.
+ * @return Whether `a` comes first.
+ */
 [[nodiscard]] inline bool KeyLess(const EntityKey& a,
                                   const EntityKey& b) noexcept {
   if (a.sorted != b.sorted) {
@@ -1259,11 +1302,24 @@ struct EntityKey {
   return a.origin < b.origin;
 }
 
+/**
+ * @brief Builds the topology of an UnstructuredMesh.
+ * @tparam Dim The dimension.
+ */
 template <std::size_t Dim>
 struct MeshAccess {
-  using Mesh = UnstructuredMesh<Dim>;
+  using Mesh = UnstructuredMesh<Dim>;  ///< The mesh type.
 
-  /// Copies the input and repairs the orientation (see MakeUnstructuredMesh).
+  /**
+   * @brief Copies the input and repairs the orientation
+   *   (see MakeUnstructuredMesh()).
+   * @param[out] m The mesh.
+   * @param[in] type The cell type.
+   * @param[in] coordinates The vertex coordinates.
+   * @param[in] connectivity The cell vertices.
+   * @param[in] orientation Repair or refuse inverted cells.
+   * @return OK or the refusal.
+   */
   [[nodiscard]] static Status Fill(Mesh& m, CellType type,
                                    std::span<const double> coordinates,
                                    std::span<const index_t> connectivity,
@@ -1298,9 +1354,8 @@ struct MeshAccess {
           old.at(static_cast<std::size_t>(j)) = m.connectivity_[(c * k) + j];
         }
         for (index_t j = 0; j < k; ++j) {
-          m.connectivity_[(c * k) + j] =
-              old.at(static_cast<std::size_t>(order.at(
-                  static_cast<std::size_t>(j))));
+          m.connectivity_[(c * k) + j] = old.at(
+              static_cast<std::size_t>(order.at(static_cast<std::size_t>(j))));
         }
         ++m.repaired_;
       }
@@ -1340,7 +1395,12 @@ struct MeshAccess {
     return keys;
   }
 
-  /// The facets of the cells' local facets as the cell lists them.
+  /**
+   * @brief The vertices of a local facet in the order its cell lists them.
+   * @param[in] m The mesh.
+   * @param[in] origin cell * (facets per cell) + local facet.
+   * @return The vertices; unused entries -1.
+   */
   [[nodiscard]] static std::array<index_t, 4> FacetSequence(
       const Mesh& m, index_t origin) noexcept {
     const int per = CellFacetCount(m.type_);
@@ -1354,7 +1414,13 @@ struct MeshAccess {
     return s;
   }
 
-  /// Whether two cells see a shared facet with opposite orientations.
+  /**
+   * @brief Whether two cells see a shared facet with opposite orientations.
+   * @param[in] m The mesh.
+   * @param[in] a The origin of the first local facet.
+   * @param[in] b The origin of the second.
+   * @return Whether the orientations are opposite.
+   */
   [[nodiscard]] static bool Consistent(const Mesh& m, index_t a,
                                        index_t b) noexcept {
     const int per = CellFacetCount(m.type_);
@@ -1365,7 +1431,12 @@ struct MeshAccess {
                     FacetVertexCount(m.type_));
   }
 
-  /// Numbers the facets and records their cells (see the file comment).
+  /**
+   * @brief Numbers the facets and records their cells (see the file
+   *   comment).
+   * @param[in,out] m The mesh.
+   * @return OK, kInvalidArgument or the failure of an allocation.
+   */
   [[nodiscard]] static Status Facets(Mesh& m) noexcept {
     const int per = CellFacetCount(m.type_);
     const int size = FacetVertexCount(m.type_);
@@ -1376,7 +1447,8 @@ struct MeshAccess {
       return keys.status();
     }
     const HostVector<EntityKey>& ks = *keys;
-    Result<HostVector<index_t>> cf = MakeHostVector<index_t>(m.cells_ * per, index_t{});
+    Result<HostVector<index_t>> cf =
+        MakeHostVector<index_t>(m.cells_ * per, index_t{});
     if (!cf.ok()) {
       return cf.status();
     }
@@ -1412,18 +1484,21 @@ struct MeshAccess {
     return Status::Ok();
   }
 
-  /// Numbers the edges (in 2D they are the facets).
+  /**
+   * @brief Numbers the edges (in 2D they are the facets).
+   * @param[in,out] m The mesh.
+   * @return OK or the failure of an allocation.
+   */
   [[nodiscard]] static Status Edges(Mesh& m) noexcept {
     if constexpr (Dim == 1) {
       return Status::Ok();
     } else {
       const int per = CellEdgeCount(m.type_);
       const CellType type = m.type_;
-      Result<HostVector<EntityKey>> keys =
-          SortedKeys(m, per, 2, [type](int j) {
-            const std::array<int, 2> e = CellEdgeVertices(type, j);
-            return std::array<int, 4>{e[0], e[1], 0, 0};
-          });
+      Result<HostVector<EntityKey>> keys = SortedKeys(m, per, 2, [type](int j) {
+        const std::array<int, 2> e = CellEdgeVertices(type, j);
+        return std::array<int, 4>{e[0], e[1], 0, 0};
+      });
       if (!keys.ok()) {
         return keys.status();
       }
@@ -1432,7 +1507,8 @@ struct MeshAccess {
       for (index_t i = 0; i < ks.size(); ++i) {
         count += i == 0 || ks[i].sorted != ks[i - 1].sorted ? 1 : 0;
       }
-      Result<HostVector<index_t>> ev = MakeHostVector<index_t>(2 * count, index_t{});
+      Result<HostVector<index_t>> ev =
+          MakeHostVector<index_t>(2 * count, index_t{});
       Result<HostVector<index_t>> ce =
           MakeHostVector<index_t>(Dim == 3 ? m.cells_ * per : 0, index_t{});
       if (!ev.ok() || !ce.ok()) {
@@ -1456,7 +1532,12 @@ struct MeshAccess {
     }
   }
 
-  /// Lists the boundary facets and the cells of every vertex.
+  /**
+   * @brief Lists the boundary facets and the cells of every vertex.
+   * @param[in,out] m The mesh.
+   * @return OK, kInvalidArgument for an unused vertex, or the failure of
+   *   an allocation.
+   */
   [[nodiscard]] static Status Incidence(Mesh& m) noexcept {
     extent_t nb = 0;
     for (index_t f = 0; f < m.facets_; ++f) {
@@ -1466,9 +1547,16 @@ struct MeshAccess {
     const int k = CellVertexCount(m.type_);
     Result<HostVector<index_t>> b = MakeHostVector<index_t>(nb, index_t{});
     Result<HostVector<index_t>> off = MakeHostVector<index_t>(nv + 1, 0);
-    Result<HostVector<index_t>> vc = MakeHostVector<index_t>(m.cells_ * k, index_t{});
-    if (!b.ok() || !off.ok() || !vc.ok()) {
-      return !b.ok() ? b.status() : (!off.ok() ? off.status() : vc.status());
+    Result<HostVector<index_t>> vc =
+        MakeHostVector<index_t>(m.cells_ * k, index_t{});
+    if (!b.ok()) {
+      return b.status();
+    }
+    if (!off.ok()) {
+      return off.status();
+    }
+    if (!vc.ok()) {
+      return vc.status();
     }
     index_t i = 0;
     for (index_t f = 0; f < m.facets_; ++f) {
@@ -1483,8 +1571,7 @@ struct MeshAccess {
     }
     for (index_t v = 0; v < nv; ++v) {
       if ((*off)[v + 1] == 0) {
-        return Status(ErrorCode::kInvalidArgument,
-                      "a vertex lies in no cell");
+        return Status(ErrorCode::kInvalidArgument, "a vertex lies in no cell");
       }
       (*off)[v + 1] += (*off)[v];
     }

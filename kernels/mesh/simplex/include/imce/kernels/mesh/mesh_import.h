@@ -38,10 +38,11 @@
  * beyond the mesh's dimension to be zero (kInvalidArgument), and build
  * the mesh with MakeUnstructuredMesh() (orientation repaired unless asked
  * otherwise). Malformed input (a missing or unexpected keyword, a token
- * that is not a number, a count that disagrees with the data or a node
- * that is not listed) is refused with kEncoding, and input that ends
- * early with kEndOfFile. A count is checked against the tokens left
- * before anything is allocated.
+ * that is not a number, a negative count, a count that disagrees with the
+ * data or a node that is not listed) is refused with kEncoding, and input
+ * that ends early with kEndOfFile. A count is checked against the tokens
+ * left before anything is allocated: one larger than the rest of the input
+ * can hold is refused with kEndOfFile.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_MESH_IMPORT_H_
@@ -98,8 +99,8 @@ class Tokens {
     if (pos_ < text_.size()) {
       ++pos_;
     }
-    while (!line.empty() && (line.back() == '\r' || line.back() == ' ' ||
-                             line.back() == '\t')) {
+    while (!line.empty() &&
+           (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) {
       line.remove_suffix(1);
     }
     return line;
@@ -173,8 +174,8 @@ template <typename T>
  * @param[in,out] t The tokens.
  * @param[in] tokens_each The tokens each counted item takes at least.
  * @param[out] n The count.
- * @return OK, the failure of Read(), or kEncoding for a negative count or
- *   one the input cannot hold.
+ * @return OK, the failure of Read(), kEncoding for a negative count, or
+ *   kEndOfFile for one the input left cannot hold.
  */
 [[nodiscard]] inline Status ReadCount(Tokens& t, std::size_t tokens_each,
                                       extent_t& n) noexcept {
@@ -182,8 +183,12 @@ template <typename T>
   if (!s.ok()) {
     return s;
   }
-  if (n < 0 || static_cast<std::size_t>(n) > t.MaxLeft() / tokens_each) {
-    return Status(ErrorCode::kEncoding, "a count disagrees with the data");
+  if (n < 0) {
+    return Status(ErrorCode::kEncoding, "a count is negative");
+  }
+  if (static_cast<std::size_t>(n) > t.MaxLeft() / tokens_each) {
+    return Status(ErrorCode::kEndOfFile,
+                  "the input ends before the counted data");
   }
   return Status::Ok();
 }
@@ -246,13 +251,13 @@ struct Known {
 /// What a reader collects: nodes (identifier, three coordinates) and the
 /// kept cells (node identifiers).
 struct Collected {
-  HostVector<index_t> ids;      ///< Node identifiers in file order.
-  HostVector<double> xyz;       ///< Three coordinates per node.
-  extent_t nodes = 0;           ///< Nodes read.
-  HostVector<index_t> conn;     ///< Kept cells' node identifiers.
-  extent_t cells = 0;           ///< Kept cells.
-  int type = -1;                ///< The kept cells' CellType, or -1.
-  int dimension = 0;            ///< The mesh's dimension.
+  HostVector<index_t> ids;   ///< Node identifiers in file order.
+  HostVector<double> xyz;    ///< Three coordinates per node.
+  extent_t nodes = 0;        ///< Nodes read.
+  HostVector<index_t> conn;  ///< Kept cells' node identifiers.
+  extent_t cells = 0;        ///< Kept cells.
+  int type = -1;             ///< The kept cells' CellType, or -1.
+  int dimension = 0;         ///< The mesh's dimension.
 };
 
 /**
@@ -290,8 +295,14 @@ struct NodeRef {
   index_t file;  ///< The position.
 };
 
-/// Orders by identifier.
-[[nodiscard]] inline bool NodeLess(const NodeRef& a, const NodeRef& b) noexcept {
+/**
+ * @brief Orders by identifier.
+ * @param[in] a A reference.
+ * @param[in] b Another.
+ * @return Whether `a` comes first.
+ */
+[[nodiscard]] inline bool NodeLess(const NodeRef& a,
+                                   const NodeRef& b) noexcept {
   return a.id < b.id;
 }
 
@@ -314,9 +325,14 @@ template <std::size_t Dim>
   Result<HostVector<index_t>> slot = MakeHostVector<index_t>(c.nodes, -1);
   Result<HostVector<index_t>> conn =
       MakeHostVector<index_t>(c.cells * k, index_t{});
-  if (!refs.ok() || !slot.ok() || !conn.ok()) {
-    return !refs.ok() ? refs.status()
-                      : (!slot.ok() ? slot.status() : conn.status());
+  if (!refs.ok()) {
+    return refs.status();
+  }
+  if (!slot.ok()) {
+    return slot.status();
+  }
+  if (!conn.ok()) {
+    return conn.status();
   }
   for (index_t i = 0; i < c.nodes; ++i) {
     (*refs)[i] = {c.ids[i], i};
@@ -363,8 +379,7 @@ template <std::size_t Dim>
   for (index_t i = 0; i < c.cells * k; ++i) {
     (*conn)[i] = (*slot)[(*conn)[i]];
   }
-  return MakeUnstructuredMesh<Dim>(type, x->span(), conn->span(),
-                                   orientation);
+  return MakeUnstructuredMesh<Dim>(type, x->span(), conn->span(), orientation);
 }
 
 /**
@@ -418,7 +433,12 @@ template <std::size_t Dim>
   return Status::Ok();
 }
 
-/// `$Nodes` of version 2.2.
+/**
+ * @brief Reads `$Nodes` of version 2.2.
+ * @param[in,out] t The tokens.
+ * @param[in,out] c The collected nodes and cells.
+ * @return OK or the reason the text is refused.
+ */
 [[nodiscard]] inline Status GmshNodes2(Tokens& t, Collected& c) noexcept {
   extent_t n = 0;
   Status s = ReadCount(t, 4, n);
@@ -435,7 +455,12 @@ template <std::size_t Dim>
   return s.ok() ? Expect(t, "$EndNodes") : s;
 }
 
-/// `$Nodes` of version 4.1.
+/**
+ * @brief Reads `$Nodes` of version 4.1.
+ * @param[in,out] t The tokens.
+ * @param[in,out] c The collected nodes and cells.
+ * @return OK or the reason the text is refused.
+ */
 [[nodiscard]] inline Status GmshNodes4(Tokens& t, Collected& c) noexcept {
   extent_t blocks = 0;
   extent_t n = 0;
@@ -502,7 +527,12 @@ template <std::size_t Dim>
   return Keep(c, k, nodes);
 }
 
-/// `$Elements` of version 2.2.
+/**
+ * @brief Reads `$Elements` of version 2.2.
+ * @param[in,out] t The tokens.
+ * @param[in,out] c The collected nodes and cells.
+ * @return OK or the reason the text is refused.
+ */
 [[nodiscard]] inline Status GmshElements2(Tokens& t, Collected& c) noexcept {
   extent_t n = 0;
   Status s = ReadCount(t, 4, n);
@@ -524,7 +554,12 @@ template <std::size_t Dim>
   return s.ok() ? Expect(t, "$EndElements") : s;
 }
 
-/// `$Elements` of version 4.1.
+/**
+ * @brief Reads `$Elements` of version 4.1.
+ * @param[in,out] t The tokens.
+ * @param[in,out] c The collected nodes and cells.
+ * @return OK or the reason the text is refused.
+ */
 [[nodiscard]] inline Status GmshElements4(Tokens& t, Collected& c) noexcept {
   extent_t blocks = 0;
   extent_t n = 0;
@@ -596,7 +631,7 @@ template <std::size_t Dim>
 [[nodiscard]] inline Status SkipSection(Tokens& t,
                                         std::string_view name) noexcept {
   for (std::string_view s = t.Next(); !s.empty(); s = t.Next()) {
-    if (s.size() == name.size() + 3 && s.substr(0, 4) == "$End" &&
+    if (s.size() == name.size() + 3 && s.starts_with("$End") &&
         s.substr(4) == name.substr(1)) {
       return Status::Ok();
     }
@@ -604,7 +639,12 @@ template <std::size_t Dim>
   return Status(ErrorCode::kEndOfFile, "a section has no end");
 }
 
-/// Reads a Gmsh text into `c` (see ReadGmshMesh()).
+/**
+ * @brief Reads a Gmsh text into `c` (see ReadGmshMesh()).
+ * @param[in] text The text.
+ * @param[out] c The collected nodes and cells.
+ * @return OK or the reason the text is refused.
+ */
 [[nodiscard]] inline Status GmshRead(std::string_view text,
                                      Collected& c) noexcept {
   Tokens t(text);
@@ -621,14 +661,15 @@ template <std::size_t Dim>
       elements = true;
       s = version == 2 ? GmshElements2(t, c) : GmshElements4(t, c);
     } else if (w.size() > 1 && w[0] == '$' && w != "$Nodes" &&
-               w != "$Elements" && w.substr(0, 4) != "$End") {
+               w != "$Elements" && !w.starts_with("$End")) {
       s = SkipSection(t, w);
     } else {
       s = Status(ErrorCode::kEncoding, "unexpected text between sections");
     }
   }
   if (s.ok() && !(nodes && elements)) {
-    s = Status(ErrorCode::kEncoding, "a $Nodes or $Elements section is missing");
+    s = Status(ErrorCode::kEncoding,
+               "a $Nodes or $Elements section is missing");
   }
   return s;
 }
@@ -641,7 +682,7 @@ template <std::size_t Dim>
 [[nodiscard]] inline Status VtkHeader(Tokens& t) noexcept {
   constexpr std::string_view kMagic = "# vtk DataFile Version ";
   const std::string_view first = t.Line();
-  if (first.substr(0, kMagic.size()) != kMagic) {
+  if (!first.starts_with(kMagic)) {
     return Status(ErrorCode::kEncoding, "not a legacy VTK file");
   }
   const std::string_view v = first.substr(kMagic.size());
@@ -671,7 +712,12 @@ template <std::size_t Dim>
   return Status::Ok();
 }
 
-/// `POINTS n type` and the coordinates.
+/**
+ * @brief Reads `POINTS n type` and the coordinates.
+ * @param[in,out] t The tokens.
+ * @param[in,out] c The collected nodes and cells.
+ * @return OK or the reason the text is refused.
+ */
 [[nodiscard]] inline Status VtkPoints(Tokens& t, Collected& c) noexcept {
   extent_t n = 0;
   Status s = Expect(t, "POINTS");
@@ -694,7 +740,12 @@ template <std::size_t Dim>
   return s;
 }
 
-/// `CELLS n size`, the cells and `CELL_TYPES`.
+/**
+ * @brief Reads `CELLS n size`, the cells and `CELL_TYPES`.
+ * @param[in,out] t The tokens.
+ * @param[in,out] c The collected nodes and cells.
+ * @return OK or the reason the text is refused.
+ */
 [[nodiscard]] inline Status VtkCells(Tokens& t, Collected& c) noexcept {
   extent_t n = 0;
   extent_t size = 0;

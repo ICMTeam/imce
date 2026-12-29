@@ -123,8 +123,8 @@ namespace internal_kernels_periodic_matching {
  */
 template <std::size_t Dim>
 [[nodiscard]] int MatchFacet(const UnstructuredMesh<Dim>& mesh, index_t f,
-                             index_t g, const GeometryPoint<Dim>& t,
-                             double tol, std::array<index_t, 4>& map) noexcept {
+                             index_t g, const GeometryPoint<Dim>& t, double tol,
+                             std::array<index_t, 4>& map) noexcept {
   const int n = FacetVertexCount(mesh.cell_type());
   std::array<bool, 4> used{};
   for (int i = 0; i < n; ++i) {
@@ -185,7 +185,12 @@ struct Keyed {
   index_t facet;  ///< The facet.
 };
 
-/// Orders by key, then facet.
+/**
+ * @brief Orders by key, then facet.
+ * @param[in] a A facet.
+ * @param[in] b Another.
+ * @return Whether `a` comes first.
+ */
 [[nodiscard]] inline bool KeyedLess(const Keyed& a, const Keyed& b) noexcept {
   return a.key < b.key || (a.key == b.key && a.facet < b.facet);
 }
@@ -207,7 +212,12 @@ template <std::size_t Dim>
   return s / n;
 }
 
-/// Orders vertex pairs by source, then target.
+/**
+ * @brief Orders vertex pairs by source, then target.
+ * @param[in] a A pair.
+ * @param[in] b Another.
+ * @return Whether `a` comes first.
+ */
 [[nodiscard]] inline bool PairLess(const PeriodicPair& a,
                                    const PeriodicPair& b) noexcept {
   return a.source < b.source || (a.source == b.source && a.target < b.target);
@@ -240,6 +250,73 @@ template <std::size_t Dim>
                   "the tolerance is negative or outside the numeric domain");
   }
   return Status::Ok();
+}
+
+/**
+ * @brief The image of one source facet among the sorted candidates.
+ * @param[in] mesh The mesh.
+ * @param[in] f The source facet.
+ * @param[in] keyed The boundary facets sorted by key.
+ * @param[in] t The translation.
+ * @param[in] tol The tolerance.
+ * @param[out] map The image of each facet vertex.
+ * @return The target facet, -1 for none, or kInvalidArgument for an
+ *   ambiguous image.
+ */
+template <std::size_t Dim>
+[[nodiscard]] Result<index_t> FindImage(const UnstructuredMesh<Dim>& mesh,
+                                        index_t f, std::span<const Keyed> keyed,
+                                        const GeometryPoint<Dim>& t, double tol,
+                                        std::array<index_t, 4>& map) noexcept {
+  const double c = FacetKey(mesh, f) + t[0];
+  // The window only selects candidates; MatchFacet() decides. Its width
+  // covers the tolerance and the rounding of the averages.
+  const double w = (2.0 * tol) + (0x1p-40 * std::fmax(1.0, std::fabs(c)));
+  const auto* lo = std::lower_bound(keyed.data(), keyed.data() + keyed.size(),
+                                    Keyed{c - w, -1}, KeyedLess);
+  index_t found = -1;
+  for (const Keyed* g = lo; g != keyed.data() + keyed.size() && g->key <= c + w;
+       ++g) {
+    if (g->facet == f) {
+      continue;
+    }
+    std::array<index_t, 4> m{};
+    const int r = MatchFacet(mesh, f, g->facet, t, tol, m);
+    if (r < 0 || (r == 1 && found >= 0)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "a facet has an ambiguous periodic image");
+    }
+    if (r == 1) {
+      found = g->facet;
+      map = m;
+    }
+  }
+  return found;
+}
+
+/**
+ * @brief Sorts vertex pairs and removes repeated ones.
+ * @param[in,out] vp The pairs; the first `count` are used.
+ * @param[in] count How many pairs.
+ * @return The number of distinct pairs, or kInvalidArgument when a source
+ *   has two different targets.
+ */
+[[nodiscard]] inline Result<extent_t> UniquePairs(
+    internal_kernels_unstructured_mesh::HostVector<PeriodicPair>& vp,
+    extent_t count) noexcept {
+  std::sort(vp.begin(), vp.begin() + count, PairLess);
+  extent_t unique = 0;
+  for (index_t i = 0; i < count; ++i) {
+    if (unique > 0 && vp[unique - 1].source == vp[i].source) {
+      if (vp[unique - 1].target != vp[i].target) {
+        return Status(ErrorCode::kInvalidArgument,
+                      "a vertex has two different periodic images");
+      }
+      continue;
+    }
+    vp[unique++] = vp[i];
+  }
+  return unique;
 }
 
 }  // namespace internal_kernels_periodic_matching
@@ -277,71 +354,51 @@ template <std::size_t Dim>
   const int n = FacetVertexCount(mesh.cell_type());
   Result<um::HostVector<detail::Keyed>> keyed =
       um::MakeHostVector<detail::Keyed>(nb, detail::Keyed{});
-  PeriodicMatching out;
+  if (!keyed.ok()) {
+    return keyed.status();
+  }
   Result<um::HostVector<PeriodicPair>> fp =
       um::MakeHostVector<PeriodicPair>(nb, PeriodicPair{});
+  if (!fp.ok()) {
+    return fp.status();
+  }
   Result<um::HostVector<PeriodicPair>> vp =
       um::MakeHostVector<PeriodicPair>(nb * n, PeriodicPair{});
-  if (!keyed.ok() || !fp.ok() || !vp.ok()) {
-    return !keyed.ok() ? keyed.status() : (!fp.ok() ? fp.status() : vp.status());
+  if (!vp.ok()) {
+    return vp.status();
   }
   for (index_t i = 0; i < nb; ++i) {
     const index_t f = boundary[static_cast<std::size_t>(i)];
     (*keyed)[i] = {detail::FacetKey(mesh, f), f};
   }
   std::sort(keyed->begin(), keyed->end(), detail::KeyedLess);
+  const std::span<const detail::Keyed> sorted(keyed->begin(),
+                                              static_cast<std::size_t>(nb));
   extent_t facets = 0;
   extent_t vertices = 0;
   for (index_t i = 0; i < nb; ++i) {
     const index_t f = boundary[static_cast<std::size_t>(i)];
-    const double c = detail::FacetKey(mesh, f) + translation[0];
-    // The window only selects candidates; MatchFacet() decides. Its width
-    // covers the tolerance and the rounding of the averages.
-    const double w = (2.0 * tolerance) + (0x1p-40 * std::fmax(1.0, std::fabs(c)));
-    const detail::Keyed* lo = std::lower_bound(
-        keyed->begin(), keyed->end(), detail::Keyed{c - w, -1},
-        detail::KeyedLess);
-    index_t found = -1;
     std::array<index_t, 4> map{};
-    for (const detail::Keyed* g = lo; g != keyed->end() && g->key <= c + w;
-         ++g) {
-      if (g->facet == f) {
-        continue;
-      }
-      std::array<index_t, 4> m{};
-      const int r = detail::MatchFacet(mesh, f, g->facet, translation,
-                                       tolerance, m);
-      if (r < 0 || (r == 1 && found >= 0)) {
-        return Status(ErrorCode::kInvalidArgument,
-                      "a facet has an ambiguous periodic image");
-      }
-      if (r == 1) {
-        found = g->facet;
-        map = m;
-      }
+    Result<index_t> found =
+        detail::FindImage(mesh, f, sorted, translation, tolerance, map);
+    if (!found.ok()) {
+      return found.status();
     }
-    if (found < 0) {
+    if (*found < 0) {
       continue;
     }
-    (*fp)[facets++] = {f, found};
+    (*fp)[facets++] = {f, *found};
     for (int j = 0; j < n; ++j) {
       (*vp)[vertices++] = {mesh.FacetVertex(f, j),
                            map.at(static_cast<std::size_t>(j))};
     }
   }
-  std::sort(vp->begin(), vp->begin() + vertices, detail::PairLess);
-  extent_t unique = 0;
-  for (index_t i = 0; i < vertices; ++i) {
-    if (unique > 0 && (*vp)[unique - 1].source == (*vp)[i].source) {
-      if ((*vp)[unique - 1].target != (*vp)[i].target) {
-        return Status(ErrorCode::kInvalidArgument,
-                      "a vertex has two different periodic images");
-      }
-      continue;
-    }
-    (*vp)[unique++] = (*vp)[i];
+  Result<extent_t> unique = detail::UniquePairs(*vp, vertices);
+  if (!unique.ok()) {
+    return unique.status();
   }
-  detail::MatchingAccess::Set(out, *fp, facets, *vp, unique);
+  PeriodicMatching out;
+  detail::MatchingAccess::Set(out, *fp, facets, *vp, *unique);
   return out;
 }
 

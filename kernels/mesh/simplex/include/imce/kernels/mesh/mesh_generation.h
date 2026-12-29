@@ -41,7 +41,9 @@
  *    @f$|d| \le 10^{-12} h@f$) gives a target @f$y@f$, and the vertex moves
  *    to @f$x + s (y - x)@f$ for the largest @f$s \in \{1, 2^{-1}, \dots,
  *    2^{-8}\}@f$ that keeps every cell around it positive with at least a
- *    quarter of its background measure; otherwise it stays.
+ *    quarter of its background measure; otherwise it stays. Four sweeps
+ *    over the vertices not yet projected are made, each target computed
+ *    from the vertex's current position.
  *
  * A vertex moved with @f$s = 1@f$ onto @f$|d(y)| \le 10^{-12} h@f$ counts as
  * projected. The result is a valid mesh by construction; how closely it
@@ -73,6 +75,21 @@ namespace internal_kernels_mesh_generation {
 
 using internal_kernels_unstructured_mesh::HostVector;
 using internal_kernels_unstructured_mesh::MakeHostVector;
+
+/**
+ * @brief The simplex cell type of a dimension.
+ * @param[in] dim The dimension, 1 to 3.
+ * @return kInterval, kTriangle or kTetrahedron.
+ */
+[[nodiscard]] constexpr CellType Simplex(std::size_t dim) noexcept {
+  if (dim == 1) {
+    return CellType::kInterval;
+  }
+  if (dim == 2) {
+    return CellType::kTriangle;
+  }
+  return CellType::kTetrahedron;
+}
 
 /**
  * @brief The number of cells of `type` per grid cell.
@@ -128,9 +145,13 @@ void GridCellCells(CellType type, const GridIndex<Dim>& c,
     *out++ = NodeAt(c, o, nodes);
   };
   if (type == CellType::kTriangle) {
-    for (const std::array<int, 3>& o : std::array<std::array<int, 3>, 6>{
-             {{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 0, 0}, {1, 1, 0},
-              {0, 1, 0}}}) {
+    for (const std::array<int, 3>& o :
+         std::array<std::array<int, 3>, 6>{{{0, 0, 0},
+                                            {1, 0, 0},
+                                            {1, 1, 0},
+                                            {0, 0, 0},
+                                            {1, 1, 0},
+                                            {0, 1, 0}}}) {
       put(o);
     }
     return;
@@ -261,8 +282,8 @@ template <std::size_t Dim>
 template <std::size_t Dim>
   requires GeometryDimension<Dim>
 struct DistanceMesh {
-  UnstructuredMesh<Dim> mesh;      ///< The mesh.
-  extent_t boundary_vertices = 0;  ///< Vertices of boundary facets.
+  UnstructuredMesh<Dim> mesh;       ///< The mesh.
+  extent_t boundary_vertices = 0;   ///< Vertices of boundary facets.
   extent_t projected_vertices = 0;  ///< Of those, the ones projected.
 };
 
@@ -321,7 +342,15 @@ template <std::size_t Dim, typename F>
   return 0;
 }
 
-/// The signed measure of a simplex of the mesh with vertex `v` at `at`.
+/**
+ * @brief The signed measure of cell `c` with vertex `v` moved to `at`.
+ * @param[in] m The mesh.
+ * @param[in] x The current coordinates.
+ * @param[in] c The cell.
+ * @param[in] v The moved vertex.
+ * @param[in] at Its trial position.
+ * @return The signed measure.
+ */
 template <std::size_t Dim>
 [[nodiscard]] double SimplexMeasure(const UnstructuredMesh<Dim>& m,
                                     const HostVector<double>& x, index_t c,
@@ -516,9 +545,7 @@ Result<DistanceMesh<Dim>> MakeDistanceMesh(
     const GeometryPoint<Dim>& upper,
     const std::array<extent_t, Dim>& cells) noexcept {
   namespace detail = internal_kernels_mesh_generation;
-  constexpr CellType kType = Dim == 1   ? CellType::kInterval
-                             : Dim == 2 ? CellType::kTriangle
-                                        : CellType::kTetrahedron;
+  constexpr CellType kType = internal_kernels_mesh_generation::Simplex(Dim);
   Result<UnstructuredMesh<Dim>> bg =
       MakeBoxMesh<Dim>(lower, upper, cells, kType);
   if (!bg.ok()) {
@@ -552,18 +579,30 @@ Result<DistanceMesh<Dim>> MakeDistanceMesh(
   }
   DistanceMesh<Dim> out;
   for (index_t v = 0; v < m.vertex_count(); ++v) {
-    if (!(*on)[v]) {
-      continue;
-    }
-    ++out.boundary_vertices;
-    GeometryPoint<Dim> y{};
-    const int r = detail::Project<Dim>(distance, m.Vertex(v), h, y);
-    if (r < 0) {
-      return Status(ErrorCode::kNumerical, "the function is not finite");
-    }
-    // A partial step (or none) leaves the vertex not projected.
-    if (r == 1 && detail::MoveVertex(m, x, v, y) == 1.0) {
-      ++out.projected_vertices;
+    out.boundary_vertices += (*on)[v] ? 1 : 0;
+  }
+  // Sweeps over the boundary vertices not yet projected: a vertex blocked
+  // by a neighbour may move once the neighbour has.
+  const auto dd = static_cast<index_t>(Dim);
+  for (int sweep = 0; sweep < 4; ++sweep) {
+    for (index_t v = 0; v < m.vertex_count(); ++v) {
+      if (!(*on)[v]) {
+        continue;
+      }
+      GeometryPoint<Dim> at{};
+      for (std::size_t k = 0; k < Dim; ++k) {
+        at[k] = x[(v * dd) + static_cast<index_t>(k)];
+      }
+      GeometryPoint<Dim> y{};
+      const int r = detail::Project<Dim>(distance, at, h, y);
+      if (r < 0) {
+        return Status(ErrorCode::kNumerical, "the function is not finite");
+      }
+      // A partial step (or none) leaves the vertex for the next sweep.
+      if (r == 1 && detail::MoveVertex(m, x, v, y) == 1.0) {
+        ++out.projected_vertices;
+        (*on)[v] = false;
+      }
     }
   }
   Result<UnstructuredMesh<Dim>> moved = MakeUnstructuredMesh<Dim>(
