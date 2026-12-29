@@ -33,8 +33,11 @@
  * below @f$\|F_k\|_2@f$ (@f$\hat\eta_k < 1@f$; counted in
  * NonlinearReport::inexact_linear_solves); any other ending is
  * NonlinearOutcome::kLinearSolveFailure with the Status of SolveKrylov()
- * (ErrorCode::kNumerical), or, when the Jacobian product's own function
- * failed, NonlinearOutcome::kCallbackFailure with its Status.
+ * (ErrorCode::kNumerical), or, when the Jacobian product's own function or
+ * a preconditioner failed (whatever the code of its Status),
+ * NonlinearOutcome::kCallbackFailure with its Status. The preconditioners
+ * are applied through CallbackOperator wrappers of order @f$n@f$ that call
+ * their Apply() with @f$\alpha = 1@f$, @f$\beta = 0@f$ and record a failure.
  *
  * **Forcing terms** (ForcingTerm). kConstant: @f$\eta_k = \eta_0@f$
  * (NewtonKrylovOptions::initial_forcing). kEisenstatWalker, choice 2 of
@@ -57,12 +60,16 @@
  * that leaves @f$x_k@f$ unchanged is NonlinearOutcome::kStagnation.
  *
  * **Iterations and work.** NonlinearReport::iterations counts the steps
- * taken as in nonlinear_newton.h; NonlinearReport::linear_iterations the
- * Krylov iterations; NonlinearReport::residual_evaluations every
- * evaluation of @f$F@f$ (those of the products included). The AlgebraWork
- * gains one nonlinear solve (and one failed solve on failure), every
- * residual evaluation and every iteration (as a Newton iteration); a
- * Krylov solve is not a dense linear solve and is not counted as one.
+ * taken as in nonlinear_newton.h; NonlinearReport::linear_solves the
+ * Krylov solves started (failed ones included), and linear_iterations,
+ * jacobian_products and preconditioner_applications the sums of the
+ * iterations, operator applications and preconditioner applications that
+ * SolveKrylov() reports for them; NonlinearReport::residual_evaluations
+ * every evaluation of @f$F@f$ (those of the products included). The
+ * AlgebraWork gains one nonlinear solve (and one failed solve on failure),
+ * every residual evaluation and every iteration (as a Newton iteration); a
+ * Krylov solve is not a dense linear solve and AlgebraWork has no count
+ * for it, so the Krylov counts are in the report only.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_ALGEBRA_NEWTON_KRYLOV_H_
@@ -170,9 +177,9 @@ struct NewtonKrylovOptions {
   const LinearOperator<double>* right = nullptr;
   /// The forcing terms.
   ForcingTerm forcing = ForcingTerm::kEisenstatWalker;
-  /// @f$\eta_0@f$, in @f$[2^{-500}, 1)@f$.
+  /// @f$\eta_0@f$, in @f$[2^{-52}, 1)@f$.
   double initial_forcing = 0.5;
-  /// @f$\eta_{\max}@f$, in @f$[2^{-500}, 1)@f$.
+  /// @f$\eta_{\max}@f$, in @f$[2^{-52}, 1)@f$.
   double max_forcing = 0.9;
   /// The globalisation.
   NewtonKrylovGlobalization globalization =
@@ -186,6 +193,9 @@ struct NewtonKrylovOptions {
 };
 
 namespace internal_nonlinear {
+
+/// @brief @f$2^{-52}@f$, the smallest forcing term (see newton_krylov.h).
+inline constexpr double kMinForcing = 0x1p-52;
 
 /**
  * @brief The forcing term of Eisenstat and Walker's choice 2 for
@@ -203,7 +213,8 @@ namespace internal_nonlinear {
   if (safeguard > 0.1) {
     eta = std::max(eta, safeguard);
   }
-  return std::clamp(eta, 0x1p-52, maximum);
+  // maximum >= kMinForcing (checked), so the bounds are ordered.
+  return std::clamp(eta, kMinForcing, maximum);
 }
 
 /**
@@ -244,10 +255,10 @@ namespace internal_nonlinear {
     return Status(ErrorCode::kInvalidArgument,
                   "a ForcingTerm outside its enumerators");
   }
-  if (!InHalfOpenRange(options.initial_forcing, kDomainLow, 1.0) ||
-      !InHalfOpenRange(options.max_forcing, kDomainLow, 1.0)) {
+  if (!InHalfOpenRange(options.initial_forcing, kMinForcing, 1.0) ||
+      !InHalfOpenRange(options.max_forcing, kMinForcing, 1.0)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "initial_forcing and max_forcing must lie in [2^-500, 1)");
+                  "initial_forcing and max_forcing must lie in [2^-52, 1)");
   }
   if (options.globalization != NewtonKrylovGlobalization::kNone &&
       options.globalization != NewtonKrylovGlobalization::kLineSearch) {
@@ -375,6 +386,36 @@ struct ProductFunction {
 };
 
 /**
+ * @brief A caller's preconditioner as the function of a CallbackOperator,
+ *   so that its failure is told apart from one of the Krylov solve.
+ * @ingroup imce_kernels
+ */
+struct PreconditionerFunction {
+  const LinearOperator<double>* preconditioner;  ///< The caller's operator.
+  Status* failure;  ///< Receives its failed Status.
+
+  /**
+   * @brief Writes @f$z = M r@f$ (or @f$M^T r@f$).
+   * @param[in] op Whether to transpose.
+   * @param[in] in @f$r@f$.
+   * @param[out] out @f$z@f$.
+   * @return The Status of the caller's operator.
+   */
+  Status operator()(Transpose op, const ReadOnlyArrayView<double, 1>& in,
+                    const ArrayView<double, 1>& out) const noexcept {
+    Status status = preconditioner->Apply(op, 1.0, in, 0.0, out);
+    if (!status.ok()) {
+      *failure = status;
+    }
+    return status;
+  }
+};
+
+/// @brief The operator type of a wrapped preconditioner.
+using PreconditionerOperator =
+    CallbackOperator<double, PreconditionerFunction, NoDiagonal>;
+
+/**
  * @brief Solves for the Newton-Krylov step @f$d_k@f$ (see newton_krylov.h)
  *   and judges the Krylov solve's ending.
  * @param[in] jacobian The operator @f$J_k@f$.
@@ -383,13 +424,16 @@ struct ProductFunction {
  * @param[in] f @f$F(x_k)@f$.
  * @param[in] scratch The memory: `rhs` receives @f$-F(x_k)@f$, `step`
  *   @f$d_k@f$.
- * @param[in] failure The failed Status of the product's function, if any.
- * @param[in,out] report Gains the Krylov iterations (and an inexact solve);
+ * @param[in] failure The failed Status of the product's function or of a
+ *   preconditioner, if any.
+ * @param[in,out] report Gains one Krylov solve, its iterations, Jacobian
+ *   products and preconditioner applications (and an inexact solve);
  *   receives the outcome on failure.
  * @param[out] achieved @f$\hat\eta_k@f$.
  * @return OK when the step is usable; otherwise the failed Status of the
- *   product (kCallbackFailure) or of SolveKrylov() (kLinearSolveFailure, or
- *   kCallbackFailure for a code other than ErrorCode::kNumerical).
+ *   product or of a preconditioner (kCallbackFailure, whatever its code) or
+ *   of SolveKrylov() (kLinearSolveFailure, or kCallbackFailure for a code
+ *   other than ErrorCode::kNumerical).
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline Status KrylovStep(
@@ -403,8 +447,11 @@ struct ProductFunction {
     step(i) = 0.0;
   }
   KrylovReport linear;
+  ++report.linear_solves;
   Status status = SolveKrylov<double>(jacobian, rhs, step, krylov, linear);
   report.linear_iterations += linear.iterations;
+  report.jacobian_products += linear.operator_applications;
+  report.preconditioner_applications += linear.preconditioner_applications;
   if (!failure.ok()) {
     report.outcome = NonlinearOutcome::kCallbackFailure;
     return failure;
@@ -448,6 +495,78 @@ struct ProductFunction {
 }
 
 /**
+ * @brief Wraps a caller's preconditioner in a PreconditionerOperator.
+ * @param[in] m The caller's preconditioner, or null.
+ * @param[in] n The order.
+ * @param[in] failure Receives the preconditioner's failed Status.
+ * @param[out] wrapped Receives the wrapper (unchanged for a null `m`).
+ * @param[out] used Points to the wrapper (unchanged for a null `m`).
+ * @return OK, or the failed Status of the wrapper's allocation.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] inline Status WrapPreconditioner(
+    const LinearOperator<double>* m, index_t n, Status* failure,
+    Result<PreconditionerOperator>& wrapped,
+    const LinearOperator<double>*& used) noexcept {
+  if (m == nullptr) {
+    return Status::Ok();
+  }
+  wrapped = MakeCallbackOperator<double>(n, n, MemorySpace::kHost,
+                                         PreconditionerFunction{m, failure});
+  if (!wrapped.ok()) {
+    return wrapped.status();
+  }
+  used = &*wrapped;
+  return Status::Ok();
+}
+
+/**
+ * @brief Takes the step along @f$d_k@f$ as the globalisation chooses (see
+ *   newton_krylov.h) and counts it.
+ * @tparam Evaluate A counted evaluation (as for Begin()).
+ * @param[in] evaluate The counted evaluation.
+ * @param[in] x @f$x_k@f$.
+ * @param[in] f_norm2 @f$\|F(x_k)\|_2@f$.
+ * @param[in] achieved @f$\hat\eta_k@f$.
+ * @param[in] options As in SolveNewtonKrylov().
+ * @param[in] scratch The memory: `step` holds @f$d_k@f$; `trial` and
+ *   `f_trial` receive the accepted point and its residual.
+ * @param[in,out] report Gains the iteration and the rejections; receives
+ *   the outcome on failure.
+ * @param[in,out] work Gains the iteration.
+ * @param[out] trial_norm The criterion norm of the accepted residual.
+ * @return OK when a point was accepted; otherwise the failure.
+ * @ingroup imce_kernels
+ */
+template <typename Evaluate>
+[[nodiscard]] Status TakeKrylovStep(Evaluate& evaluate, const VectorView& x,
+                                    double f_norm2, double achieved,
+                                    const NewtonKrylovOptions& options,
+                                    const KrylovScratch& scratch,
+                                    NonlinearReport& report, AlgebraWork& work,
+                                    double& trial_norm) noexcept {
+  const VectorView trial = scratch.trial.view();
+  const VectorView f_trial = scratch.f_trial.view();
+  const VectorView step = scratch.step.view();
+  if (options.globalization == NewtonKrylovGlobalization::kNone) {
+    Advance(x, step, 1.0, trial);
+    ++work.newton_iterations;
+    ++report.iterations;
+    return TryFullStep(evaluate, x, trial, f_trial, options.criteria.norm,
+                       report, trial_norm);
+  }
+  Status status = LineSearch(evaluate, x, step, f_norm2, 1.0 - achieved,
+                             options.sufficient_decrease,
+                             options.max_rejections, trial, f_trial, report);
+  if (status.ok()) {
+    trial_norm = Norm(f_trial, options.criteria.norm);
+    ++work.newton_iterations;
+    ++report.iterations;
+  }
+  return status;
+}
+
+/**
  * @brief The iteration of SolveNewtonKrylov() after its checks and
  *   allocation.
  * @param[in] residual As in SolveNewtonKrylov().
@@ -469,9 +588,6 @@ template <typename Residual, typename Product>
                                          AlgebraWork& work) noexcept {
   const NonlinearCriteria& criteria = options.criteria;
   const VectorView f = scratch.f.view();
-  const VectorView trial = scratch.trial.view();
-  const VectorView f_trial = scratch.f_trial.view();
-  const VectorView step = scratch.step.view();
   const auto evaluate = [&](const VectorView& point, const VectorView& out) {
     return Evaluate(residual, point, out, report, work);
   };
@@ -494,6 +610,22 @@ template <typename Residual, typename Product>
     return made.status();
   }
   KrylovOptions<double> krylov = LinearOptions(options);
+  // The preconditioners are applied through wrappers that record their
+  // failures in `failure` (the product's channel).
+  Result<PreconditionerOperator> left =
+      Status(ErrorCode::kUnavailable, "no left preconditioner");
+  Result<PreconditionerOperator> right =
+      Status(ErrorCode::kUnavailable, "no right preconditioner");
+  status =
+      WrapPreconditioner(options.left, x.size(), &failure, left, krylov.left);
+  if (status.ok()) {
+    status = WrapPreconditioner(options.right, x.size(), &failure, right,
+                                krylov.right);
+  }
+  if (!status.ok()) {
+    report.outcome = NonlinearOutcome::kCallbackFailure;
+    return status;
+  }
   double eta = options.forcing == ForcingTerm::kConstant
                    ? options.initial_forcing
                    : std::min(options.initial_forcing, options.max_forcing);
@@ -513,28 +645,14 @@ template <typename Residual, typename Product>
       return status;
     }
     double trial_norm = 0.0;
-    if (options.globalization == NewtonKrylovGlobalization::kNone) {
-      Advance(x, step, 1.0, trial);
-      ++work.newton_iterations;
-      ++report.iterations;
-      status = TryFullStep(evaluate, x, trial, f_trial, criteria.norm, report,
-                           trial_norm);
-    } else {
-      status = LineSearch(evaluate, x, step, f_norm2, 1.0 - achieved,
-                          options.sufficient_decrease, options.max_rejections,
-                          trial, f_trial, report);
-      if (status.ok()) {
-        trial_norm = Norm(f_trial, criteria.norm);
-        ++work.newton_iterations;
-        ++report.iterations;
-      }
-    }
+    status = TakeKrylovStep(evaluate, x, f_norm2, achieved, options, scratch,
+                            report, work, trial_norm);
     if (!status.ok()) {
       return status;
     }
     previous_norm2 = f_norm2;
-    Accept(trial, f_trial, trial_norm, criteria.norm, x, f, scratch.s.view(),
-           report);
+    Accept(scratch.trial.view(), scratch.f_trial.view(), trial_norm,
+           criteria.norm, x, f, scratch.s.view(), report);
   }
 }
 
@@ -561,6 +679,8 @@ template <typename Residual, typename Product>
  *   `work`.
  * @param[in] options The criteria, the Krylov solve, the forcing terms and
  *   the globalisation.
+ *   They are copied on entry, so `x`, `report` or `work` may lie over
+ *   them without changing the criteria during the solve.
  * @param[out] report What the solve did.
  * @param[in,out] work The work charged.
  * @retval ErrorCode::kOk a criterion was met (NonlinearReport::outcome
@@ -573,7 +693,7 @@ template <typename Residual, typename Product>
  *   (nonlinear.h); the method is not one of those allowed; `restart`
  *   lies outside 1 to kMaxKrylovRestart; `max_linear_iterations` is below
  *   1; the forcing term or the globalisation is outside its enumerators;
- *   `initial_forcing` or `max_forcing` lies outside @f$[2^{-500}, 1)@f$;
+ *   `initial_forcing` or `max_forcing` lies outside @f$[2^{-52}, 1)@f$;
  *   `sufficient_decrease` outside @f$[2^{-500}, 1/2]@f$; `max_rejections`
  *   outside 0 to kMaxNonlinearRejections; `typical_magnitude` is negative
  *   or outside the domain; or `x` shares memory with `report` or `work`.
@@ -590,7 +710,10 @@ template <NewtonResidual Residual, NewtonKrylovProduct Product>
                                        const NewtonKrylovOptions& options,
                                        NonlinearReport& report,
                                        AlgebraWork& work) noexcept {
-  if (Status checked = internal_nonlinear::CheckNewtonKrylov(x, options);
+  // A copy: x, report or work may lie over the options, which the
+  // iteration must not see change.
+  const NewtonKrylovOptions settings = options;
+  if (Status checked = internal_nonlinear::CheckNewtonKrylov(x, settings);
       !checked.ok()) {
     return checked;
   }
@@ -615,7 +738,7 @@ template <NewtonResidual Residual, NewtonKrylovProduct Product>
   }
   if (status.ok()) {
     status = internal_nonlinear::IterateNewtonKrylov(
-        residual, product, x, options, scratch, report, work);
+        residual, product, x, settings, scratch, report, work);
   } else {
     report.outcome = NonlinearOutcome::kCallbackFailure;
   }

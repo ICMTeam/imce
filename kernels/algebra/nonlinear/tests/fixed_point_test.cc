@@ -113,7 +113,8 @@ TEST(SolveFixedPoint, ConvergesToTheFixedPointOfCosine) {
 // 1/2, 15/16) and superdiagonal 1/4 (spectral radius 15/16), c = x* - M x*
 // for x* = (1, 2, 3, 4, 5): all exact in double, so x* is the fixed point.
 // Anderson with m >= n and omega = 1 is GMRES on (I - M) x = c in exact
-// arithmetic (Walker and Ni, 2011), so x_{n+1} = x* there.
+// arithmetic while GMRES does not stagnate (Walker and Ni, 2011), so
+// x_{n+1} = x* there; the test shows it for this map only.
 TEST(SolveFixedPoint, AndersonSolvesALinearMapInAtMostNPlusOneSteps) {
   const double diagonal[5] = {0.875, 0.75, -0.625, 0.5, 0.9375};
   const double exact[5] = {1.0, 2.0, 3.0, 4.0, 5.0};
@@ -202,6 +203,33 @@ TEST(SolveFixedPoint, TheCriteriaStopAtTheFirstIterateThatMeetsThem) {
     ASSERT_TRUE(SolveFixedPoint(Halving, x.view(), options, report, work).ok());
     EXPECT_EQ(report.iterations, norm == NonlinearNorm::kMax ? 10 : 11);
   }
+}
+
+// G(x, y) = (x - y, y - x) from (0, 1) with m = 2: f_0 = (-1, 0),
+// x_1 = (-1, 1), f_1 = (-1, 1); with Delta x_0 = (-1, 0), Delta f_0 =
+// (0, 1) the least-squares coefficient is gamma = 1 and x_2 = x_1 + f_1 -
+// (Delta x_0 + Delta f_0) = (-1, 1) = x_1, all exact: GMRES stagnates on
+// I - M = [[0, 1], [1, 0]], and so does Anderson acceleration although the
+// fixed point (0, 0) is unique.
+TEST(SolveFixedPoint, AndersonStagnatesWhereGmresDoes) {
+  nonlinear_test::HostVector x = MakeVector({0.0, 1.0});
+  NonlinearReport report;
+  AlgebraWork work;
+  FixedPointOptions options = Options(1.0, 2);
+  options.criteria.absolute_tolerance = 0.0;
+  EXPECT_EQ(SolveFixedPoint(
+                [](const VectorView& v, const VectorView& g) {
+                  g(0) = v(0) - v(1);
+                  g(1) = v(1) - v(0);
+                  return Status::Ok();
+                },
+                x.view(), options, report, work)
+                .code(),
+            ErrorCode::kNumerical);
+  EXPECT_EQ(report.outcome, NonlinearOutcome::kStagnation);
+  EXPECT_EQ(report.iterations, 1);
+  EXPECT_TRUE(SameBits(Values(x.view()), {-1.0, 1.0}));
+  EXPECT_EQ(report.residual_norm, 1.0);
 }
 
 TEST(SolveFixedPoint, EveryFailureByName) {
@@ -343,6 +371,7 @@ TEST(SolveFixedPoint, ResultsScaleExactlyWithTheUnknown) {
           EXPECT_NEAR(unit[1], kDottie, 1e-12);
         } else {
           EXPECT_TRUE(SameBits(scaled, unit));
+          EXPECT_EQ(report.outcome, unit_report.outcome);
           EXPECT_EQ(report.iterations, unit_report.iterations);
           EXPECT_EQ(report.residual_evaluations,
                     unit_report.residual_evaluations);

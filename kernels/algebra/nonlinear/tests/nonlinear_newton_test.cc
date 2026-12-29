@@ -100,6 +100,42 @@ TEST(SolveNonlinearNewton, ATrustRegionConvergesWhereFullStepsDiverge) {
   }
 }
 
+// A Newton step of length exactly Delta lies on the boundary, so a good
+// ratio doubles the radius. F(x) = -1 + x - 3 x^2 / 8 for x <= 1 and
+// (x - 2.5) / 4 above (continuously differentiable: F(1) = -3/8,
+// F'(1) = 1/4 on both sides), from x_0 = 0 with Delta_0 = 1: the Newton
+// step is 1 = Delta, F(1) = -3/8, rho = (1 - 9/64) / 1 = 55/64 > 3/4, so
+// Delta = 2; at x_1 = 1 the Newton step (3/8) / (1/4) = 1.5 fits and
+// reaches the root 2.5 exactly. Keeping Delta = 1 would stop at x_2 = 2.
+TEST(SolveNonlinearNewton, ANewtonStepOnTheBoundaryWidensTheRegion) {
+  nonlinear_test::HostVector x = MakeVector({0.0});
+  NonlinearReport report;
+  AlgebraWork work;
+  NonlinearNewtonOptions options = With(NewtonGlobalization::kTrustRegion);
+  options.initial_radius = 1.0;
+  options.criteria.absolute_tolerance = 0.0;
+  options.criteria.max_iterations = 2;
+  ASSERT_TRUE(SolveNonlinearNewton(
+                  [](const VectorView& v, const VectorView& f) {
+                    const double y = v(0);
+                    f(0) =
+                        y <= 1.0 ? -1.0 + y - (0.375 * y * y) : (y - 2.5) / 4.0;
+                    return Status::Ok();
+                  },
+                  [](const VectorView& v, const MatrixView& j) {
+                    const double y = v(0);
+                    j(0, 0) = y <= 1.0 ? 1.0 - (0.75 * y) : 0.25;
+                    return Status::Ok();
+                  },
+                  x.view(), options, report, work)
+                  .ok());
+  EXPECT_EQ(report.outcome, NonlinearOutcome::kConvergedResidual);
+  EXPECT_EQ(report.iterations, 2);
+  EXPECT_EQ(report.rejected_steps, 0);
+  EXPECT_EQ(x.view()(0), 2.5);
+  EXPECT_EQ(report.residual_norm, 0.0);
+}
+
 // A 2 x 2 system whose full Newton step from (-20, 3) overflows the
 // exponential: F = (exp(x0) - 1, x1 - x0), root (0, 0) (Jacobian
 // [[exp(x0), 0], [-1, 1]], nonsingular everywhere). From x0 = -20 the
@@ -169,9 +205,10 @@ std::vector<double> CircleRoot() {
 TEST(SolveNonlinearNewton, TheDifferenceJacobianMatchesTheAnalyticOne) {
   // At (2, 0.5): h_0 = 2^-26 * 2 = 2^-25 and h_1 = 2^-26 * 0.5 = 2^-27.
   // In real arithmetic the quotients of this quadratic F are exactly
-  // [[2 x + h_0, 2 y + h_1], [y, x]]; rounding of F (|F| <= 4.25, error at
-  // most a few u |F|) divided by h >= 2^-27 bounds the difference by
-  // 1e-6.
+  // [[2 x + h_0, 2 y + h_1], [y, x]], within h_0 < 3e-8 of the analytic
+  // [[4, 1], [0.5, 2]]; rounding of F (|F| <= 4.25, error at most a few
+  // u |F|, u |F| / h <= 6.3e-8 for h >= 2^-27) adds less than 5e-7: each
+  // entry lies within 1e-6 of the analytic one.
   nonlinear_test::HostVector x = MakeVector({2.0, 0.5});
   nonlinear_test::HostVector f = MakeVector({0.0, 0.0});
   nonlinear_test::HostVector trial = MakeVector({0.0, 0.0});
@@ -186,9 +223,7 @@ TEST(SolveNonlinearNewton, TheDifferenceJacobianMatchesTheAnalyticOne) {
                   residual, x.view(), f.view(), 0.0, trial.view(),
                   f_trial.view(), j->view(), report, work)
                   .ok());
-  const double h0 = 0x1p-25;
-  const double h1 = 0x1p-27;
-  const double expected[2][2] = {{4.0 + h0, 1.0 + h1}, {0.5, 2.0}};
+  const double expected[2][2] = {{4.0, 1.0}, {0.5, 2.0}};
   for (index_t r = 0; r < 2; ++r) {
     for (index_t c = 0; c < 2; ++c) {
       EXPECT_NEAR(j->view()(r, c), expected[r][c], 1e-6) << r << c;

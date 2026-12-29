@@ -132,12 +132,30 @@ struct Product {
   }
 };
 
-double MaxError(const VectorView& x, double s = 1.0) {
-  double e = 0.0;
-  for (index_t i = 0; i < x.size(); ++i) {
-    e = std::max(e, std::fabs((x(i) / s) - Exact(i)));
+// The analytic product, counting its applications.
+struct CountingProduct {
+  Product product;
+  std::int64_t* applications;
+  Status operator()(const VectorView& x, const VectorView& v,
+                    const VectorView& jv) const {
+    ++*applications;
+    return product(x, v, jv);
   }
-  return e;
+};
+
+// |x / s - u*|_2, summed in long double; infinity when an element of x is
+// not finite, so that no bound accepts it.
+double Error2(const VectorView& x, double s = 1.0) {
+  long double sum = 0.0L;
+  for (index_t i = 0; i < x.size(); ++i) {
+    if (!std::isfinite(x(i))) {
+      return std::numeric_limits<double>::infinity();
+    }
+    const long double e =
+        static_cast<long double>(x(i) / s) - static_cast<long double>(Exact(i));
+    sum += e * e;
+  }
+  return static_cast<double>(std::sqrt(sum));
 }
 
 NewtonKrylovOptions Defaults() {
@@ -157,25 +175,37 @@ TEST(SolveNewtonKrylov, AnalyticAndDifferenceProductsReachTheExactRoot) {
       AlgebraWork work;
       NewtonKrylovOptions options = Defaults();
       options.globalization = g;
+      std::int64_t products = 0;
       const Status status =
-          analytic ? SolveNewtonKrylov(problem, Product{&problem}, x.view(),
-                                       options, report, work)
+          analytic ? SolveNewtonKrylov(
+                         problem, CountingProduct{Product{&problem}, &products},
+                         x.view(), options, report, work)
                    : SolveNewtonKrylov(problem, FiniteDifferenceProduct{},
                                        x.view(), options, report, work);
       ASSERT_TRUE(status.ok()) << status.message();
       EXPECT_EQ(report.outcome, NonlinearOutcome::kConvergedResidual);
       // |F|_inf <= 1e-12, so |F|_2 <= 8e-12 and |u - u*|_2 <= 4e-12.
       EXPECT_LE(report.residual_norm, 1e-12);
-      EXPECT_LE(MaxError(x.view()), 4e-12);
+      EXPECT_LE(Error2(x.view()), 4e-12);
       EXPECT_GE(report.linear_iterations, report.iterations);
       // Every residual evaluation is counted, those of the products too:
       // with the analytic product, one per iterate and per trial point.
+      // One Krylov solve per step; the reported Jacobian products are
+      // those the product function observed (each difference product of a
+      // non-zero vector costs one evaluation).
+      EXPECT_EQ(report.linear_solves, report.iterations);
+      EXPECT_GE(report.jacobian_products, report.linear_iterations);
+      EXPECT_EQ(report.preconditioner_applications, 0);
       if (analytic) {
         EXPECT_EQ(report.residual_evaluations,
                   1 + report.iterations + report.rejected_steps);
+        EXPECT_EQ(report.jacobian_products, products);
       } else {
         EXPECT_GT(report.residual_evaluations,
                   1 + report.iterations + report.rejected_steps);
+        EXPECT_LE(report.residual_evaluations, 1 + report.iterations +
+                                                   report.rejected_steps +
+                                                   report.jacobian_products);
       }
       EXPECT_EQ(work.residual_evaluations, report.residual_evaluations);
       EXPECT_EQ(work.newton_iterations, report.iterations);
@@ -285,8 +315,12 @@ TEST(SolveNewtonKrylov, PreconditionersAreAppliedAndHelp) {
         << report.iterations << ", linear " << report.linear_iterations;
     // |D F|_inf <= theta with d_i >= 1: |F|_2 <= 8 theta, and
     // |u - u*|_2 <= 4 theta.
-    EXPECT_LE(MaxError(x.view()), 4.0 * report.threshold);
+    EXPECT_LE(Error2(x.view()), 4.0 * report.threshold);
     EXPECT_LE(report.threshold, 1e-10 * 65536.0 * 7.0);
+    // The reported preconditioner applications are those the
+    // preconditioner observed.
+    EXPECT_EQ(report.preconditioner_applications, applications);
+    EXPECT_EQ(report.linear_solves, report.iterations);
     if (side == 0) {
       plain_iterations = report.linear_iterations;
       EXPECT_EQ(applications, 0);
@@ -370,12 +404,12 @@ TEST(SolveNewtonKrylov, EveryStepMeetsItsForcingTerm) {
         }
         eta = std::clamp(next, 0x1p-52, 0.9);
       }
-      // Slack: the rounding of the iterates and of the Krylov solver's
-      // own residual, far below the tolerances while |F_k| > 1e-9.
-      if (f_norms[k] > 1e-9) {
-        EXPECT_LE(residuals[k], (eta * f_norms[k] * (1.0 + 1e-6)) + 1e-12)
-            << "step " << k << ", eta " << eta;
-      }
+      // Slack, at every step: the rounding of the iterates (u |x_{k+1}| per
+      // element, times |J| <= 6 + 3 |x|^2: below 1e-14 in the 2-norm) and
+      // of the Krylov solver's own residual and norms (relative, below
+      // 1e-6).
+      EXPECT_LE(residuals[k], (eta * f_norms[k] * (1.0 + 1e-6)) + 1e-12)
+          << "step " << k << ", eta " << eta;
     }
   }
 }
@@ -390,6 +424,38 @@ TEST(NewtonKrylovInternals, EisenstatWalkerTermsDerivedByHand) {
   EXPECT_EQ(internal_nonlinear::NextForcing(0.3, 1.0, 0.5), 0.5);
   // 0.9e-20 is raised to 2^-52.
   EXPECT_EQ(internal_nonlinear::NextForcing(0.001, 1e-10, 0.9), 0x1p-52);
+}
+
+// eta_0 = eta_max = 2^-52, the smallest accepted: every term is 2^-52 and
+// the solve takes many steps. F(x) = x^2 from 1 (J = 2x): each Newton step
+// halves x, so |F| <= 1e-12 first at x = 2^-20, after 20 steps; GMRES on
+// the 1 by 1 system solves it exactly in one iteration.
+TEST(SolveNewtonKrylov, TheForcingTermsMayBeAtTheirLowerBound) {
+  for (const ForcingTerm forcing :
+       {ForcingTerm::kConstant, ForcingTerm::kEisenstatWalker}) {
+    nonlinear_test::HostVector x = MakeVector({1.0});
+    NonlinearReport report;
+    AlgebraWork work;
+    NewtonKrylovOptions options = Defaults();
+    options.forcing = forcing;
+    options.initial_forcing = 0x1p-52;
+    options.max_forcing = 0x1p-52;
+    const Status status = SolveNewtonKrylov(
+        [](const VectorView& v, const VectorView& f) {
+          f(0) = v(0) * v(0);
+          return Status::Ok();
+        },
+        [](const VectorView& v, const VectorView& d, const VectorView& jd) {
+          jd(0) = 2.0 * v(0) * d(0);
+          return Status::Ok();
+        },
+        x.view(), options, report, work);
+    ASSERT_TRUE(status.ok()) << status.message();
+    EXPECT_EQ(report.outcome, NonlinearOutcome::kConvergedResidual);
+    EXPECT_EQ(report.iterations, 20);
+    EXPECT_EQ(x.view()(0), 0x1p-20);
+    EXPECT_EQ(report.linear_solves, 20);
+  }
 }
 
 TEST(SolveNewtonKrylov, TheEisenstatWalkerTermsSaveKrylovIterations) {
@@ -408,7 +474,7 @@ TEST(SolveNewtonKrylov, TheEisenstatWalkerTermsSaveKrylovIterations) {
     ASSERT_TRUE(SolveNewtonKrylov(problem, Product{&problem}, x.view(), options,
                                   report, work)
                     .ok());
-    EXPECT_LE(MaxError(x.view()), 4e-12);
+    EXPECT_LE(Error2(x.view()), 4e-12);
     iterations[i] = report.linear_iterations;
   }
   EXPECT_LT(iterations[1], iterations[0]);
@@ -471,7 +537,7 @@ TEST(SolveNewtonKrylov, AnInexactLinearSolveStillGivesAStep) {
                   .ok());
   EXPECT_GE(report.inexact_linear_solves, 1);
   EXPECT_EQ(report.linear_iterations, report.iterations);
-  EXPECT_LE(MaxError(x.view()), 4e-12);
+  EXPECT_LE(Error2(x.view()), 4e-12);
 }
 
 TEST(SolveNewtonKrylov, EveryFailureByName) {
@@ -640,24 +706,39 @@ TEST(SolveNewtonKrylov, EveryFailureByName) {
     EXPECT_EQ(report.outcome, NonlinearOutcome::kCallbackFailure);
     EXPECT_TRUE(SameBits(Values(x.view()), std::vector<double>(kN, 0.0)));
   }
-  {
-    // A failing preconditioner.
-    const auto failing = [](Transpose, const ReadOnlyArrayView<double, 1>&,
-                            const ArrayView<double, 1>&) noexcept {
-      return Status(ErrorCode::kConfiguration, "no preconditioner");
-    };
-    auto m = MakeCallbackOperator<double>(kN, kN, MemorySpace::kHost, failing);
-    ASSERT_TRUE(m.ok());
-    nonlinear_test::HostVector x = MakeVector(std::vector<double>(kN, 0.0));
-    NonlinearReport report;
-    AlgebraWork work;
-    NewtonKrylovOptions options = Defaults();
-    options.right = &*m;
-    EXPECT_EQ(SolveNewtonKrylov(problem, Product{&problem}, x.view(), options,
-                                report, work)
-                  .code(),
-              ErrorCode::kConfiguration);
-    EXPECT_EQ(report.outcome, NonlinearOutcome::kCallbackFailure);
+  // A failing preconditioner on either side, at its first application,
+  // with a numerical or another code: its Status unchanged,
+  // kCallbackFailure, x = x_0 and one Krylov solve started.
+  for (const ErrorCode code :
+       {ErrorCode::kNumerical, ErrorCode::kConfiguration}) {
+    for (const bool left : {true, false}) {
+      std::int64_t applications = 0;
+      const auto failing = [code, &applications](
+                               Transpose /*op*/,
+                               const ReadOnlyArrayView<double, 1>& /*r*/,
+                               const ArrayView<double, 1>& /*z*/) noexcept {
+        ++applications;
+        return Status(code, "preconditioner failed");
+      };
+      auto m =
+          MakeCallbackOperator<double>(kN, kN, MemorySpace::kHost, failing);
+      ASSERT_TRUE(m.ok());
+      nonlinear_test::HostVector x = MakeVector(std::vector<double>(kN, 0.0));
+      NonlinearReport report;
+      AlgebraWork work;
+      NewtonKrylovOptions options = Defaults();
+      (left ? options.left : options.right) = &*m;
+      const Status status = SolveNewtonKrylov(problem, Product{&problem},
+                                              x.view(), options, report, work);
+      EXPECT_EQ(status.code(), code);
+      EXPECT_EQ(status.message(), "preconditioner failed");
+      EXPECT_EQ(report.outcome, NonlinearOutcome::kCallbackFailure);
+      EXPECT_EQ(applications, 1);
+      EXPECT_EQ(report.linear_solves, 1);
+      EXPECT_EQ(report.iterations, 0);
+      EXPECT_TRUE(SameBits(Values(x.view()), std::vector<double>(kN, 0.0)));
+      EXPECT_EQ(work.failed_nonlinear_solves, 1);
+    }
   }
 }
 
@@ -693,6 +774,7 @@ TEST(SolveNewtonKrylov, ResultsScaleExactlyWithTheUnknown) {
         unit_report = report;
       } else {
         EXPECT_TRUE(SameBits(scaled, unit));
+        EXPECT_EQ(report.outcome, unit_report.outcome);
         EXPECT_EQ(report.iterations, unit_report.iterations);
         EXPECT_EQ(report.linear_iterations, unit_report.linear_iterations);
         EXPECT_EQ(report.residual_evaluations,
@@ -703,7 +785,7 @@ TEST(SolveNewtonKrylov, ResultsScaleExactlyWithTheUnknown) {
     // |F(x_0)|_inf = |A 1 + 1 - b|_inf <= 4 + 2.625 (|b_i| <= 4 / 2 + 1 / 4
     // + 1 / 4 + 1 / 8); so |F|_2 <= 8 * 6.625e-13 and |u - u*|_2 <= 2.65e-12.
     nonlinear_test::HostVector x = MakeVector(unit);
-    EXPECT_LE(MaxError(x.view()), 2.65e-12);
+    EXPECT_LE(Error2(x.view()), 2.65e-12);
   }
 }
 

@@ -12,6 +12,8 @@
 #
 #   GoogleTest            linked into every test of the module (ADR 0003),
 #                         with tests/ on the include path
+#   -ffp-contract=off     for imce.kernels.algebra.nonlinear.existing_newton
+#                         (see below)
 #   imce.kernels.algebra.nonlinear.no_exceptions
 #                         the public headers compile with exceptions
 #                         disabled (CODING_STANDARD 3.8)
@@ -41,6 +43,13 @@ foreach(_target IN LISTS _targets)
       "${CMAKE_CURRENT_SOURCE_DIR}/tests")
   endif()
 endforeach()
+
+# existing_newton_test.cc compares SolveNonlinearNewton() with the existing
+# SolveNewton() bit for bit, both compiled in its translation unit; no
+# contraction into fused multiply-adds may differ between the two (CI builds
+# for x86-64-v3), so the test is compiled with -ffp-contract=off.
+target_compile_options(imce.kernels.algebra.nonlinear.existing_newton_test
+  PRIVATE -ffp-contract=off)
 
 # Compiles a translation unit that includes the layer's umbrella header and
 # instantiates each public function with exceptions disabled; building it

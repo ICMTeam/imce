@@ -42,7 +42,8 @@
  *   finite or the prediction is not positive) the step is accepted when
  *   @f$\rho > 10^{-4}@f$; @f$\Delta@f$ becomes @f$\|s\|_2 / 4@f$ when
  *   @f$\rho < 1/4@f$ (rejected steps included), and @f$\min(2\Delta,
- *   2^{500})@f$ when @f$\rho > 3/4@f$ for a step on the boundary. A
+ *   2^{500})@f$ when @f$\rho > 3/4@f$ for a step on the boundary (every
+ *   step but a Newton step with @f$\|d_k\|_2 < \Delta@f$). A
  *   rejection keeps @f$J_k@f$ and @f$d_k@f$ and tries a shorter step;
  *   after NonlinearNewtonOptions::max_rejections rejections at one iterate
  *   the next ends the solve with NonlinearOutcome::kTrustRegionFailure. The
@@ -545,9 +546,12 @@ template <typename Evaluate>
     }
     const double rho = RegionRatio(ratio, f, scratch.j_copy.view(), s,
                                    scratch.model.view(), f_norm2);
+    // On the boundary: every dogleg step but a Newton step strictly
+    // inside the region (a Newton step of length exactly Delta is on it).
+    const bool boundary = !full || !(Norm2(scratch.step.view()) < radius);
     if (rho < 0.25) {
       radius = Norm2(s) / 4.0;
-    } else if (rho > 0.75 && !full) {
+    } else if (rho > 0.75 && boundary) {
       radius = std::min(2.0 * radius, kDomainHigh);
     }
     if (rho > 1e-4) {
@@ -739,6 +743,8 @@ template <typename Residual, typename Jacobian>
  *   return (see nonlinear.h); host memory, sharing none with `report` or
  *   `work`.
  * @param[in] options The criteria, the globalisation and its parameters.
+ *   They are copied on entry, so `x`, `report` or `work` may lie over
+ *   them without changing the criteria during the solve.
  * @param[out] report What the solve did.
  * @param[in,out] work The work charged.
  * @retval ErrorCode::kOk a criterion was met (NonlinearReport::outcome
@@ -764,7 +770,10 @@ template <NewtonResidual Residual, NonlinearJacobian Jacobian>
                                           const NonlinearNewtonOptions& options,
                                           NonlinearReport& report,
                                           AlgebraWork& work) noexcept {
-  if (Status checked = internal_nonlinear::CheckNewtonOptions(options);
+  // A copy: x, report or work may lie over the options, which the
+  // iteration must not see change.
+  const NonlinearNewtonOptions settings = options;
+  if (Status checked = internal_nonlinear::CheckNewtonOptions(settings);
       !checked.ok()) {
     return checked;
   }
@@ -776,11 +785,11 @@ template <NewtonResidual Residual, NonlinearJacobian Jacobian>
   ++work.nonlinear_solves;
   internal_nonlinear::NewtonScratch scratch;
   Status status = internal_nonlinear::AllocateNewton(
-      x.size(), options.globalization == NewtonGlobalization::kTrustRegion,
+      x.size(), settings.globalization == NewtonGlobalization::kTrustRegion,
       scratch);
   if (status.ok()) {
     status = internal_nonlinear::IterateNonlinearNewton(
-        residual, jacobian, x, options, scratch, report, work);
+        residual, jacobian, x, settings, scratch, report, work);
   } else {
     report.outcome = NonlinearOutcome::kCallbackFailure;
   }

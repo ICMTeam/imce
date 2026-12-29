@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -269,6 +270,83 @@ TEST(NonlinearRefusals, XOverTheReportOrTheWork) {
   }
 }
 
+// x over options.criteria.step_absolute_tolerance (initially 0, so the step
+// criterion is disabled): the solvers copy the options on entry, so the
+// iterates written into x do not enable it. Without the copy the first step
+// (0 to 1) would meet the step criterion |1 - 0| <= 1 at once.
+VectorView OverStepTolerance(NonlinearCriteria& criteria) {
+  const View<double> elements(&criteria.step_absolute_tolerance, 1,
+                              MemorySpace::kHost);
+  return *MakeArrayView(elements, *MakeLayout(*MakeExtents(1), LayoutLeft{}));
+}
+
+TEST(NonlinearAliasing, OptionsUnderXAreCopied) {
+  // Newton on F = (x - 2)^2 from 0: x_k = 2 - 2^(1-k) exactly, |F| = 4^(1-k)
+  // <= 1e-12 first at k = 21.
+  const auto residual = [](const VectorView& v, const VectorView& f) {
+    f(0) = (v(0) - 2.0) * (v(0) - 2.0);
+    return Status::Ok();
+  };
+  const auto jacobian = [](const VectorView& v, const MatrixView& j) {
+    j(0, 0) = 2.0 * (v(0) - 2.0);
+    return Status::Ok();
+  };
+  {
+    NonlinearNewtonOptions options;
+    options.globalization = NewtonGlobalization::kNone;
+    const VectorView x = OverStepTolerance(options.criteria);
+    NonlinearReport report;
+    AlgebraWork work;
+    ASSERT_TRUE(
+        SolveNonlinearNewton(residual, jacobian, x, options, report, work)
+            .ok());
+    EXPECT_EQ(report.outcome, NonlinearOutcome::kConvergedResidual);
+    EXPECT_EQ(report.iterations, 21);
+    EXPECT_EQ(x(0), 2.0 - 0x1p-20);
+  }
+  {
+    // Newton-Krylov on the same F with its analytic product: the residual
+    // criterion, |x - 2| <= 1e-6.
+    NewtonKrylovOptions options;
+    options.globalization = NewtonKrylovGlobalization::kNone;
+    options.criteria.max_iterations = 100;
+    const VectorView x = OverStepTolerance(options.criteria);
+    NonlinearReport report;
+    AlgebraWork work;
+    ASSERT_TRUE(
+        SolveNewtonKrylov(
+            residual,
+            [](const VectorView& v, const VectorView& d, const VectorView& jd) {
+              jd(0) = 2.0 * (v(0) - 2.0) * d(0);
+              return Status::Ok();
+            },
+            x, options, report, work)
+            .ok());
+    EXPECT_EQ(report.outcome, NonlinearOutcome::kConvergedResidual);
+    EXPECT_GT(report.iterations, 1);
+    EXPECT_LE(std::fabs(x(0) - 2.0), 1e-6);
+  }
+  {
+    // The fixed point of G(x) = (x + 2) / 2 from 0: x_k = 2 - 2^(1-k),
+    // f_k = 2^-k <= 1e-12 first at k = 40.
+    FixedPointOptions options;
+    options.criteria.max_iterations = 100;
+    const VectorView x = OverStepTolerance(options.criteria);
+    NonlinearReport report;
+    AlgebraWork work;
+    ASSERT_TRUE(SolveFixedPoint(
+                    [](const VectorView& v, const VectorView& g) {
+                      g(0) = (v(0) + 2.0) / 2.0;
+                      return Status::Ok();
+                    },
+                    x, options, report, work)
+                    .ok());
+    EXPECT_EQ(report.outcome, NonlinearOutcome::kConvergedResidual);
+    EXPECT_EQ(report.iterations, 40);
+    EXPECT_EQ(x(0), 2.0 - 0x1p-39);
+  }
+}
+
 TEST(NonlinearRefusals, FixedPointParameters) {
   for (const double bad :
        {0.0, -0.0, -1.0, 2.0 + 0x1p-51, kNan, kInf, 0x1p-501, kSubnormal}) {
@@ -415,8 +493,8 @@ TEST(NonlinearRefusals, NewtonKrylovParameters) {
       t.krylov.globalization = static_cast<NewtonKrylovGlobalization>(7);
       ExpectRefused(solver, t, ErrorCode::kInvalidArgument);
     }
-    for (const double bad :
-         {0.0, -0.0, -0.5, 1.0, 1.5, kNan, kInf, 0x1p-501, kSubnormal}) {
+    for (const double bad : {0.0, -0.0, -0.5, 1.0, 1.5, kNan, kInf, 0x1p-53,
+                             0x1p-500, 0x1p-501, kSubnormal}) {
       SCOPED_TRACE(bad);
       Settings s;
       s.krylov.initial_forcing = bad;
@@ -425,7 +503,7 @@ TEST(NonlinearRefusals, NewtonKrylovParameters) {
       t.krylov.max_forcing = bad;
       ExpectRefused(solver, t, ErrorCode::kInvalidArgument);
     }
-    for (const double good : {0x1p-500, 1.0 - 0x1p-53}) {
+    for (const double good : {0x1p-52, 1.0 - 0x1p-53}) {
       Settings s;
       s.krylov.initial_forcing = good;
       s.krylov.max_forcing = good;
@@ -434,9 +512,12 @@ TEST(NonlinearRefusals, NewtonKrylovParameters) {
   }
 }
 
+// The identity, counting its applications.
 struct Identity {
+  int* applications;
   Status operator()(Transpose /*op*/, const ReadOnlyArrayView<double, 1>& r,
                     const ArrayView<double, 1>& z) const noexcept {
+    ++*applications;
     for (index_t i = 0; i < z.extent(0); ++i) {
       z(i) = r(i);
     }
@@ -445,14 +526,15 @@ struct Identity {
 };
 
 TEST(NonlinearRefusals, PreconditionersOfAnotherShapeOrSpace) {
-  auto square3 =
-      MakeCallbackOperator<double>(3, 3, MemorySpace::kHost, Identity{});
-  auto wide =
-      MakeCallbackOperator<double>(2, 3, MemorySpace::kHost, Identity{});
-  auto device =
-      MakeCallbackOperator<double>(2, 2, MemorySpace::kDevice, Identity{});
-  auto good =
-      MakeCallbackOperator<double>(2, 2, MemorySpace::kHost, Identity{});
+  int applications = 0;
+  auto square3 = MakeCallbackOperator<double>(3, 3, MemorySpace::kHost,
+                                              Identity{&applications});
+  auto wide = MakeCallbackOperator<double>(2, 3, MemorySpace::kHost,
+                                           Identity{&applications});
+  auto device = MakeCallbackOperator<double>(2, 2, MemorySpace::kDevice,
+                                             Identity{&applications});
+  auto good = MakeCallbackOperator<double>(2, 2, MemorySpace::kHost,
+                                           Identity{&applications});
   ASSERT_TRUE(square3.ok() && wide.ok() && device.ok() && good.ok());
   for (const Solver solver : {Solver::kKrylov, Solver::kKrylovDifference}) {
     for (const bool left : {true, false}) {
@@ -464,7 +546,10 @@ TEST(NonlinearRefusals, PreconditionersOfAnotherShapeOrSpace) {
       ExpectRefused(solver, with(&*square3), ErrorCode::kShape);
       ExpectRefused(solver, with(&*wide), ErrorCode::kShape);
       ExpectRefused(solver, with(&*device), ErrorCode::kMemoryAccess);
+      // No refusal applies a preconditioner.
+      EXPECT_EQ(applications, 0);
       ExpectAccepted(solver, with(&*good));
+      applications = 0;
     }
   }
 }

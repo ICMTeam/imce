@@ -85,11 +85,26 @@ TEST(SolveBracketed, EveryMethodReachesFullPrecisionWithZeroTolerances) {
                   s.report.outcome == BracketOutcome::kConvergedResidual);
       EXPECT_LE(std::fabs(s.root - c.root), 0x1p-50 * c.root)
           << static_cast<int>(method);
-      // The final bracket holds a sign change and the root returned.
+      // The final bracket holds a sign change, and the root returned is
+      // one of its ends.
       EXPECT_LE(c.f(s.report.lower) * c.f(s.report.upper), 0.0);
-      EXPECT_LE(s.report.lower, s.root);
-      EXPECT_LE(s.root, s.report.upper);
+      EXPECT_TRUE(s.root == s.report.lower || s.root == s.report.upper);
       EXPECT_EQ(s.report.best, s.root);
+      // It holds the reference root, up to the rounding of f near the root
+      // (the computed sign of f is right outside 2^-51 |root| of it for
+      // these functions).
+      EXPECT_LE(s.report.lower - (0x1p-51 * c.root), c.root);
+      EXPECT_LE(c.root, s.report.upper + (0x1p-51 * c.root));
+      // The termination condition of the outcome, with the tolerances 0.
+      if (s.report.outcome == BracketOutcome::kConvergedInterval) {
+        const double width = s.report.upper - s.report.lower;
+        const bool narrow = width <= 0x1p-51 * std::fabs(s.root);
+        const bool no_double_inside =
+            std::nextafter(s.report.lower, s.report.upper) >= s.report.upper;
+        EXPECT_TRUE(narrow || no_double_inside) << width;
+      } else {
+        EXPECT_EQ(s.report.residual, 0.0);
+      }
       EXPECT_EQ(s.report.residual, c.f(s.root));
       // Two evaluations at the ends and one per iteration, all charged.
       EXPECT_EQ(s.report.evaluations, s.report.iterations + 2);
@@ -266,29 +281,37 @@ TEST(SolveBracketed, EveryFailureByName) {
 // of two s exactly, so the root at s = 2^-400 and 2^400 is s times that at
 // s = 1, bit for bit, with the same counts.
 TEST(SolveBracketed, ResultsScaleExactlyWithTheUnknown) {
+  // f(x) = (x / s)^2 - 2 on [s, 2 s], and also its values scaled by s: every
+  // decision depends on ratios of values and of lengths, so the root is s
+  // times the unit one, bit for bit, with the same evaluations.
   for (const BracketMethod method : kMethods) {
-    double unit = 0.0;
-    std::int64_t unit_evaluations = 0;
-    for (const double s : {1.0, 0x1p-400, 0x1p400}) {
-      double root = 0.0;
-      BracketReport report;
-      AlgebraWork work;
-      BracketOptions options;
-      options.method = method;
-      ASSERT_TRUE(SolveBracketed(
-                      [s](double x, double& value) {
-                        const double y = x / s;
-                        value = (y * y) - 2.0;
-                        return Status::Ok();
-                      },
-                      s, 2.0 * s, options, root, report, work)
-                      .ok());
-      if (s == 1.0) {
-        unit = root;
-        unit_evaluations = report.evaluations;
-      } else {
-        EXPECT_TRUE(SameBits(root / s, unit));
-        EXPECT_EQ(report.evaluations, unit_evaluations);
+    for (const bool scale_values : {false, true}) {
+      double unit = 0.0;
+      std::int64_t unit_evaluations = 0;
+      BracketOutcome unit_outcome = BracketOutcome::kNotRun;
+      for (const double s : {1.0, 0x1p-400, 0x1p400}) {
+        double root = 0.0;
+        BracketReport report;
+        AlgebraWork work;
+        BracketOptions options;
+        options.method = method;
+        ASSERT_TRUE(SolveBracketed(
+                        [s, scale_values](double x, double& value) {
+                          const double y = x / s;
+                          value = ((y * y) - 2.0) * (scale_values ? s : 1.0);
+                          return Status::Ok();
+                        },
+                        s, 2.0 * s, options, root, report, work)
+                        .ok());
+        if (s == 1.0) {
+          unit = root;
+          unit_evaluations = report.evaluations;
+          unit_outcome = report.outcome;
+        } else {
+          EXPECT_TRUE(SameBits(root / s, unit));
+          EXPECT_EQ(report.evaluations, unit_evaluations);
+          EXPECT_EQ(report.outcome, unit_outcome);
+        }
       }
     }
   }

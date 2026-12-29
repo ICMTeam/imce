@@ -111,7 +111,10 @@ inline bool SameReport(const NonlinearReport& a, const NonlinearReport& b) {
          a.residual_evaluations == b.residual_evaluations &&
          a.jacobian_evaluations == b.jacobian_evaluations &&
          a.rejected_steps == b.rejected_steps &&
+         a.linear_solves == b.linear_solves &&
          a.linear_iterations == b.linear_iterations &&
+         a.jacobian_products == b.jacobian_products &&
+         a.preconditioner_applications == b.preconditioner_applications &&
          a.inexact_linear_solves == b.inexact_linear_solves &&
          SameBits(a.threshold, b.threshold) &&
          SameBits(a.initial_residual_norm, b.initial_residual_norm) &&
@@ -128,7 +131,10 @@ inline NonlinearReport MarkedReport() {
   report.residual_evaluations = 11;
   report.jacobian_evaluations = 13;
   report.rejected_steps = 17;
+  report.linear_solves = 29;
   report.linear_iterations = 19;
+  report.jacobian_products = 31;
+  report.preconditioner_applications = 37;
   report.inexact_linear_solves = 23;
   report.threshold = 0.25;
   report.initial_residual_norm = 0.5;

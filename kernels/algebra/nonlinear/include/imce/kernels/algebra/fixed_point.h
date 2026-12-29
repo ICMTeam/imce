@@ -21,9 +21,13 @@
  *   @f$2^{-26}@f$ times the Euclidean norm of its column (or that norm is
  *   0), the oldest column is dropped and the factorisation repeated. On a
  *   linear map Anderson acceleration with @f$m \ge n@f$ and
- *   @f$\omega = 1@f$ is equivalent to GMRES in exact arithmetic (Walker
- *   and Ni), so it reaches the fixed point in at most @f$n + 1@f$
- *   iterations.
+ *   @f$\omega = 1@f$ is equivalent to GMRES in exact arithmetic as long as
+ *   GMRES does not stagnate (Walker and Ni), and then reaches the fixed
+ *   point in at most @f$n + 1@f$ iterations. No such bound is claimed in
+ *   general: where GMRES stagnates Anderson acceleration can repeat an
+ *   iterate, which ends the solve with NonlinearOutcome::kStagnation (for
+ *   @f$G(x, y) = (x - y, y - x)@f$ from @f$(0, 1)@f$ with @f$m = 2@f$ the
+ *   second step returns to @f$x_1 = (-1, 1)@f$).
  * A step whose iterate has an element that is not finite, or whose
  * residual norm is not finite, ends the solve with
  * NonlinearOutcome::kNotFinite; a step that leaves every element of
@@ -345,6 +349,8 @@ template <typename Map>
  *   return (see nonlinear.h); host memory, sharing none with `report` or
  *   `work`.
  * @param[in] options The criteria, @f$\omega@f$ and @f$m@f$.
+ *   They are copied on entry, so `x`, `report` or `work` may lie over
+ *   them without changing the criteria during the solve.
  * @param[out] report What the solve did.
  * @param[in,out] work The work charged.
  * @retval ErrorCode::kOk a criterion was met (NonlinearReport::outcome
@@ -365,17 +371,20 @@ template <NewtonResidual Map>
                                      const FixedPointOptions& options,
                                      NonlinearReport& report,
                                      AlgebraWork& work) noexcept {
-  if (Status checked = internal_nonlinear::CheckCriteria(options.criteria);
+  // A copy: x, report or work may lie over the options, which the
+  // iteration must not see change.
+  const FixedPointOptions settings = options;
+  if (Status checked = internal_nonlinear::CheckCriteria(settings.criteria);
       !checked.ok()) {
     return checked;
   }
-  if (!internal_nonlinear::InRange(options.relaxation,
+  if (!internal_nonlinear::InRange(settings.relaxation,
                                    internal_nonlinear::kDomainLow, 2.0)) {
     return Status(ErrorCode::kInvalidArgument,
                   "relaxation must lie in [2^-500, 2]");
   }
-  if (options.anderson_depth < 0 ||
-      options.anderson_depth > kMaxAndersonDepth) {
+  if (settings.anderson_depth < 0 ||
+      settings.anderson_depth > kMaxAndersonDepth) {
     return Status(ErrorCode::kInvalidArgument,
                   "anderson_depth must lie in 0 to kMaxAndersonDepth");
   }
@@ -386,7 +395,7 @@ template <NewtonResidual Map>
   report = NonlinearReport();
   ++work.nonlinear_solves;
   const extent_t n = x.size();
-  const extent_t m = options.anderson_depth;
+  const extent_t m = settings.anderson_depth;
   internal_nonlinear::FixedPointScratch scratch;
   Status status = Status::Ok();
   Array<double, 1>* vectors[] = {&scratch.g, &scratch.f, &scratch.trial,
@@ -428,7 +437,7 @@ template <NewtonResidual Map>
     }
   }
   if (status.ok()) {
-    status = internal_nonlinear::IterateFixedPoint(map, x, options, scratch,
+    status = internal_nonlinear::IterateFixedPoint(map, x, settings, scratch,
                                                    report, work);
   } else {
     report.outcome = NonlinearOutcome::kCallbackFailure;

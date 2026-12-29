@@ -9,21 +9,24 @@ statement: 'kernels/algebra/nonlinear provides SolveBracketed (bracketing.h) for
   x, an exact zero at an end included) or kConvergedInterval (w - u <= max(tau_a,
   tau_r |x|, 2^-51 |x|), or no double strictly inside), otherwise kNotBracketed,
   kNotFinite, kIterationLimit (ErrorCode::kNumerical) or kCallbackFailure (the Status
-  of f unchanged), root written only on success. The test imce.kernels.algebra.nonlinear.bracketing_test
+  of f unchanged), root written only on success. The test imce.kernels.algebra.nonlinear.bracketing
   shows every method with zero tolerances reaching the closed-form root within 2^-50
-  |root| with a final bracket that holds the root and a sign change, Illinois and
+  |root|, the root returned being an end of the final bracket, which holds a sign
+  change and the closed-form root (within 2^-51 |root|, the rounding of f), and the
+  termination condition of the reported outcome literally met; Illinois and
   Brent with fewer evaluations than bisection, the width tolerance bounding the final
   bracket, the residual tolerance stopping at |f| <= 1e-3, an exact zero at an end
   or inside, every failure by name, and, with f, a and b scaled by 2^k (k = +-400),
   the root divided by 2^k equal bit for bit to the unscaled root with the same number
-  of evaluations; refusals_test shows each refusal
+  of evaluations; imce.kernels.algebra.nonlinear.refusals shows each refusal
   (a, b or a tolerance outside the numeric domain, a >= b, a negative iteration
   limit, an unknown method, root
   inside the report) before any evaluation. SolveNonlinearNewton with NewtonGlobalization::kNone
   and the maximum norm agrees with the existing dense SolveNewton (kernels/algebra
   newton.h, not changed) on the inputs of that code''s own tests (kernels/algebra/tests/newton_test.cc,
-  each called again by imce.kernels.algebra.nonlinear.existing_newton_test with
-  its callbacks, initial guess and options), with those options and again with the
+  each called again by imce.kernels.algebra.nonlinear.existing_newton with its callbacks,
+  initial guess and options; both solvers compiled in that test with -ffp-contract=off),
+  with those options and again with the
   relative criterion alone (tau_a = 0, tau_r = 1e-6 and 1e-12): the same Status
   code, the same sequence of evaluated points and residual values bit for bit, the
   same AlgebraWork and iteration count, and on success the same root, residual norm
