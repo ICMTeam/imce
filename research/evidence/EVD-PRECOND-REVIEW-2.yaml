@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-PRECOND-REVIEW-2
+type: review
+by: codex
+verdict: pass
+commit: f72e539c7a967ef6b0bdcbaf34fc964637a613fb
+command: tools/imce-os review CTX-K-PRECOND --since 7bc6afa --notes notes2.md
+recorded_at: '2026-12-29T15:47:53+00:00'
+sources:
+- path: research/evidence/files/CTX-K-PRECOND/review-f72e539.md
+  sha256: e38224cc307557eae677b43bc62423ef824cdfac96c1d407608e07ed9ad867c0
+tested_inputs:
+  kernels/algebra/precondition: 2d659c91308f5f1435a24987301b9e50865d42cbed7af74b9fa5c0682ff35286
+supports:
+- CLM-PRECOND-METHODS
+claim_specs:
+  CLM-PRECOND-METHODS: 98f149c2bf0ac5ef3d978496c90ac2242f440fa250de026b3b5d8f958e679229
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: d5208cb318c774bdd62cc1fafb7b149adae54676d70f5188fe9d7c2188469c51
