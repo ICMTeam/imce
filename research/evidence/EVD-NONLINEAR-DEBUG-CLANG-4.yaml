@@ -1,0 +1,76 @@
+kind: Evidence
+id: EVD-NONLINEAR-DEBUG-CLANG-4
+type: test
+by: claude
+verdict: pass
+commit: 39eeb9161129e8c03216a8d36f6797347758ff4e
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]nonlinear[.]' -V
+recorded_at: '2026-12-29T13:09:00+00:00'
+sources:
+- path: .imce-evidence/CTX-K-NONLINEAR/debug-clang-4.log
+  sha256: 15eae88b982e970087cfdb0b24525421a99ebe6a239f62ba03d5af8c3cfedced
+  size: 154832
+  excerpt: '208: [==========] 13 tests from 3 test suites ran. (6 ms total)
+
+    208: [  PASSED  ] 13 tests.
+
+    6/8 Test #208: imce.kernels.algebra.nonlinear.refusals ...........   Passed    0.01
+    sec
+
+    test 209
+
+    209: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-clang++-21"
+    "--target" "imce_kernels_algebra_nonlinear_no_exceptions"
+
+    209: Test timeout computed to be: 7200
+
+    7/8 Test #209: imce.kernels.algebra.nonlinear.no_exceptions ......   Passed    0.10
+    sec
+
+    test 210
+
+    210: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/algebra/nonlinear/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-clang++-21" "-DWORK=<remote>/work/build/cpu-debug-clang+
+
+    210: Test timeout computed to be: 7200
+
+    210: doxygen exit: 0
+
+    8/8 Test #210: imce.kernels.algebra.nonlinear.docs ...............   Passed    0.15
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 8
+
+    Label Time Summary:
+
+    docs       =   0.15 sec*proc (1 test)
+
+    kernels    =   1.34 sec*proc (8 tests)
+
+    Total Test time (real) =   1.36 sec
+
+    == imce-os remote cc02bdf340cf3486cd2c24e91a2a2595 exit 0
+
+    == imce-os remote: exit status 0, inputs digest cb42cc4faf10fc0c7b4d52324ea65284a81587d16a7ac8610eba231ee6499176
+    on the host before and after'
+tested_inputs:
+  kernels: b6a20b558de2b3dcc62304b78c4e6e18ae3ff1211d4819d112f9cbac525497ac
+  kernels/algebra: 34a5a41688139d2a90acf0c057f9179dbd03c2f1bc459876fff7061a98bbbf20
+  kernels/algebra/nonlinear: 63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87
+supports:
+- CLM-NONLINEAR-SOLVERS
+- CLM-NONLINEAR-BRACKET-AGREE
+claim_specs:
+  CLM-NONLINEAR-SOLVERS: da1e53e2caf582c7ebad81fb6009eb3967caa4629f822dc9d7696263e979dac7
+  CLM-NONLINEAR-BRACKET-AGREE: b835c2fe9fbec62afdb7a56549ca91901ef82405bca15e71b4c981ca220afbe9
+config: clang-21
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-K-DIRECT: ca1a102071392044d806c40aedcc9c8a1c5396a37f9dea16b28ff793bb8598ba
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 731a60b5d1f2b46cbc428da9fea63aac1b2df3ad98637781b54947f827a6c7d5
