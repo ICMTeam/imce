@@ -27,7 +27,7 @@ Status Jacobian(const VectorView& x, const MatrixView& j) {
   return Status::Ok();
 }
 
-Status Product(const VectorView&, const VectorView& v, const VectorView& jv) {
+Status Product(const VectorView& /*x*/, const VectorView& v, const VectorView& jv) {
   for (index_t i = 0; i < v.size(); ++i) {
     jv(i) = v(i);
   }
