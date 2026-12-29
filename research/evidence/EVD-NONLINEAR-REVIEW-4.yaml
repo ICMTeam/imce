@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-NONLINEAR-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: d727dc520afb43819fb3d5bd69c61aaf0e4cd9c2
+command: tools/imce-os review CTX-K-NONLINEAR
+recorded_at: '2026-12-29T11:44:13+00:00'
+sources:
+- path: research/evidence/files/CTX-K-NONLINEAR/review-d727dc5.md
+  sha256: 7a51a69dcba6bce6e6b1fd69b7dacc8f967004df9e841c9a5ff159e6306b1a2a
+tested_inputs:
+  kernels/algebra/nonlinear: 2a430367fc6ffbf6b4cb8bfc5e1db3f4f99486bddf828ba06c5e4e727823d048
+supports:
+- CLM-NONLINEAR-SOLVERS
+- CLM-NONLINEAR-BRACKET-AGREE
+claim_specs:
+  CLM-NONLINEAR-SOLVERS: da1e53e2caf582c7ebad81fb6009eb3967caa4629f822dc9d7696263e979dac7
+  CLM-NONLINEAR-BRACKET-AGREE: b835c2fe9fbec62afdb7a56549ca91901ef82405bca15e71b4c981ca220afbe9
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-K-DIRECT: ca1a102071392044d806c40aedcc9c8a1c5396a37f9dea16b28ff793bb8598ba
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: ecb8a9dfe95030ea829510b53d92543f3db8cf56b252e8997014f87abfe5f01f
