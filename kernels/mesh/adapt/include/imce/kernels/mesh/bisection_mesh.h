@@ -78,11 +78,12 @@
  * that contains it. On coarsening a kept vertex keeps its value; a
  * restored parent receives the children's values weighted by their
  * computed measures over its own, so its integral equals the sum of the
- * children's to rounding of the computed measures: within @f$2^{-9}@f$ of
- * @f$\sum_i |q_i| |c_i|@f$ with the exact measures (bound 5 of
- * adapt_transfer.h for the parent and both children, and the rounding of
- * the weights and of the sum), and a constant is kept within
- * @f$2^{-9}@f$ relative.
+ * children's to rounding of the computed measures: within
+ * @f$(2^{-46} \sigma + 2^{-50}) \sum_i |q_i| |c_i|@f$ with the exact
+ * measures, @f$\sigma@f$ the largest shape factor @f$L_c / \rho_c@f$ of
+ * the cells involved (bound 6 of adapt_transfer.h; at most @f$2^{-9}@f$
+ * at the resolution limit), and a constant is kept to the same relative
+ * bound plus @f$2^{-51} M / \rho@f$ (@f$2^{-18}@f$ at the limit).
  *
  * **Refusals.** MakeBisectionMesh() refuses a mesh of quadrilaterals or
  * hexahedra with ErrorCode::kUnsupported, an empty one with
@@ -95,12 +96,15 @@
  * determinant vanishes) or one the vertex-in-cell check refuses; Coarsen()
  * refuses with ErrorCode::kNumerical a result that MakeUnstructuredMesh()
  * or the vertex-in-cell check refuses. A refused call leaves the mesh and
- * the transfer unchanged. MakeBisectionMesh() refuses with
- * ErrorCode::kNumerical a mesh whose cells, listed in increasing vertex
- * index, MakeUnstructuredMesh() refuses. So Mesh() succeeds on every mesh
- * made and after every successful call. Storage is std::vector, std::map
- * and std::set (a failure to allocate terminates). Everything lives on
- * the host.
+ * the transfer unchanged. Coarsen()'s MakeUnstructuredMesh() check is
+ * defensive and not claimed (every cell it restores passed it when it was
+ * a leaf before); its vertex-in-cell check can refuse (a restored parent
+ * holding, within the slack, a vertex of another component).
+ * MakeBisectionMesh() refuses with ErrorCode::kNumerical a mesh whose cells,
+ * listed in increasing vertex index, MakeUnstructuredMesh() refuses. So Mesh()
+ * succeeds on every mesh made and after every successful call. Storage is
+ * std::vector, std::map and std::set (a failure to allocate terminates).
+ * Everything lives on the host.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_BISECTION_MESH_H_

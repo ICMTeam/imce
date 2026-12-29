@@ -501,6 +501,22 @@ TEST(RedGreenMesh, VertexInCellRefusals) {
   ExpectRefused(m, true, {1, 0}, "vertex lies in a cell");
 }
 
+// A coarsening refused by the vertex-in-cell check (the reviewer's
+// fixture, d = 2^-52): the disjoint triangles (0, 1), (0, 0), (1, 1 + d)
+// and (1/8, 1 + d), (3/8, 1 + d), (1/4, 5/4). Refining the first red puts
+// the rounded midpoint (1/2, 1) on its edge from (0, 1) to (1, 1 + d), and
+// no child's bounding box holds (1/8, 1 + d); restoring the first holds it
+// within the slack, so the coarsening is refused and changes nothing.
+TEST(RedGreenMesh, CoarseningVertexInCellRefusal) {
+  const double d = 0x1p-52;
+  RedGreenMesh m = FromPoints({0.0, 1.0, 0.0, 0.0, 1.0, 1.0 + d, 0.125, 1.0 + d,
+                               0.375, 1.0 + d, 0.25, 1.25},
+                              {0, 1, 2, 3, 4, 5});
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  ASSERT_EQ(m.cell_count(), 5);
+  ExpectRefused(m, false, {1, 1, 1, 1, 0}, "vertex lies in a cell");
+}
+
 // A non-dyadic triangle mesh (coordinates 0.1, 0.3, 0.7) refined over six
 // rounds of random marks and coarsened over three, every call accepted (so
 // the resolution bound and the vertex-in-cell check refuse no cell of
@@ -510,7 +526,9 @@ TEST(RedGreenMesh, VertexInCellRefusals) {
 // are within (l + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored
 // coordinates (l the maximum cell level, M the largest coordinate of the
 // initial mesh, F = |f0| + M |a|_1), and the total measure changes by at
-// most (l + 1) 2^-15 of it in a call.
+// most (l + 1) 2^-48 (M / rho_min) of it in a call (rho_min the smallest
+// |det| / L of the cells of both meshes, long double; adapt_transfer.h,
+// bound 6).
 TEST(RedGreenMesh, NonDyadicRounds) {
   using adapt_test::Real;
   const UnstructuredMesh<2> initial =
@@ -561,9 +579,9 @@ TEST(RedGreenMesh, NonDyadicRounds) {
           << "round " << r << " vertex " << v;
     }
     const Real before = total(*old);
-    EXPECT_LE(
-        std::fabs(static_cast<double>(total(*now) - before)),
-        static_cast<double>(level + 1) * 0x1p-15 * static_cast<double>(before))
+    EXPECT_LE(std::fabs(static_cast<double>(total(*now) - before)),
+              adapt_test::RefineConservation<2>(*old, *now, big, level) *
+                  static_cast<double>(before))
         << "round " << r;
     u = nu;
   }

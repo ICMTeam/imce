@@ -43,10 +43,12 @@ statement: 'kernels.mesh.adapt (tree_mesh.h, adapt_transfer.h) gives quadtree an
   (a refined root''s 9 vertex values {0, 1, 2, 2, 3, 4, 4, 5, 6} from {0, 2, 4, 6} written
   over them, and a merged family''s mean 3.5 written over the old values shifted by one);
   non-dyadic root boxes are refined: [0, 0.3]^2 refined at its corner (0, 0) to level 20 has
-  at every level l the corner leaf of level l with far corner exactly (0.3 * 2^-l, 0.3 * 2^-l)
+  at every level l = 0, ..., 20 (checked after the last refinement too) the corner leaf of
+  level l with far corner exactly (0.3 * 2^-l, 0.3 * 2^-l)
   and leaf measures (long double, from the corners) adding up to 0.09 within 2^-46 of it, and
   [0, 0.3] x [0.1, 0.7] refined uniformly three times has 64 leaves with corner coordinates
-  within 2^-52 of lo + (hi - lo) k / 8 and measures adding up to 0.18 within 2^-46 of it;
+  within 2^-52 of lo + (hi - lo) k / 8 on each axis, k the leaf''s cell index from its anchor
+  (all 64 cells once) plus the corner''s offset, and measures adding up to 0.18 within 2^-46 of it;
   20 refinements towards a corner reach level 20 with coordinates 2^-20, and the next is refused
   with kOverflow naming the maximum level; refusals, each leaving the mesh and every field
   of the transfer unchanged: marks of the wrong size (kShape), a marked leaf at the maximum

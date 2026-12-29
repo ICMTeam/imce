@@ -440,6 +440,63 @@ struct LinearField {
   }
 };
 
+// The smallest rho = |det| / L^(D-1) and the largest shape factor L / rho
+// of the cells of m, from the stored corners in long double.
+struct Resolution {
+  Real rho = 0;
+  Real shape = 0;
+};
+
+template <std::size_t D>
+Resolution ResolutionOf(const UnstructuredMesh<D>& m) {
+  Resolution r;
+  for (index_t c = 0; c < m.cell_count(); ++c) {
+    const std::array<GeometryPoint<D>, D + 1> x = Corners<D>(m, c);
+    Real longest = 0;
+    for (std::size_t i = 0; i <= D; ++i) {
+      for (std::size_t j = i + 1; j <= D; ++j) {
+        Real s = 0;
+        for (std::size_t k = 0; k < D; ++k) {
+          const Real d =
+              static_cast<Real>(x[j][k]) - static_cast<Real>(x[i][k]);
+          s += d * d;
+        }
+        longest = std::fmax(longest, std::sqrt(s));
+      }
+    }
+    Real det = SimplexMeasureL<D>(x) * (D == 3 ? 6 : static_cast<Real>(D));
+    Real power = 1;
+    for (std::size_t k = 1; k < D; ++k) {
+      power *= longest;
+    }
+    const Real rho = det / power;
+    r.rho = c == 0 ? rho : std::fmin(r.rho, rho);
+    r.shape = std::fmax(r.shape, longest / rho);
+  }
+  return r;
+}
+
+// The conservation tolerances of the claims (adapt_transfer.h, bound 6),
+// relative to sum |q| |c|: a refinement (l + 1) 2^-48 M / rho_min, a
+// coarsening 2^-46 sigma + 2^-50, over the cells of both meshes.
+template <std::size_t D>
+double RefineConservation(const UnstructuredMesh<D>& old,
+                          const UnstructuredMesh<D>& now, double big,
+                          int level) {
+  const Real rho =
+      std::fmin(ResolutionOf<D>(old).rho, ResolutionOf<D>(now).rho);
+  return static_cast<double>(level + 1) * 0x1p-48 *
+         static_cast<double>(static_cast<Real>(big) / rho);
+}
+
+template <std::size_t D>
+double CoarsenConservation(const UnstructuredMesh<D>& old,
+                           const UnstructuredMesh<D>& now) {
+  const Real shape =
+      std::fmax(ResolutionOf<D>(old).shape, ResolutionOf<D>(now).shape);
+  return (0x1p-46 * static_cast<double>(shape)) + 0x1p-50;
+}
+
 // The reproduction tolerance of the claims: (l + 1) 2^-53 M |a|_1 +
 // (n + 1) 2^-50 F, F = |f0| + M |a|_1, for the maximum cell level l and n
 // transfers applied.

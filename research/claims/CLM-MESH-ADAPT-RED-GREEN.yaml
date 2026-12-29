@@ -11,7 +11,8 @@ statement: 'kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-gr
   (the whole call refused otherwise, in Refine and Coarsen), so that (as proved in adapt_transfer.h)
   each red child''s measure is within 2^-16 relative of a quarter of its parent''s and each
   green cell''s within 2^-18 of half its red leaf''s, the children''s union differing from the
-  parent by at most that fraction of its measure; a vertex-in-cell check before commit; with
+  parent by at most that fraction of its measure; a vertex-in-cell check before commit (every
+  vertex in a closed new cell caught); with
   coarsening and vertex value transfer (the old interpolant at a new vertex''s recursive position,
   not at its stored coordinates). imce.kernels.mesh.adapt.red_green_mesh (tests/red_green_mesh_test.cc) shows: hand
   cases on the unit square of a red refinement (6 cells and 7 vertices written out, the green
@@ -39,7 +40,8 @@ statement: 'kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-gr
   every vertex value of the linear field f = 0.25 + 1.5 x - 2 y after n transfers within (l
   + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored coordinates (l the maximum cell level,
   M the largest coordinate of the initial mesh, |a|_1 = 3.5, F = 0.25 + M |a|_1), and the total
-  measure changed by at most (l + 1) 2^-15 of it in a call; just inside and just outside the
+  measure changed by at most (l + 1) 2^-48 M / rho_min of it in a call (rho_min the smallest
+  |det| / L of the cells of both meshes, long double; bound 6 of adapt_transfer.h); just inside and just outside the
   bound (t = 2^-32 (1 +- 2^-10), M = 1, the computed value exact): the triangle (0, 0), (1,
   0), (1/2, t) is refined red inside, its four children''s long double measures adding up to
   the parent''s within 2^-16 of it, and refused outside, refined red and split green (next
@@ -56,7 +58,9 @@ statement: 'kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-gr
   triangles of the four-vertex fixture whose green cell''s floating-point determinant would
   vanish, refined alone or together, the resolution triangle at the corner 1 instead of 0,
   and the triangle just outside the bound, red and green), and a new cell holding a vertex
-  it does not have (a triangle with another''s vertex on its edge), each leaving the mesh (cells, vertices,
+  it does not have (a triangle with another''s vertex on its edge), and a coarsening refused
+  by the vertex-in-cell check (the reviewer''s disjoint triangles (0, 1), (0, 0), (1, 1 + d)
+  and (1/8, 1 + d), (3/8, 1 + d), (1/4, 5/4), the first refined red), each leaving the mesh (cells, vertices,
   green flags, levels, roots, root count and limits) and every field of the transfer unchanged.'
 status: proposed
 inputs:

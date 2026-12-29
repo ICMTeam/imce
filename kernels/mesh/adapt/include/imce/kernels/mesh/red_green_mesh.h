@@ -90,7 +90,12 @@
  * vertex-in-cell check refuses; Coarsen() refuses with
  * ErrorCode::kNumerical a green split below the resolution bound and a
  * result that MakeUnstructuredMesh() or the vertex-in-cell check refuses;
- * a refused call leaves the mesh and the transfer unchanged. So Mesh()
+ * a refused call leaves the mesh and the transfer unchanged. Coarsen()'s
+ * resolution and MakeUnstructuredMesh() checks are defensive and not
+ * claimed (every triangle it restores and every green split it leaves
+ * passed them when made); its vertex-in-cell check can refuse (a restored
+ * triangle holding, within the slack, a vertex of another component). So
+ * Mesh()
  * succeeds after every successful call. Storage is std::vector, std::map
  * and std::set (a failure to allocate terminates). Everything lives on
  * the host.

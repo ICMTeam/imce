@@ -680,7 +680,7 @@ TEST(BisectionMesh, NumericalRefusals) {
 }
 
 // Just inside and just outside the resolution bound 2^-32 M, M = 1 (the
-// computed rho is exact here): [1, 1 + t] with rho = t; the triangle
+// computed rho is exact here): [1 - t, 1] with rho = t; the triangle
 // (0, 0), (1, 0), (1/2, t) with rho = t / 1; the tetrahedron (0, 0, 0),
 // (1, 0, 0), (0, 1, 0), (0, 0, t) with rho = t / 2 (longest edge squared
 // 2); t = 2^-32 (2^-31 in 3D) times 1 +- 2^-10. Inside, the bisection is
@@ -690,7 +690,7 @@ TEST(BisectionMesh, NumericalRefusals) {
 template <std::size_t D>
 std::vector<double> NearTheBound(double t) {
   if constexpr (D == 1) {
-    return {1.0, 1.0 + t};
+    return {1.0 - t, 1.0};
   } else if constexpr (D == 2) {
     return {0.0, 0.0, 1.0, 0.0, 0.5, t};
   } else {
@@ -761,8 +761,10 @@ TEST(BisectionMesh, VertexInCellRefusals) {
 //   coordinates (l the maximum cell level, M the largest coordinate of
 //   the initial mesh, F = |f0| + M |a|_1);
 // - cell values: a refinement changes the integral by at most
-//   l 2^-17 sum |q| |c| (the children's union differs from the parent by
-//   2^-18 per bisection), a coarsening by at most 2^-9 sum |q| |c|.
+//   (l + 1) 2^-48 (M / rho_min) sum |q| |c|, a coarsening by at most
+//   (2^-46 sigma + 2^-50) sum |q| |c| (rho_min the smallest |det| / L^(D-1)
+//   and sigma the largest L / rho of the cells of both meshes, long double;
+//   adapt_transfer.h, bound 6).
 template <std::size_t D>
 void NonDyadicRounds(std::uint64_t seed) {
   using adapt_test::Real;
@@ -824,7 +826,9 @@ void NonDyadicRounds(std::uint64_t seed) {
       after += adapt_test::SimplexMeasureL<D>(adapt_test::Corners<D>(*now, c)) *
                nq[static_cast<std::size_t>(c)];
     }
-    const double bound = refine ? static_cast<double>(level) * 0x1p-17 : 0x1p-9;
+    const double bound =
+        refine ? adapt_test::RefineConservation<D>(*old, *now, big, level)
+               : adapt_test::CoarsenConservation<D>(*old, *now);
     EXPECT_LE(std::fabs(static_cast<double>(after - before)),
               bound * static_cast<double>(scale))
         << "round " << r;
@@ -833,6 +837,105 @@ void NonDyadicRounds(std::uint64_t seed) {
   // Several levels deep, and coarsening merged cells.
   EXPECT_GE(deepest, 4);
   EXPECT_GT(merged, 0);
+}
+
+// Restriction weights are the computed measures, not 1/2: a small
+// shape-regular triangle far from the origin, (1.1, 1.3),
+// (1.1 + 3s, 1.3 + s), (1.1 + s, 1.3 + 3s), s = 7e-6 (the doubles written
+// in hexadecimal), is bisected at the rounded midpoint of its edge x0 x2,
+// whose first child has (exact rational, by a script) a measure 2^-37.3
+// relative away from half the parent's. Restoring the parent of child
+// values 1 and 0 conserves the long double integral within the coarsening
+// tolerance, while the weight 1/2 would miss it by more than that.
+// The reviewer's unequal children: [1, 1 + N d], d = 2^-52, N = 2^20 + 1,
+// meets the bound; its midpoint rounds (to even) to 1 + 2^19 d, so the
+// children have lengths 2^19 d and (2^19 + 1) d, and restoring the
+// parent of child values 0 and 1 gives (2^19 + 1) / (2^20 + 1) rounded
+// once (one exact length over another), where 1/2 would be 4.8e-7 off.
+TEST(BisectionMesh, RestrictionUsesTheMeasures1D) {
+  const double d = 0x1p-52;
+  const double n = 0x1p20 + 1.0;
+  Result<UnstructuredMesh<1>> mesh = MakeUnstructuredMesh<1>(
+      CellType::kInterval, std::vector<double>{1.0, 1.0 + (n * d)},
+      std::vector<index_t>{0, 1});
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<1> m = Make<1>(*mesh);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  ASSERT_EQ(m.vertex_count(), 3);
+  EXPECT_EQ(m.Vertex(2)[0], 1.0 + (0x1p19 * d));
+  ASSERT_EQ(m.cell_count(), 2);
+  // Child 0 is [1, z].
+  EXPECT_EQ(m.Vertex(m.CellVertex(0, 0))[0] + m.Vertex(m.CellVertex(0, 1))[0],
+            2.0 + (0x1p19 * d));
+  AdaptTransfer t;
+  ASSERT_TRUE(m.Coarsen(Only(m, {0, 1}), &t).ok());
+  const std::vector<double> q{0.0, 1.0};
+  std::vector<double> nq(1);
+  ASSERT_TRUE(TransferCellValues(t, q, nq).ok());
+  EXPECT_EQ(nq[0], (0x1p19 + 1.0) / (0x1p20 + 1.0));
+}
+
+// A coarsening refused by the vertex-in-cell check (the reviewer's
+// fixture, d = 2^-52): the disjoint triangles (0, 1), (0, 0), (1, 1 + d)
+// and (1/8, 1 + d), (3/8, 1 + d), (1/4, 5/4). Bisecting the first puts
+// the rounded midpoint (1/2, 1) on its edge from (0, 1) to (1, 1 + d), and
+// no child's bounding box holds (1/8, 1 + d); restoring the first holds
+// it within the slack (outside its edge by a determinant of 7d/8), so the
+// coarsening is refused and changes nothing.
+TEST(BisectionMesh, CoarseningVertexInCellRefusal) {
+  const double d = 0x1p-52;
+  Result<UnstructuredMesh<2>> mesh = MakeUnstructuredMesh<2>(
+      CellType::kTriangle,
+      std::vector<double>{0.0, 1.0, 0.0, 0.0, 1.0, 1.0 + d, 0.125, 1.0 + d,
+                          0.375, 1.0 + d, 0.25, 1.25},
+      std::vector<index_t>{0, 1, 2, 3, 4, 5});
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<2> m = Make<2>(*mesh);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  ASSERT_EQ(m.cell_count(), 3);
+  EXPECT_EQ(m.Vertex(6), (GeometryPoint<2>{0.5, 1.0}));
+  const BisectionMesh<2> before = m;
+  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
+  AdaptTransfer t = sentinel;
+  const Status s = m.Coarsen(Only(m, {0, 1}), &t);
+  EXPECT_EQ(s.code(), ErrorCode::kNumerical);
+  EXPECT_NE(s.message().find("vertex lies in a cell"), std::string_view::npos)
+      << s.message();
+  ExpectSame<2>(m, before);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
+}
+
+TEST(BisectionMesh, RestrictionUsesTheMeasures) {
+  using adapt_test::Real;
+  const std::vector<double> x{0x1.199999999999ap+0, 0x1.4cccccccccccdp+0,
+                              0x1.199af9ebe9c89p+0, 0x1.4ccd423d9231dp+0,
+                              0x1.199a0f0a5efeap+0, 0x1.4cce2d1f1cfbcp+0};
+  Result<UnstructuredMesh<2>> mesh = MakeUnstructuredMesh<2>(
+      CellType::kTriangle, x, std::vector<index_t>{0, 1, 2});
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<2> m = Make<2>(*mesh);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  Result<UnstructuredMesh<2>> fine = m.Mesh();
+  ASSERT_TRUE(fine.ok());
+  ASSERT_EQ(fine->cell_count(), 2);
+  AdaptTransfer t;
+  ASSERT_TRUE(m.Coarsen(Only(m, {0, 1}), &t).ok());
+  Result<UnstructuredMesh<2>> coarse = m.Mesh();
+  ASSERT_TRUE(coarse.ok());
+  const std::vector<double> q{1.0, 0.0};
+  std::vector<double> nq(1);
+  ASSERT_TRUE(TransferCellValues(t, q, nq).ok());
+  const Real parent =
+      adapt_test::SimplexMeasureL<2>(adapt_test::Corners<2>(*coarse, 0));
+  const Real first =
+      adapt_test::SimplexMeasureL<2>(adapt_test::Corners<2>(*fine, 0));
+  const Real second =
+      adapt_test::SimplexMeasureL<2>(adapt_test::Corners<2>(*fine, 1));
+  const double tol = adapt_test::CoarsenConservation<2>(*fine, *coarse) *
+                     static_cast<double>(first);
+  EXPECT_LE(std::fabs(static_cast<double>((nq[0] * parent) - first)), tol);
+  EXPECT_GT(std::fabs(static_cast<double>((0.5L * parent) - first)), 8 * tol);
+  EXPECT_GT(second, 0);
 }
 
 TEST(BisectionMesh, NonDyadicRounds1D) { NonDyadicRounds<1>(91); }
