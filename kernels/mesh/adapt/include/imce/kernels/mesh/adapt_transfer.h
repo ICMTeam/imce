@@ -169,26 +169,29 @@ namespace internal_kernels_adapt_transfer {
 }
 
 /**
- * @brief The position of a point z of the edge from a to b: the fraction
- *   @f$(z_k - a_k) / (b_k - a_k)@f$ on the first axis k of largest
- *   @f$|b_k - a_k|@f$ (exactly 1/2 when z is the exact midpoint).
+ * @brief The midpoint z of a and b, each coordinate @f$(a_k + b_k) \cdot
+ *   0.5@f$, and whether it is exact: every sum @f$a_k + b_k@f$ is a finite
+ *   double (its rounding error, computed exactly by Knuth's TwoSum, is
+ *   zero) and halving it is exact.
  * @tparam D The dimension.
- * @param[in] a The first end.
- * @param[in] b The other end, distinct from a.
- * @param[in] z The point.
- * @return The fraction.
+ * @param[in] a One end.
+ * @param[in] b The other end.
+ * @param[out] z The midpoint.
+ * @return Whether z is the exact midpoint.
  */
 template <std::size_t D>
-[[nodiscard]] inline double EdgeFraction(const GeometryPoint<D>& a,
-                                         const GeometryPoint<D>& b,
-                                         const GeometryPoint<D>& z) noexcept {
-  std::size_t k = 0;
-  for (std::size_t i = 1; i < D; ++i) {
-    if (std::fabs(b[i] - a[i]) > std::fabs(b[k] - a[k])) {
-      k = i;
-    }
+[[nodiscard]] inline bool ExactMidpoint(const GeometryPoint<D>& a,
+                                        const GeometryPoint<D>& b,
+                                        GeometryPoint<D>& z) noexcept {
+  bool exact = true;
+  for (std::size_t k = 0; k < D; ++k) {
+    const double s = a[k] + b[k];
+    const double bb = s - a[k];
+    const double error = (a[k] - (s - bb)) + (b[k] - bb);
+    z[k] = s * 0.5;
+    exact = exact && std::isfinite(s) && error == 0.0 && z[k] * 2.0 == s;
   }
-  return (z[k] - a[k]) / (b[k] - a[k]);
+  return exact;
 }
 
 }  // namespace internal_kernels_adapt_transfer

@@ -53,29 +53,25 @@
  * the midpoint of its refinement edge and every leaf around that edge is
  * among them). One call removes the vertices that qualify when it starts.
  *
- * **Position of a midpoint.** The rounded midpoint z of the edge from
- * @f$a@f$ to @f$b@f$ (its ends in increasing vertex index) has the
- * fraction @f$t = (z_k - a_k)/(b_k - a_k)@f$ on the first axis k of largest
- * @f$|b_k - a_k|@f$; @f$t = 1/2@f$ exactly when z is the exact midpoint
- * (for instance for dyadic coordinates of bounded precision), and Refine()
- * refuses a bisection whose @f$t@f$ is not strictly between 0 and 1 (an
- * edge too short for its rounded midpoint to lie strictly inside).
+ * **Exact midpoints.** Refine() bisects an edge only when its midpoint
+ * is exact: every coordinate sum @f$a_k + b_k@f$ of its ends is a double
+ * (checked exactly by Knuth's TwoSum) and halving it is exact, for
+ * instance for dyadic coordinates of bounded precision. Otherwise the
+ * whole call is refused. So every bisection is geometric: z is the exact
+ * midpoint of the edge, each child has exactly half its parent's
+ * measure, and on a conforming initial mesh no vertex lies strictly
+ * inside an edge or face of a cell that does not have it as a vertex (it
+ * would lie on the initial mesh's edges or faces too).
  *
  * **Transfer.** On refinement an old vertex keeps its value and a new
- * vertex z receives @f$(1 - t) u_a + t u_b@f$ of the values at the ends
- * of the edge it bisects, expressed in old vertices: the value of the old
- * continuous piecewise linear function (linear on each old leaf) at the
- * point @f$(1 - t) a + t b@f$ of the edge. That point is z when z lies on
- * the edge (always in 1D, and when z is the exact midpoint); otherwise
- * rounding on the other axes puts z off the edge by about an ulp of its
- * coordinates.
- * A new leaf receives the value of the old leaf that contains it. On
- * coarsening a kept vertex keeps its value; a restored parent with
- * refinement edge @f$x_0 x_k@f$ receives @f$t\,q_0 + (1 - t)\,q_1@f$ of
- * the values of its children 0 and 1, with @f$t@f$ the fraction of its
- * midpoint from @f$x_0@f$ to @f$x_k@f$: the children's measures over the
- * parent's when z lies on the edge (@f$1/2@f$ for an exact midpoint), so
- * the integral is conserved up to the rounding of t.
+ * vertex receives the mean of the values at the ends of the edge it
+ * bisects, expressed in old vertices: on each old leaf the old continuous
+ * piecewise linear function is linear and z is the exact midpoint, so the
+ * new function equals it. A new leaf receives the value of the old leaf
+ * that contains it. On coarsening a kept vertex keeps its value; a
+ * restored parent receives the mean of its two children's values (weights
+ * @f$1/2@f$, the children's measures over the parent's), which conserves
+ * the integral up to the rounding of the mean.
  *
  * **Refusals.** MakeBisectionMesh() refuses a mesh of quadrilaterals or
  * hexahedra with ErrorCode::kUnsupported, an empty one with
@@ -83,11 +79,15 @@
  * ErrorCode::kInvalidArgument; Refine() refuses a bisection beyond
  * AdaptLimits::max_level and more cells or vertices than
  * AdaptLimits::max_entities with ErrorCode::kOverflow, and a bisection
- * whose midpoint fraction is not strictly between 0 and 1, or a result
- * that MakeUnstructuredMesh() refuses (a degenerate cell), with
- * ErrorCode::kNumerical, leaving the mesh unchanged; so Mesh() succeeds
- * after every successful Refine(). Storage is std::vector and std::map (a
- * failure to allocate terminates). Everything lives on the host.
+ * whose midpoint is not exact, or a result that MakeUnstructuredMesh()
+ * refuses (a cell whose floating-point determinant vanishes), with
+ * ErrorCode::kNumerical, leaving the mesh and the transfer unchanged.
+ * MakeBisectionMesh() refuses with ErrorCode::kNumerical a mesh whose
+ * cells, listed in increasing vertex index, MakeUnstructuredMesh()
+ * refuses. So Mesh() succeeds on every mesh made, and after every
+ * successful Refine(); after Coarsen() too, since every leaf it leaves
+ * was a leaf of a mesh made or refined before. Storage is std::vector and
+ * std::map (a failure to allocate terminates). Everything lives on the host.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_BISECTION_MESH_H_
@@ -269,8 +269,8 @@ class BisectionMesh {
    *   a leaf the closure must bisect is at limits().max_level,
    *   ErrorCode::kOverflow when the cells or vertices would exceed
    *   limits().max_entities, ErrorCode::kNumerical when a bisection's
-   *   midpoint fraction is not strictly between 0 and 1 or a refined cell
-   *   is degenerate; a refused call changes nothing.
+   *   midpoint is not exact or MakeUnstructuredMesh() refuses the result;
+   *   a refused call changes nothing.
    */
   [[nodiscard]] Status Refine(std::span<const std::uint8_t> marks,
                               AdaptTransfer* transfer = nullptr) noexcept;
@@ -366,20 +366,11 @@ struct BisectionAccess {
     auto it = m.midpoints_.find(edge);
     if (it == m.midpoints_.end()) {
       GeometryPoint<Dim> z{};
-      const GeometryPoint<Dim>& a =
-          m.coordinates_[static_cast<std::size_t>(p.v[0])];
-      const GeometryPoint<Dim>& b =
-          m.coordinates_[static_cast<std::size_t>(p.v[k])];
-      for (std::size_t i = 0; i < Dim; ++i) {
-        z[i] = (a[i] + b[i]) * 0.5;
-      }
-      const double t =
-          internal_kernels_adapt_transfer::EdgeFraction<Dim>(a, b, z);
-      const bool inside = t > 0.0 && t < 1.0;  // false for NaN
-      if (!inside) {
+      if (!internal_kernels_adapt_transfer::ExactMidpoint<Dim>(
+              m.coordinates_[static_cast<std::size_t>(p.v[0])],
+              m.coordinates_[static_cast<std::size_t>(p.v[k])], z)) {
         return Status(ErrorCode::kNumerical,
-                      "an edge is too short for its rounded midpoint to lie "
-                      "inside it");
+                      "the midpoint of an edge is not exactly representable");
       }
       m.coordinates_.push_back(z);
       m.vertex_edge_.push_back(edge);
@@ -472,12 +463,8 @@ struct BisectionAccess {
         rows[v] = Row{{static_cast<index_t>(v), 1.0}};
       } else {
         const Edge& e = m.vertex_edge_[v];
-        const double t = internal_kernels_adapt_transfer::EdgeFraction<Dim>(
-            m.coordinates_[static_cast<std::size_t>(e.first)],
-            m.coordinates_[static_cast<std::size_t>(e.second)],
-            m.coordinates_[v]);
-        rows[v] = WeightedSum(rows[static_cast<std::size_t>(e.first)], 1.0 - t,
-                              rows[static_cast<std::size_t>(e.second)], t);
+        rows[v] = WeightedSum(rows[static_cast<std::size_t>(e.first)], 0.5,
+                              rows[static_cast<std::size_t>(e.second)], 0.5);
       }
       for (const auto& [s, w] : rows[v]) {
         t.vertex_sources.push_back(s);
@@ -649,18 +636,10 @@ struct BisectionAccess {
           gone[static_cast<std::size_t>(
               old.simplices_[static_cast<std::size_t>(s.parent)].mid)] != 0;
       t.cell_sources.push_back(c);
+      t.cell_weights.push_back(merged ? 0.5 : 1.0);
       if (merged) {
-        // Child 0 holds x0: its share is the fraction of z from x0 to xk.
-        const Simplex& p = old.simplices_[static_cast<std::size_t>(s.parent)];
-        const double f = internal_kernels_adapt_transfer::EdgeFraction<Dim>(
-            old.Vertex(p.v[0]),
-            old.Vertex(p.v[static_cast<std::size_t>(p.tag)]),
-            old.Vertex(p.mid));
-        t.cell_weights.push_back(f);
         t.cell_sources.push_back(c + 1);
-        t.cell_weights.push_back(1.0 - f);
-      } else {
-        t.cell_weights.push_back(1.0);
+        t.cell_weights.push_back(0.5);
       }
       c += merged ? 2 : 1;
       t.cell_offsets.push_back(static_cast<extent_t>(t.cell_sources.size()));
@@ -721,7 +700,9 @@ Status BisectionMesh<Dim>::Coarsen(std::span<const std::uint8_t> marks,
  * @return The mesh; ErrorCode::kInvalidArgument for limits outside their
  *   ranges, ErrorCode::kUnsupported for quadrilaterals and hexahedra,
  *   ErrorCode::kShape for a mesh without cells, ErrorCode::kOverflow for
- *   more cells or vertices than `limits.max_entities`.
+ *   more cells or vertices than `limits.max_entities`,
+ *   ErrorCode::kNumerical when MakeUnstructuredMesh() refuses the cells
+ *   listed in increasing vertex index.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -744,8 +725,13 @@ template <std::size_t Dim>
     return Status(ErrorCode::kOverflow,
                   "the mesh has more cells or vertices than the limit");
   }
-  return internal_kernels_bisection_mesh::BisectionAccess<Dim>::Make(mesh,
-                                                                     limits);
+  BisectionMesh<Dim> m =
+      internal_kernels_bisection_mesh::BisectionAccess<Dim>::Make(mesh, limits);
+  if (!m.Mesh().ok()) {
+    return Status(ErrorCode::kNumerical,
+                  "a cell listed in increasing vertex index is degenerate");
+  }
+  return m;
 }
 
 }  // namespace imce

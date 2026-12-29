@@ -533,95 +533,134 @@ TEST(BisectionMesh, Transfer2D) { Transfer<2>({2, 2}, {1.0, 2.0}, 72); }
 
 TEST(BisectionMesh, Transfer3D) { Transfer<3>({1, 1, 1}, {1.0, 1.0, 1.0}, 73); }
 
-// A midpoint off the exact one: [1, 1 + 3d] with d = 2^-52 is bisected
-// at the rounded 1 + 2d (2 + 3d rounds to even 2 + 4d), at the fraction
-// t = 2/3. The new vertex gets (1 - t) u_0 + t u_1, the old linear
-// function there; a restored parent gets t q_0 + (1 - t) q_1, the
-// measure-weighted mean, so the integral is conserved.
-TEST(BisectionMesh, UnequalChildren) {
+// At the resolution: edges two ulps long with exact midpoints. A
+// triangle and a tetrahedron with corners u = 0, 1, 2 (and 3) of the
+// linear field u = (x_0 - 1) / (2d) + x_1 / d (+ 3 x_2 / (2d)), d = 2^-52,
+// bisected at the exact midpoint of x_0 x_D: by hand the new vertex has
+// u = D / 2, each child half the parent's measure, and the restored
+// parent of children values 1/4 and 1 the value 5/8, conserving the
+// integral.
+template <std::size_t D>
+void AtTheResolution() {
   const double d = 0x1p-52;
-  const std::array<double, 2> x{1.0, 1.0 + (3 * d)};
-  const std::array<index_t, 2> c{0, 1};
-  Result<UnstructuredMesh<1>> mesh =
-      MakeUnstructuredMesh<1>(CellType::kInterval, x, c);
+  std::vector<double> x((D + 1) * D, 0.0);
+  x[0] = 1.0;
+  for (std::size_t j = 1; j <= D; ++j) {
+    x[j * D] = j == 1 ? 1.0 + (2 * d) : 1.0;
+    if (j > 1) {
+      x[(j * D) + (j - 1)] = 2 * d;
+    }
+  }
+  std::vector<index_t> c(D + 1);
+  for (std::size_t j = 0; j <= D; ++j) {
+    c[j] = static_cast<index_t>(j);
+  }
+  Result<UnstructuredMesh<D>> mesh =
+      MakeUnstructuredMesh<D>(BisectionMesh<D>::cell_type(), x, c);
   ASSERT_TRUE(mesh.ok());
-  BisectionMesh<1> m = Make<1>(*mesh);
+  const double parent = mesh->CellMeasure(0);
+  BisectionMesh<D> m = Make<D>(*mesh);
   AdaptTransfer t;
   ASSERT_TRUE(m.Refine(Only(m, {0}), &t).ok());
-  ASSERT_EQ(m.vertex_count(), 3);
-  EXPECT_EQ(m.Vertex(2)[0], 1.0 + (2 * d));
-  const std::vector<double> u{0.0, 1.0};
-  std::vector<double> nu(3);
+  ASSERT_EQ(m.cell_count(), 2);
+  ASSERT_EQ(m.vertex_count(), static_cast<extent_t>(D + 2));
+  // z is the midpoint of x_0 = (1, 0, ...) and x_D.
+  GeometryPoint<D> z{};
+  z[0] = 1.0;
+  if constexpr (D == 1) {
+    z[0] = 1.0 + d;
+  } else {
+    z[D - 1] = d;
+  }
+  EXPECT_EQ(m.Vertex(static_cast<index_t>(D + 1)), z);
+  std::vector<double> u(D + 1);
+  for (std::size_t j = 0; j <= D; ++j) {
+    u[j] = static_cast<double>(j);
+  }
+  std::vector<double> nu(D + 2);
   ASSERT_TRUE(TransferVertexValues(t, u, nu).ok());
-  EXPECT_EQ(nu[2], 2.0 / 3.0);
-  // Children [1, 1 + 2d] and [1 + 3d, 1 + 2d] of lengths 2d and d.
-  Result<UnstructuredMesh<1>> fine = m.Mesh();
+  EXPECT_EQ(nu[D + 1], static_cast<double>(D) / 2.0);
+  Result<UnstructuredMesh<D>> fine = m.Mesh();
   ASSERT_TRUE(fine.ok());
-  EXPECT_EQ(fine->CellMeasure(0), 2 * d);
-  EXPECT_EQ(fine->CellMeasure(1), d);
+  EXPECT_EQ(fine->CellMeasure(0), fine->CellMeasure(1));
+  EXPECT_NEAR(fine->CellMeasure(0) + fine->CellMeasure(1), parent,
+              4 * 0x1p-52 * parent);
   AdaptTransfer back;
   ASSERT_TRUE(m.Coarsen(Only(m, {0, 1}), &back).ok());
   ASSERT_EQ(m.cell_count(), 1);
-  const std::vector<double> q{0.0, 1.0};
+  const std::vector<double> q{0.25, 1.0};
   std::vector<double> nq(1);
   ASSERT_TRUE(TransferCellValues(back, q, nq).ok());
-  // Integral before: 2d * 0 + d * 1 = d; after: 3d * nq[0].
-  EXPECT_NEAR(3 * d * nq[0], d, 4 * 0x1p-52 * d);
+  EXPECT_EQ(nq[0], 0.625);
+  const double before =
+      (fine->CellMeasure(0) * q[0]) + (fine->CellMeasure(1) * q[1]);
+  EXPECT_NEAR(parent * nq[0], before, 4 * 0x1p-52 * before);
 }
 
-// A bisection whose rounded midpoint is an end of its edge, and one that
-// gives a degenerate cell, are refused and change nothing.
+TEST(BisectionMesh, AtTheResolution2D) { AtTheResolution<2>(); }
+
+TEST(BisectionMesh, AtTheResolution3D) { AtTheResolution<3>(); }
+
+// Refine on a fixture of the given vertices and cells is refused with
+// kNumerical (its message containing `word`) and changes nothing.
+template <std::size_t D>
+void ExpectNumericalRefusal(const std::vector<double>& x,
+                            const std::vector<index_t>& cells,
+                            const std::vector<std::uint8_t>& marks,
+                            std::string_view word) {
+  Result<UnstructuredMesh<D>> mesh =
+      MakeUnstructuredMesh<D>(BisectionMesh<D>::cell_type(), x, cells);
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<D> m = Make<D>(*mesh);
+  const BisectionMesh<D> before = m;
+  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
+  AdaptTransfer t = sentinel;
+  const Status s = m.Refine(marks, &t);
+  EXPECT_EQ(s.code(), ErrorCode::kNumerical);
+  EXPECT_NE(s.message().find(word), std::string_view::npos) << s.message();
+  ExpectSame<D>(m, before);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
+}
+
+// Midpoints that are not exact refuse the whole call (d = 2^-52,
+// P(i, j) = (1 + i d, 1 + j d)): [1, 1 + d]; the refinement edge
+// (1, 0)-(1 + d, 0); the reviewer's triangle (1, 0), (1 + 3d, 0),
+// (1 + 3d, 2d) with refinement edge from (1, 0) to (1 + 3d, 2d); and two
+// disjoint triangles P(0,2), P(0,10), P(8,3) and P(2,2), P(1,0), P(3,0),
+// where the rounded midpoint P(4,2) of the first's refinement edge would
+// put P(2,2) inside a new edge. A degenerate child is refused too:
+// (13, -14), (2^56, -12), (15, -14) bisected at (14, -14) gives the child
+// (2^56, -12), (15, -14), (14, -14), whose rounded differences are both
+// (-2^56, -2) (a zero determinant with or without fused multiply-add).
 TEST(BisectionMesh, NumericalRefusals) {
   const double d = 0x1p-52;
-  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
-  // [1, 1 + d]: (2 + d) * 0.5 rounds to 1.
-  {
-    const std::array<double, 2> x{1.0, 1.0 + d};
-    const std::array<index_t, 2> c{0, 1};
-    Result<UnstructuredMesh<1>> mesh =
-        MakeUnstructuredMesh<1>(CellType::kInterval, x, c);
-    ASSERT_TRUE(mesh.ok());
-    BisectionMesh<1> m = Make<1>(*mesh);
-    const BisectionMesh<1> before = m;
-    AdaptTransfer t = sentinel;
-    EXPECT_EQ(m.Refine(Only(m, {0}), &t).code(), ErrorCode::kNumerical);
-    ExpectSame<1>(m, before);
-    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
+  const std::string_view inexact = "not exactly representable";
+  ExpectNumericalRefusal<1>({1.0, 1.0 + d}, {0, 1}, {1}, inexact);
+  ExpectNumericalRefusal<2>({1.0, 0.0, 1.0, 1.0, 1.0 + d, 0.0}, {0, 1, 2}, {1},
+                            inexact);
+  ExpectNumericalRefusal<2>(
+      {1.0, 0.0, 1.0 + (3 * d), 0.0, 1.0 + (3 * d), 2 * d}, {0, 1, 2}, {1},
+      inexact);
+  const auto p = [d](double i, double j) {
+    return std::array<double, 2>{1.0 + (i * d), 1.0 + (j * d)};
+  };
+  std::vector<double> two;
+  for (const std::array<double, 2>& q :
+       {p(0, 2), p(0, 10), p(8, 3), p(2, 2), p(1, 0), p(3, 0)}) {
+    two.insert(two.end(), q.begin(), q.end());
   }
-  // The refinement edge (1, 0)-(1 + d, 0) of the triangle with (1, 1).
-  {
-    const std::array<double, 6> x{1.0, 0.0, 1.0, 1.0, 1.0 + d, 0.0};
-    const std::array<index_t, 3> c{0, 1, 2};
-    Result<UnstructuredMesh<2>> mesh =
-        MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
-    ASSERT_TRUE(mesh.ok());
-    BisectionMesh<2> m = Make<2>(*mesh);
-    const BisectionMesh<2> before = m;
-    AdaptTransfer t = sentinel;
-    EXPECT_EQ(m.Refine(Only(m, {0}), &t).code(), ErrorCode::kNumerical);
-    ExpectSame<2>(m, before);
-    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
-  }
-  // x0 = (1, 1 + d), x1 = (0, -d), x2 = (2, 2 + 2d), of determinant d: the
-  // rounded midpoint z = (3/2, 3/2 + 2d) of x0 x2 (3 + 3d rounds to even
-  // 3 + 4d) lies exactly on the line x0 x1 (z - x0 = (1/2, 1/2 + d),
-  // x1 - x0 = -2 (z - x0)), so child (x0, x1, z) is degenerate (its
-  // determinant is formed from exact products).
-  {
-    const std::array<double, 6> x{1.0, 1.0 + d, 0.0, -d, 2.0, 2.0 + (2 * d)};
-    const std::array<index_t, 3> c{0, 1, 2};
-    Result<UnstructuredMesh<2>> mesh =
-        MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
-    ASSERT_TRUE(mesh.ok());
-    BisectionMesh<2> m = Make<2>(*mesh);
-    const BisectionMesh<2> before = m;
-    AdaptTransfer t = sentinel;
-    const Status s = m.Refine(Only(m, {0}), &t);
-    EXPECT_EQ(s.code(), ErrorCode::kNumerical);
-    EXPECT_NE(s.message().find("degenerate"), std::string_view::npos);
-    ExpectSame<2>(m, before);
-    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
-  }
+  ExpectNumericalRefusal<2>(two, {0, 2, 1, 3, 4, 5}, {1, 0}, inexact);
+  ExpectNumericalRefusal<2>({13.0, -14.0, 0x1p56, -12.0, 15.0, -14.0},
+                            {0, 1, 2}, {1}, "degenerate");
+  // A cell whose vertices in increasing index give a zero determinant:
+  // (2^57 - 128, 2^55), (-16, 0), (-14, -2), positive as listed (1, 2, 0).
+  const std::array<double, 6> root{0x1p57 - 128.0, 0x1p55, -16.0, 0.0,
+                                   -14.0,          -2.0};
+  const std::array<index_t, 3> listed{1, 2, 0};
+  Result<UnstructuredMesh<2>> mesh =
+      MakeUnstructuredMesh<2>(CellType::kTriangle, root, listed);
+  ASSERT_TRUE(mesh.ok());
+  EXPECT_EQ(MakeBisectionMesh<2>(*mesh).status().code(), ErrorCode::kNumerical);
 }
 
 TEST(BisectionMesh, Refusals) {

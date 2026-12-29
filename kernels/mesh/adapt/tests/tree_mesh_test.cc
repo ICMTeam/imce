@@ -766,7 +766,8 @@ std::vector<double> Apply(const AdaptTransfer& t, std::span<const double> u,
 }
 
 // The value each hanging vertex of m must have by the oracle's
-// constraints (the mean of its masters' values in u), by vertex.
+// constraints (the mean of its masters' values in u, summed in increasing
+// vertex number), by vertex.
 template <std::size_t D>
 std::map<index_t, double> OracleConstrained(const TreeMesh<D>& m,
                                             std::span<const double> u) {
@@ -776,9 +777,14 @@ std::map<index_t, double> OracleConstrained(const TreeMesh<D>& m,
   }
   std::map<index_t, double> out;
   for (const auto& [g, masters] : HangingOracle(m)) {
-    double sum = 0.0;
+    std::vector<index_t> numbers;
     for (const Lattice<D>& q : masters) {
-      sum += u[static_cast<std::size_t>(index.at(q))];
+      numbers.push_back(index.at(q));
+    }
+    std::sort(numbers.begin(), numbers.end());
+    double sum = 0.0;
+    for (const index_t q : numbers) {
+      sum += u[static_cast<std::size_t>(q)];
     }
     out.emplace(index.at(g), sum / static_cast<double>(masters.size()));
   }
@@ -816,7 +822,7 @@ void CheckApplyConstraints(const TreeMesh<D>& m, Lcg& rng) {
     if (it == expected.end()) {
       EXPECT_EQ(w[i], before[i]);
     } else {
-      EXPECT_NEAR(w[i], it->second, 1e-14);
+      EXPECT_NEAR(w[i], it->second, 1e-15);
     }
   }
 }
@@ -833,6 +839,8 @@ void CheckVertexRound(const TreeMesh<D>& old, const TreeMesh<D>& m, bool refine,
   for (index_t o = 0; o < old.vertex_count(); ++o) {
     old_index.emplace(old.Vertex(o), o);
   }
+  const Expected<D> old_hanging = HangingOracle(old);
+  const Expected<D> new_hanging = HangingOracle(m);
   for (index_t v = 0; v < m.vertex_count(); ++v) {
     const auto i = static_cast<std::size_t>(v);
     // A multilinear function stays exact at every vertex.
@@ -847,7 +855,9 @@ void CheckVertexRound(const TreeMesh<D>& old, const TreeMesh<D>& m, bool refine,
     if (o != old_index.end() && (refine || !m.VertexHanging(v))) {
       EXPECT_EQ(nu[i], u[static_cast<std::size_t>(o->second)]);
     }
-    if (!refine && m.VertexHanging(v) &&
+    // Started to hang (by the oracles) and changed value.
+    if (!refine && new_hanging.contains(m.VertexLattice(v)) &&
+        !old_hanging.contains(m.VertexLattice(v)) &&
         std::fabs(nu[i] - u[static_cast<std::size_t>(o->second)]) > 1e-12) {
       ++changed;
     }
@@ -915,7 +925,7 @@ void VertexTransfer(const std::array<extent_t, D>& roots, std::uint64_t seed) {
     const std::map<index_t, double> constrained = OracleConstrained<D>(m, nu);
     ASSERT_EQ(static_cast<extent_t>(constrained.size()), m.hanging_count());
     for (const auto& [v, x] : constrained) {
-      EXPECT_NEAR(nu[static_cast<std::size_t>(v)], x, 1e-14);
+      EXPECT_NEAR(nu[static_cast<std::size_t>(v)], x, 1e-15);
     }
     CheckVertexRound<D>(old, m, refine, u, nu, np, lo, hi, rng, changed);
     CheckApplyConstraints<D>(m, rng);

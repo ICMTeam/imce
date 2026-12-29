@@ -17,11 +17,14 @@
  * per edge) into the four children
  * @f$(a, m_{ab}, m_{ca})@f$, @f$(m_{ab}, b, m_{bc})@f$,
  * @f$(m_{ca}, m_{bc}, c)@f$, @f$(m_{bc}, m_{ca}, m_{ab})@f$, in that order.
- * The rounded midpoint z of the edge from p to q has the fraction
- * @f$t = (z_k - p_k)/(q_k - p_k)@f$ on the first axis k of largest
- * @f$|q_k - p_k|@f$ (exactly 1/2 when z is the exact midpoint); a red
- * refinement that creates a midpoint whose @f$t@f$ is not strictly between 0
- * and 1 is refused. The triangles of the initial mesh must form a
+ A red refinement is made only when every midpoint it creates is exact:
+ * each coordinate sum @f$p_k + q_k@f$ of the ends is a double (checked
+ * exactly by Knuth's TwoSum) and halving it is exact, for instance for
+ * dyadic coordinates of bounded precision; otherwise the whole call is
+ * refused. So every red child is exactly a quarter of its parent, every
+ * green cell exactly half of its red leaf, and on a conforming initial
+ * mesh no vertex lies strictly inside an edge of a cell that does not
+ * have it as a vertex. The triangles of the initial mesh must form a
  * conforming triangulation (two triangles meet in a common vertex or edge,
  * or not at all); this precondition is not checked
  * (MakeUnstructuredMesh() does not require it), and the conformity
@@ -59,15 +62,10 @@
  * the transfer with ErrorCode::kInvalidState). On refinement an old vertex
  * keeps its value, and a new vertex, which lies in an old red leaf, gets
  * the value there of the old continuous piecewise linear function: the
- * vertex's barycentric coordinates in that leaf are tracked through the
- * red refinements (a midpoint at fraction t of the edge from p to q has
- * @f$(1 - t)\,\beta_p + t\,\beta_q@f$ of its ends' coordinates, those of
- * the point @f$(1 - t) p + t q@f$, which is the midpoint when it lies on
- * the edge and otherwise differs from it by rounding on the other axis;
- * dyadic and exact when every midpoint is exact), and for a leaf that was a
- * green pair they are converted to the green cell that holds the vertex,
- * using the fraction of the pair's midpoint. On coarsening a kept vertex
- * keeps its value.
+ * vertex's barycentric coordinates in that leaf are dyadic and tracked
+ * exactly (a midpoint has the mean of its ends' coordinates), and for a
+ * leaf that was a green pair they are converted to the green cell that
+ * holds the vertex. On coarsening a kept vertex keeps its value.
  *
  * **Refusals.** MakeRedGreenMesh() takes a two-dimensional mesh
  * (tetrahedra are refined by BisectionMesh) and refuses one of
@@ -76,9 +74,12 @@
  * ErrorCode::kInvalidArgument; Refine() refuses with ErrorCode::kOverflow a
  * red refinement beyond AdaptLimits::max_level and more cells or vertices
  * than AdaptLimits::max_entities, and with ErrorCode::kNumerical a midpoint
- * whose fraction is not strictly between 0 and 1 or a result that
- * MakeUnstructuredMesh() refuses (a degenerate cell), leaving the mesh
- * unchanged; so Mesh() succeeds after every successful Refine(). Storage is
+ * that is not exact or a result that MakeUnstructuredMesh() refuses (a
+ * cell whose floating-point determinant vanishes); Coarsen() refuses with
+ * ErrorCode::kNumerical a result that MakeUnstructuredMesh() refuses (a
+ * green cell it would create); a refused call leaves the mesh and the
+ * transfer unchanged. So Mesh() succeeds after every successful call. Storage
+ is
  * std::vector and std::map (a failure to allocate terminates). Everything
  * lives on the host.
  * @ingroup imce_kernels
@@ -218,8 +219,8 @@ class RedGreenMesh {
    *   entries, ErrorCode::kOverflow ("maximum level") when a red leaf to
    *   refine is at limits().max_level, ErrorCode::kOverflow when the cells
    *   or vertices would exceed limits().max_entities,
-   *   ErrorCode::kNumerical when a new midpoint's fraction is not strictly
-   *   between 0 and 1 or a refined cell is degenerate; a refused call
+   *   ErrorCode::kNumerical when a new midpoint is not exact or
+   *   MakeUnstructuredMesh() refuses the result; a refused call
    *   changes nothing.
    */
   [[nodiscard]] Status Refine(std::span<const std::uint8_t> marks,
@@ -232,7 +233,9 @@ class RedGreenMesh {
    * @param[out] transfer When not null, the vertex transfer (filled only
    *   on success).
    * @return ErrorCode::kShape when `marks` does not have cell_count()
-   *   entries (nothing changes).
+   *   entries, ErrorCode::kNumerical when MakeUnstructuredMesh() refuses
+   *   the result (a green cell whose floating-point determinant
+   *   vanishes); a refused call changes nothing.
    */
   [[nodiscard]] Status Coarsen(std::span<const std::uint8_t> marks,
                                AdaptTransfer* transfer = nullptr) noexcept;
@@ -337,13 +340,6 @@ struct RedGreenAccess {
     return hanging >= 2;
   }
 
-  /// The fraction of vertex z on the edge from vertex p to vertex q.
-  [[nodiscard]] static double Fraction(const Mesh& m, index_t p, index_t q,
-                                       index_t z) noexcept {
-    return internal_kernels_adapt_transfer::EdgeFraction<2>(
-        m.Vertex(p), m.Vertex(q), m.Vertex(z));
-  }
-
   /// Refines red triangle e; the corners' barycentric coordinates in old
   /// leaves are tracked. Refuses as Refine().
   [[nodiscard]] static Status Split(Mesh& m, index_t e, Tracks& tracks,
@@ -362,23 +358,18 @@ struct RedGreenAccess {
       Midpoint& z = m.midpoints_[MakeEdge(t.v[p], t.v[q])];
       if (z.vertex < 0) {
         GeometryPoint<2> x{};
-        for (std::size_t a = 0; a < 2; ++a) {
-          x[a] = (m.coordinates_[static_cast<std::size_t>(t.v[p])][a] +
-                  m.coordinates_[static_cast<std::size_t>(t.v[q])][a]) *
-                 0.5;
+        if (!internal_kernels_adapt_transfer::ExactMidpoint<2>(
+                m.coordinates_[static_cast<std::size_t>(t.v[p])],
+                m.coordinates_[static_cast<std::size_t>(t.v[q])], x)) {
+          return Status(ErrorCode::kNumerical,
+                        "the midpoint of an edge is not exactly "
+                        "representable");
         }
         z.vertex = static_cast<index_t>(m.coordinates_.size());
         m.coordinates_.push_back(x);
-        const double f = Fraction(m, t.v[p], t.v[q], z.vertex);
-        const bool inside = f > 0.0 && f < 1.0;  // false for NaN
-        if (!inside) {
-          return Status(ErrorCode::kNumerical,
-                        "an edge is too short for its rounded midpoint to lie "
-                        "inside it");
-        }
         Bary b{};
         for (std::size_t a = 0; a < 3; ++a) {
-          b[a] = ((1.0 - f) * cb[p][a]) + (f * cb[q][a]);
+          b[a] = (0.5 * cb[p][a]) + (0.5 * cb[q][a]);
         }
         created.emplace(z.vertex, std::pair<index_t, Bary>{track.origin, b});
       }
@@ -402,26 +393,21 @@ struct RedGreenAccess {
       c.parent = e;
       m.red_.push_back(c);
     }
-    TrackChildren(m, t, mid, tracks, first, track);
+    TrackChildren(tracks, first, track);
     return Status{};
   }
 
-  /// The corners' barycentric coordinates of the children of triangle t
-  /// (midpoints `mid`, mid[i] opposite corner i).
-  static void TrackChildren(const Mesh& m, const Triangle& t,
-                            const std::array<index_t, 3>& mid, Tracks& tracks,
-                            index_t first, const Track& parent) noexcept {
+  /// The corners' barycentric coordinates of the children of e.
+  static void TrackChildren(Tracks& tracks, index_t first,
+                            const Track& parent) noexcept {
     const std::array<Bary, 3>& cb = parent.corners;
-    const double fab = Fraction(m, t.v[0], t.v[1], mid[2]);
-    const double fbc = Fraction(m, t.v[1], t.v[2], mid[0]);
-    const double fca = Fraction(m, t.v[2], t.v[0], mid[1]);
     Bary mab{};
     Bary mbc{};
     Bary mca{};
     for (std::size_t a = 0; a < 3; ++a) {
-      mab[a] = ((1.0 - fab) * cb[0][a]) + (fab * cb[1][a]);
-      mbc[a] = ((1.0 - fbc) * cb[1][a]) + (fbc * cb[2][a]);
-      mca[a] = ((1.0 - fca) * cb[2][a]) + (fca * cb[0][a]);
+      mab[a] = (0.5 * cb[0][a]) + (0.5 * cb[1][a]);
+      mbc[a] = (0.5 * cb[1][a]) + (0.5 * cb[2][a]);
+      mca[a] = (0.5 * cb[2][a]) + (0.5 * cb[0][a]);
     }
     tracks[first] = Track{parent.origin, {cb[0], mab, mca}};
     tracks[first + 1] = Track{parent.origin, {mab, cb[1], mbc}};
@@ -522,14 +508,13 @@ struct RedGreenAccess {
       if (z < 0) {
         continue;
       }
-      // Green pair (v_i, v_p, z), (v_i, z, v_q); z = (1 - f) v_p + f v_q.
-      const double f = Fraction(old, tri.v[p], tri.v[q], z);
-      if (f * b[p] >= (1.0 - f) * b[q]) {
+      // Green pair (v_i, v_p, z), (v_i, z, v_q); z = (v_p + v_q) / 2.
+      if (b[p] >= b[q]) {
         v = {tri.v[i], tri.v[p], z};
-        w = {b[i], b[p] - ((1.0 - f) * (b[q] / f)), b[q] / f};
+        w = {b[i], b[p] - b[q], 2.0 * b[q]};
       } else {
         v = {tri.v[i], z, tri.v[q]};
-        w = {b[i], b[p] / (1.0 - f), b[q] - (f * (b[p] / (1.0 - f)))};
+        w = {b[i], 2.0 * b[p], b[q] - b[p]};
       }
       break;
     }
@@ -750,6 +735,9 @@ inline Status RedGreenMesh::Coarsen(std::span<const std::uint8_t> marks,
   RedGreenMesh next = *this;
   Access::Merge(next, marks);
   const std::vector<index_t> number = Access::Compact(next);
+  if (!next.Mesh().ok()) {
+    return Status(ErrorCode::kNumerical, "a coarsened cell is degenerate");
+  }
   if (transfer != nullptr) {
     AdaptTransfer& t = *transfer;
     t = AdaptTransfer{};
