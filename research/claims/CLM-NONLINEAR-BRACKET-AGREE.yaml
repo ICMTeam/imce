@@ -1,0 +1,38 @@
+kind: Claim
+id: CLM-NONLINEAR-BRACKET-AGREE
+context: CTX-K-NONLINEAR
+acceptance: A2
+statement: 'kernels/algebra/nonlinear provides SolveBracketed (bracketing.h) for
+  a scalar f on [a, b] with f(a) f(b) <= 0: bisection, the Illinois variant of regula
+  falsi and Brent''s zeroin, each keeping a bracket [u, w] with a sign change and
+  ending with BracketOutcome::kConvergedResidual (|f(x)| <= tau_f at the best point
+  x, an exact zero at an end included) or kConvergedInterval (w - u <= max(tau_a,
+  tau_r |x|, 2^-51 |x|), or no double strictly inside), otherwise kNotBracketed,
+  kNotFinite, kIterationLimit (ErrorCode::kNumerical) or kCallbackFailure (the Status
+  of f unchanged), root written only on success. The test imce.kernels.algebra.nonlinear.bracketing_test
+  shows every method with zero tolerances reaching the closed-form root within 2^-50
+  |root| with a final bracket that holds the root and a sign change, Illinois and
+  Brent with fewer evaluations than bisection, the width tolerance bounding the final
+  bracket, the residual tolerance stopping at |f| <= 1e-3, an exact zero at an end
+  or inside, every failure by name, and, with f, a and b scaled by 2^k (k = +-400),
+  the root divided by 2^k equal bit for bit to the unscaled root with the same number
+  of evaluations; refusals_test shows each refusal
+  (a, b or a tolerance outside the numeric domain, a >= b, a negative iteration
+  limit, an unknown method, root
+  inside the report) before any evaluation. SolveNonlinearNewton with NewtonGlobalization::kNone
+  and the maximum norm agrees with the existing dense SolveNewton (kernels/algebra
+  newton.h, not changed) on the inputs of that code''s own tests (kernels/algebra/tests/newton_test.cc,
+  each called again by imce.kernels.algebra.nonlinear.existing_newton_test with
+  its callbacks, initial guess and options), with those options and again with the
+  relative criterion alone (tau_a = 0, tau_r = 1e-6 and 1e-12): the same Status
+  code, the same sequence of evaluated points and residual values bit for bit, the
+  same AlgebraWork and iteration count, and on success the same root, residual norm
+  and initial residual norm bit for bit; the same refusals (negative or non-finite
+  tolerances, a negative iteration limit, x outside host memory) with no callback.
+  They differ by design on failure only: the existing code restores x_0, the new
+  code leaves the last accepted iterate (the last evaluated point with a finite
+  residual), which the test checks.'
+status: proposed
+inputs:
+- kernels/algebra/nonlinear
+evidence: []

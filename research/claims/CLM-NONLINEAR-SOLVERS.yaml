@@ -1,0 +1,67 @@
+kind: Claim
+id: CLM-NONLINEAR-SOLVERS
+context: CTX-K-NONLINEAR
+acceptance: A1
+statement: 'kernels/algebra/nonlinear provides, for F(x) = 0 with x in R^n (double,
+  host memory), SolveFixedPoint (fixed_point.h: x = G(x) with relaxation omega in
+  [2^-500, 2] and Anderson acceleration of depth 0 to 64, least squares by modified
+  Gram-Schmidt QR dropping the oldest column while |r_jj| <= 2^-26 times its column
+  norm), SolveNonlinearNewton (nonlinear_newton.h: Newton''s method with full steps,
+  a backtracking line search on ||F||_2 with Armijo''s condition, or Powell''s dogleg
+  trust region, with an analytic Jacobian or the forward-difference Jacobian h_j =
+  2^-26 max(|x_j|, t), the linear solves by SolveDense) and SolveNewtonKrylov (newton_krylov.h:
+  inexact Newton with steps from SolveKrylov through its public interface, GMRES,
+  flexible GMRES, BiCGSTAB, BiCGSTAB(2), CGS or TFQMR, on a matrix-free operator
+  applying an analytic Jacobian product or the forward difference (F(x + h v) - F(x))
+  / h with h = 2^-26 max(||x||_2, t) / ||v||_2, with left and right preconditioners,
+  constant or Eisenstat-Walker choice 2 forcing terms (gamma 0.9, alpha 2, safeguard
+  above 0.1, limited to [2^-52, eta_max]) and full steps or the inexact-Newton line
+  search), with the shared criteria of nonlinear.h: the residual criterion ||F(x_k)||
+  <= max(tau_a, tau_r ||F(x_0)||) (absolute and relative tolerances, x_0 included)
+  and the step criterion ||x_k - x_{k-1}|| <= max(sigma_a, sigma_r ||x_k||) for a
+  step that changed the iterate, in the maximum or the scaled Euclidean norm. Each
+  solve ends with one NonlinearOutcome, each stated in the headers and each shown
+  by name by the tests: kConvergedResidual and kConvergedStep (Status ok), kIterationLimit,
+  kStagnation (a step that left every element unchanged), kLineSearchFailure, kTrustRegionFailure,
+  kLinearSolveFailure, kNotFinite (ErrorCode::kNumerical) and kCallbackFailure (the
+  failed Status of the caller''s function, unchanged); on every outcome x holds
+  the last accepted iterate (x_0 when none was accepted, a rejected or non-finite
+  trial point never) and NonlinearReport::residual_norm its residual norm (NaN for
+  a non-finite x_0). The tests (imce.kernels.algebra.nonlinear.nonlinear_newton_test,
+  newton_krylov_test, fixed_point_test, refusals_test) show: on F = atan(x) from
+  2, where full steps diverge (kLinearSolveFailure once the Jacobian underflows),
+  the line search and the trust region converge to |x| <= 1e-12 (1 + 1e-15), and
+  so does Newton-Krylov with its line search, with at least one rejected step;
+  the difference Jacobian within 1e-6 of the analytic one per entry at (2, 0.5)
+  on the circle-hyperbola system, and the root it reaches within 1e-15 relative
+  of the closed-form root; the backtracking factors and dogleg steps of hand-derived
+  cases; each residual and step criterion, absolute and relative, stopping at the
+  first iterate that meets it and the two norms stopping at different iterates
+  as derived; every failure outcome by name with x equal to the iterate the test
+  derives; work and report counts equal to the hand-derived counts; for Newton-Krylov
+  on F(u) = A u + u^3 - b, A = tridiag(-1, 4, -1), n = 64, with the exact root u*,
+  the analytic and the difference products both converged to ||u - u*|| <= 4e-12,
+  the difference product within 1e-6 of J v per element, J 0 = 0 without an evaluation
+  and the transposed product kUnavailable, every left and right Jacobi preconditioner
+  applied and saving Krylov iterations on rows weighted by up to 65536, each step''s
+  linear residual ||F_k + J_k s_k||_2 evaluated in long double at most eta_k ||F_k||_2
+  (1 + 1e-6) + 1e-12 for the Eisenstat-Walker eta_k, the Eisenstat-Walker terms
+  of hand-derived cases and fewer Krylov iterations than a constant 1e-10, and a
+  step from a Krylov solve that ended at its iteration limit; for the fixed point,
+  relaxation 1/2 solving G(x) = 2 - x in one step where omega = 1 oscillates, the
+  fixed point of cos within 1.02e-14 and Anderson taking fewer than half the plain
+  steps, Anderson of depth 5 solving a 5 by 5 linear map in at most 6 iterations
+  to within 2.1e-11 per element where the plain iteration takes more than 100;
+  and for each solver, with the problem and x_0 scaled by 2^k (k = +-400, +-100
+  for Newton-Krylov), the returned x divided by 2^k equal bit for bit to the unscaled
+  result, with the same outcome and iteration counts. Every tolerance and scalar parameter
+  outside the numeric domain or its stated range, an unknown enumerator, x outside
+  host memory or overlapping the report or work, and a preconditioner of another
+  shape or memory space are refused with kInvalidArgument, kMemoryAccess or kShape
+  before any callback, with the report, work and x unchanged (refusals_test, one
+  case per refusal). Limits: double and host memory only; no claim on convergence
+  from an arbitrary start or on iteration counts beyond the stated tests.'
+status: proposed
+inputs:
+- kernels/algebra/nonlinear
+evidence: []
