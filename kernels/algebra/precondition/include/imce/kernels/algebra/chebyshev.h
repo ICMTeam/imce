@@ -29,6 +29,14 @@
  * eigenvalues are in the interval. The bounds are not checked against
  * @f$A@f$: other eigenvalues give the same polynomial, which may then not be
  * positive there.
+ *
+ * For degree 2 and above the preconditioner reads what @f$A@f$ reads:
+ * SharesMemoryWith() is @f$A@f$'s, so Apply() and Diagonal() refuse an
+ * output overlapping memory @f$A@f$ reads (ErrorCode::kInvalidArgument),
+ * and CheckScale() includes @f$A@f$'s check of the scalar @f$-1@f$ it
+ * applies @f$A@f$ with, so a composite containing the preconditioner is
+ * refused before any work when that scalar would leave the numeric domain
+ * inside @f$A@f$. Degree 1 never applies @f$A@f$.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_ALGEBRA_CHEBYSHEV_H_
@@ -156,6 +164,20 @@ class ChebyshevPreconditioner final : public Preconditioner<T> {
   }
 
  private:
+  // The application of A in Solve() (degree 2 and above) reads what A
+  // reads, and forms the scalar -1 for A: both are A's to judge.
+  [[nodiscard]] Status ScaleChecked(bool transpose,
+                                    T alpha) const noexcept override {
+    static_cast<void>(transpose);
+    static_cast<void>(alpha);
+    return degree_ > 1 ? a_->CheckScale(Transpose::kNo, T{-1}) : Status::Ok();
+  }
+
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return degree_ > 1 && a_->SharesMemoryWith(v);
+  }
+
   ChebyshevPreconditioner(const LinearOperator<T>& a, T theta, T delta,
                           std::int64_t degree) noexcept
       : Preconditioner<T>(a.rows()),

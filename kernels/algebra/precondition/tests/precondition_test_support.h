@@ -165,11 +165,12 @@ void ExpectMatches(const std::vector<double>& m, std::span<const double> r,
   }
 }
 
-// |M_ij - M_ji| <= tol * max |M| for every i, j.
+// |M_ij - M_ji| <= tol * max |R| for every i, j, R the exact reference
+// (not the computed M, which must not set its own tolerance).
 template <class T>
 void ExpectSymmetric(const std::vector<double>& m, index_t n,
-                     const std::string& what) {
-  const double bound = Tolerance<T>() * MaxAbs(m);
+                     std::span<const double> r, const std::string& what) {
+  const double bound = Tolerance<T>() * MaxAbs(r);
   for (index_t i = 0; i < n; ++i) {
     for (index_t j = 0; j < i; ++j) {
       const double a = m[static_cast<std::size_t>((i * n) + j)];

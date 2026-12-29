@@ -41,14 +41,18 @@ store exactly their nonzero entries):
 - SPAI: column j of M minimises ||A m_j - e_j||_2 over m_j supported on
   the pattern of column j of A; computed from the normal equations.
 
-The ILUT cases are chosen so that no decision is close: every comparison
-|w|^2 versus t^2 (t^2 = tau^2 sum a_ij^2 is rational) differs by at least
-a factor 1.02, every kept magnitude at the cut of the p largest differs
-from the first dropped one by that factor, and no entry cancels to exactly
-zero, so rounding cannot change the pattern of the factors. The one
-exception is an exact tie at the cut between two entries of A that the
-elimination did not change (row 0 of F1 with p = 1): those are exact in
-floating point too, and the tie rule keeps the smaller column.
+The ILUT cases are chosen so that no decision is close: every magnitude
+|w| compared with the threshold t differs from it by at least a factor
+1.02 (checked exactly on squares, |w|^2 against 1.02^2 t^2, as t^2 =
+tau^2 sum a_ij^2 is rational), every kept magnitude at the cut of the p
+largest exceeds the first dropped one by that factor, and no entry
+cancels to exactly zero, so rounding cannot change the pattern of the
+factors. The exceptions are exact ties at the cut between two entries of
+A that the elimination did not change, which are exact in floating point
+too and where the tie rule keeps the smaller column; the script requires
+them to be exactly these two: F1 row 0 with tau = 0, p = 1 (columns 1 and
+3, both -1) and F4 row 1 with tau = 1/8, p = 1 (columns 2 and 4, both -1,
+after its multiplier -1/6 was dropped).
 
 The entries count is that of the stored entries of the preconditioner as
 PreconditionerReport::entries states it.
@@ -60,6 +64,10 @@ import sys
 from fractions import Fraction as Q
 
 MARGIN = Q(102, 100)
+# Exact ties at the selection cut of ILUT (fixture, tau, p, row): the only
+# ones the cases contain, checked to be exactly these.
+EXPECTED_TIES = {("F1", Q(0), 1, 0), ("F4", Q(1, 8), 1, 1)}
+TIES = set()
 
 
 # ------------------------------------------------------------ matrices
@@ -177,14 +185,16 @@ def ilu0(a):
 
 
 def far(x, t2):
-    """|x|^2 and t^2 differ by the margin (or t = 0 and x != 0)."""
+    """|x| and t differ by the factor MARGIN (or t = 0 and x != 0),
+    compared on squares: |x|^2 versus MARGIN^2 t^2."""
     x2 = x * x
     if t2 == 0:
         return x2 > 0
-    return x2 >= MARGIN * t2 or x2 * MARGIN <= t2
+    m2 = MARGIN * MARGIN
+    return x2 >= m2 * t2 or x2 * m2 <= t2
 
 
-def ilut(a, tau, p):
+def ilut(a, tau, p, name=""):
     n = len(a)
     lrows, urows = [], []  # dict col -> value
     for i in range(n):
@@ -227,6 +237,8 @@ def ilut(a, tau, p):
                     tie = (abs(v0) == abs(v1) and v0 == a[i][j0]
                            and v1 == a[i][j1])
                     assert tie or abs(v0) >= MARGIN * abs(v1), ("close cut", i)
+                    if tie:
+                        TIES.add((name, tau, p, i))
                 part = part[:p]
             for j, v in part:
                 dest[j] = v
@@ -342,8 +354,19 @@ D4 = mat([[1, 0, 0, 0],
 B3 = mat([[2, 1, 0],
           [1, 1, 0],
           [0, 0, 3]])
+# Its first block of order 2 has a zero leading pivot: an LU without row
+# exchanges fails on it.
+P3 = mat([[0, 2, 1],
+          [3, 1, 0],
+          [0, 1, 4]])
+# F2's lower triangle with other upper values: IC(0) reads only the lower
+# triangle, so it gives IC(0) of F2.
+N4 = mat([[4, -3, 5, 0],
+          [-1, 4, 0, 7],
+          [-1, 0, 4, -2],
+          [0, -1, -1, 4]])
 FIXTURES = {"F1": F1, "F2": F2, "F3": F3, "F4": F4, "T4": T4, "D4": D4,
-            "B3": B3}
+            "B3": B3, "P3": P3, "N4": N4}
 
 
 def cases():
@@ -356,7 +379,8 @@ def cases():
 
     for f in ("F1", "F2", "F3"):
         case("jacobi", f, {}, jacobi(FIXTURES[f]), f == "F2")
-    for f, s in (("F1", 1), ("F1", 2), ("F3", 2), ("F3", 3), ("F2", 4)):
+    for f, s in (("F1", 1), ("F1", 2), ("F3", 2), ("F3", 3), ("F2", 4),
+                 ("P3", 2)):
         case("block_jacobi", f, {"block_size": s},
              block_jacobi(FIXTURES[f], s), f == "F2")
     for f, w in (("F1", Q(1)), ("F1", Q(1, 2)), ("F2", Q(1)), ("F2", Q(3, 2)),
@@ -367,8 +391,9 @@ def cases():
     for f, tau, p in (("F1", Q(0), 4), ("F1", Q(0), 1), ("F1", Q(1, 10), 4),
                       ("F3", Q(1, 4), 2), ("F3", Q(0), 0), ("F4", Q(1, 8), 1)):
         case("ilut", f, {"drop_tolerance": tau, "fill": p},
-             ilut(FIXTURES[f], tau, p), False)
-    for f in ("F2", "F4", "T4"):
+             ilut(FIXTURES[f], tau, p, f), False)
+    assert TIES == EXPECTED_TIES, TIES
+    for f in ("F2", "F4", "T4", "N4"):
         case("ic0", f, {}, ic0(FIXTURES[f]), True)
     for f, lo, hi, k in (("D4", Q(1), Q(4), 1), ("D4", Q(1), Q(4), 2),
                          ("D4", Q(1), Q(4), 3), ("D4", Q(1), Q(4), 5),
@@ -389,6 +414,9 @@ def self_checks():
     assert ilut(F1, Q(0), 4)[0] == inverse(F1)
     assert block_jacobi(F2, 4)[0] == inverse(F2)
     assert spai(B3)[0] == inverse(B3)
+    # IC(0) reads only the lower triangle; P3's first block needs pivoting.
+    assert ic0(N4)[0] == ic0(F2)[0]
+    assert P3[0][0] == 0
     # Block size 1 is Jacobi.
     assert block_jacobi(F1, 1)[0] == jacobi(F1)[0]
     # IC(0) and ILU(0) drop fill on F2 (they are not the inverse there).

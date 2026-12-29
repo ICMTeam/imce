@@ -12,8 +12,9 @@
 //   PCG with a left preconditioner: none, Jacobi, block Jacobi (s = 16, one
 //   grid line), SSOR (omega = 1 and 3/2), IC(0) and Chebyshev on that
 //   interval (degree 4); all are symmetric positive definite there.
-// - P2 (non-symmetric): A = L + D + C, C the upwind convection with -1/2
-//   added to the west and +1/2 to the east neighbour (west -3/2, east -1/2).
+// - P2 (non-symmetric): A = L + D + C, C the centred first difference of a
+//   convection, -1/2 added to the west and +1/2 to the east neighbour
+//   (west -3/2, east -1/2).
 //   GMRES(30) with a right preconditioner: none, Jacobi, block Jacobi
 //   (s = 16), SSOR (omega = 1), ILU(0), ILUT (tau = 1e-2, p = 5) and the
 //   sparse approximate inverse.

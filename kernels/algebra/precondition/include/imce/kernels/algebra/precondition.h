@@ -54,6 +54,9 @@
  * deterministic: they take the entries in the stored order (columns
  * increasing within a row) and the same input gives the same bits.
  *
+ * An empty matrix (order 0, including a default-constructed or moved-from
+ * CsrMatrix) gives an empty preconditioner with 0 entries.
+ *
  * **Failures.** A factory first checks its arguments and refuses, writing
  * nothing (the report included): ErrorCode::kMemoryAccess for a matrix
  * outside host memory, ErrorCode::kShape for a matrix that is not square,
@@ -175,8 +178,14 @@ struct HostCsr {
   const T* values = nullptr;
 };
 
+/// The one offset of an empty matrix that stores no array.
+/// @ingroup imce_kernels
+inline constexpr index_t kNoEntries[1] = {0};
+
 /**
- * @brief The pointers of a host CSR matrix.
+ * @brief The pointers of a host CSR matrix. A default-constructed or
+ *   moved-from matrix (0 by 0, its offsets without an element) is given
+ *   the single offset 0.
  * @tparam T An OperatorScalar.
  * @param[in] a The matrix, in host memory.
  * @return Its arrays.
@@ -184,6 +193,9 @@ struct HostCsr {
  */
 template <OperatorScalar T>
 [[nodiscard]] HostCsr<T> Raw(const CsrMatrix<T>& a) noexcept {
+  if (a.row_offsets().extent(0) == 0) {
+    return HostCsr<T>{0, kNoEntries, nullptr, nullptr};
+  }
   return HostCsr<T>{a.rows(), a.row_offsets().data(), a.col_indices().data(),
                     a.values().data()};
 }

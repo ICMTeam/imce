@@ -20,7 +20,8 @@
 //   (column 1's problem is [0]) and [[1, 1], [0, 0]] with (1, 1) stored as
 //   0 (column 1's problem [[1, 1], [0, 0]] has rank 1: its second
 //   Householder column is exactly 0) (kRankDeficient, column 1).
-// A null report gives the same status.
+// The same call with a null report gives the same status (code and
+// message), for every case.
 #include <gtest/gtest.h>
 
 #include <string>
@@ -45,20 +46,22 @@ class Failures : public ::testing::Test {};
 using Scalars = ::testing::Types<float, double>;
 TYPED_TEST_SUITE(Failures, Scalars);
 
-// The check of one failure: the status, then the report.
-template <class R>
-void ExpectFailure(const R& made, const PreconditionerReport& report,
-                   PreconditionerFailure failure, index_t row,
+// The check of one failure: the status and the report; then the same call
+// with no report, which must return the same status.
+template <class Make>
+void ExpectFailure(const Make& make, PreconditionerFailure failure, index_t row,
                    const std::string& what) {
+  PreconditionerReport report{PreconditionerFailure::kNone, 99, 99};
+  const auto made = make(&report);
   ASSERT_FALSE(made.ok()) << what;
   EXPECT_EQ(made.status().code(), ErrorCode::kNumerical) << what;
   EXPECT_EQ(report.failure, failure) << what;
   EXPECT_EQ(report.row, row) << what;
   EXPECT_EQ(report.entries, 0) << what;
-}
-
-PreconditionerReport Sentinel() {
-  return PreconditionerReport{PreconditionerFailure::kNone, 99, 99};
+  const auto bare = make(nullptr);
+  ASSERT_FALSE(bare.ok()) << what;
+  EXPECT_EQ(bare.status().code(), made.status().code()) << what;
+  EXPECT_EQ(bare.status().message(), made.status().message()) << what;
 }
 
 // Row 1 stores a zero diagonal, row 2 stores none.
@@ -75,28 +78,27 @@ std::vector<Entry> NoFirstDiagonal() {
 TYPED_TEST(Failures, JacobiZeroDiagonal) {
   using T = TypeParam;
   const CsrMatrix<T> a = Csr<T>(3, 3, ZeroDiagonals());
-  PreconditionerReport report = Sentinel();
-  ExpectFailure(MakeJacobi<T>(a, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeJacobi<T>(a, r); },
                 PreconditionerFailure::kZeroDiagonal, 1, "stored zero");
   const CsrMatrix<T> b = Csr<T>(2, 2, NoFirstDiagonal());
-  report = Sentinel();
-  ExpectFailure(MakeJacobi<T>(b, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeJacobi<T>(b, r); },
                 PreconditionerFailure::kZeroDiagonal, 0, "not stored");
-  EXPECT_EQ(MakeJacobi<T>(a).status().code(), ErrorCode::kNumerical);
 }
 
 TYPED_TEST(Failures, SsorZeroDiagonal) {
   using T = TypeParam;
   const CsrMatrix<T> a = Csr<T>(3, 3, ZeroDiagonals());
-  PreconditionerReport report = Sentinel();
-  ExpectFailure(MakeSsor<T>(a, SsorOptions<T>{T{1}}, &report), report,
-                PreconditionerFailure::kZeroDiagonal, 1, "stored zero");
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeSsor<T>(a, SsorOptions<T>{T{1}}, r);
+      },
+      PreconditionerFailure::kZeroDiagonal, 1, "stored zero");
   const CsrMatrix<T> b = Csr<T>(2, 2, NoFirstDiagonal());
-  report = Sentinel();
-  ExpectFailure(MakeSsor<T>(b, SsorOptions<T>{T{1}}, &report), report,
-                PreconditionerFailure::kZeroDiagonal, 0, "not stored");
-  EXPECT_EQ(MakeSsor<T>(a, SsorOptions<T>{}).status().code(),
-            ErrorCode::kNumerical);
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeSsor<T>(b, SsorOptions<T>{T{1}}, r);
+      },
+      PreconditionerFailure::kZeroDiagonal, 0, "not stored");
 }
 
 TYPED_TEST(Failures, BlockJacobiZeroPivot) {
@@ -111,89 +113,86 @@ TYPED_TEST(Failures, BlockJacobiZeroPivot) {
                                  {3, 0, 5.0},
                                  {3, 2, 2.0},
                                  {3, 3, 4.0}});
-  PreconditionerReport report = Sentinel();
-  ExpectFailure(MakeBlockJacobi<T>(a, BlockJacobiOptions{2}, &report), report,
-                PreconditionerFailure::kZeroPivot, 3, "singular block");
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeBlockJacobi<T>(a, BlockJacobiOptions{2}, r);
+      },
+      PreconditionerFailure::kZeroPivot, 3, "singular block");
   // The second block's first column is zero (entries outside the block
   // are not part of it).
   const CsrMatrix<T> b = Csr<T>(
       4, 4, {{0, 0, 2.0}, {1, 1, 2.0}, {2, 0, 7.0}, {2, 3, 1.0}, {3, 3, 1.0}});
-  report = Sentinel();
-  ExpectFailure(MakeBlockJacobi<T>(b, BlockJacobiOptions{2}, &report), report,
-                PreconditionerFailure::kZeroPivot, 2, "zero column");
-  EXPECT_EQ(MakeBlockJacobi<T>(a, BlockJacobiOptions{2}).status().code(),
-            ErrorCode::kNumerical);
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeBlockJacobi<T>(b, BlockJacobiOptions{2}, r);
+      },
+      PreconditionerFailure::kZeroPivot, 2, "zero column");
 }
 
 TYPED_TEST(Failures, Ilu0ZeroPivot) {
   using T = TypeParam;
   const CsrMatrix<T> a =
       Csr<T>(2, 2, {{0, 0, 1.0}, {0, 1, 1.0}, {1, 0, 1.0}, {1, 1, 1.0}});
-  PreconditionerReport report = Sentinel();
-  ExpectFailure(MakeIlu0<T>(a, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeIlu0<T>(a, r); },
                 PreconditionerFailure::kZeroPivot, 1, "u_11 = 0");
   const CsrMatrix<T> b = Csr<T>(2, 2, NoFirstDiagonal());
-  report = Sentinel();
-  ExpectFailure(MakeIlu0<T>(b, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeIlu0<T>(b, r); },
                 PreconditionerFailure::kZeroPivot, 0, "not stored");
   const CsrMatrix<T> c =
       Csr<T>(2, 2, {{0, 0, 0.0}, {0, 1, 1.0}, {1, 0, 1.0}, {1, 1, 1.0}});
-  report = Sentinel();
-  ExpectFailure(MakeIlu0<T>(c, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeIlu0<T>(c, r); },
                 PreconditionerFailure::kZeroPivot, 0, "stored zero");
-  EXPECT_EQ(MakeIlu0<T>(a).status().code(), ErrorCode::kNumerical);
 }
 
 TYPED_TEST(Failures, IlutZeroPivot) {
   using T = TypeParam;
   const CsrMatrix<T> a =
       Csr<T>(2, 2, {{0, 0, 1.0}, {0, 1, 1.0}, {1, 0, 1.0}, {1, 1, 1.0}});
-  PreconditionerReport report = Sentinel();
-  ExpectFailure(MakeIlut<T>(a, IlutOptions<T>{T{0}, 1}, &report), report,
-                PreconditionerFailure::kZeroPivot, 1, "u_11 = 0");
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeIlut<T>(a, IlutOptions<T>{T{0}, 1}, r);
+      },
+      PreconditionerFailure::kZeroPivot, 1, "u_11 = 0");
   const CsrMatrix<T> b = Csr<T>(2, 2, {{0, 0, 1.0}, {1, 0, 1.0}});
-  report = Sentinel();
-  ExpectFailure(MakeIlut<T>(b, IlutOptions<T>{T{0}, 1}, &report), report,
-                PreconditionerFailure::kZeroPivot, 1, "not stored");
-  EXPECT_EQ(MakeIlut<T>(a, IlutOptions<T>{}).status().code(),
-            ErrorCode::kNumerical);
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeIlut<T>(b, IlutOptions<T>{T{0}, 1}, r);
+      },
+      PreconditionerFailure::kZeroPivot, 1, "not stored");
 }
 
 TYPED_TEST(Failures, Ic0NonPositivePivot) {
   using T = TypeParam;
   const CsrMatrix<T> a =
       Csr<T>(2, 2, {{0, 0, 1.0}, {0, 1, 2.0}, {1, 0, 2.0}, {1, 1, 1.0}});
-  PreconditionerReport report = Sentinel();
-  ExpectFailure(MakeIc0<T>(a, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeIc0<T>(a, r); },
                 PreconditionerFailure::kNonPositivePivot, 1, "negative");
   const CsrMatrix<T> b =
       Csr<T>(2, 2, {{0, 0, 1.0}, {0, 1, 1.0}, {1, 0, 1.0}, {1, 1, 1.0}});
-  report = Sentinel();
-  ExpectFailure(MakeIc0<T>(b, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeIc0<T>(b, r); },
                 PreconditionerFailure::kNonPositivePivot, 1, "zero");
   const CsrMatrix<T> c = Csr<T>(2, 2, {{0, 0, -1.0}, {1, 1, 1.0}});
-  report = Sentinel();
-  ExpectFailure(MakeIc0<T>(c, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeIc0<T>(c, r); },
                 PreconditionerFailure::kNonPositivePivot, 0, "a_00 < 0");
   const CsrMatrix<T> d = Csr<T>(2, 2, {{0, 0, 4.0}, {0, 1, 1.0}, {1, 0, 1.0}});
-  report = Sentinel();
-  ExpectFailure(MakeIc0<T>(d, &report), report,
+  ExpectFailure([&](PreconditionerReport* r) { return MakeIc0<T>(d, r); },
                 PreconditionerFailure::kNonPositivePivot, 1, "not stored");
-  EXPECT_EQ(MakeIc0<T>(a).status().code(), ErrorCode::kNumerical);
 }
 
 TYPED_TEST(Failures, SparseApproximateInverseRankDeficient) {
   using T = TypeParam;
   const CsrMatrix<T> a = Csr<T>(2, 2, {{0, 0, 2.0}, {1, 1, 0.0}});
-  PreconditionerReport report = Sentinel();
-  ExpectFailure(MakeSparseApproximateInverse<T>(a, &report), report,
-                PreconditionerFailure::kRankDeficient, 1, "zero column");
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeSparseApproximateInverse<T>(a, r);
+      },
+      PreconditionerFailure::kRankDeficient, 1, "zero column");
   const CsrMatrix<T> b = Csr<T>(2, 2, {{0, 0, 1.0}, {0, 1, 1.0}, {1, 1, 0.0}});
-  report = Sentinel();
-  ExpectFailure(MakeSparseApproximateInverse<T>(b, &report), report,
-                PreconditionerFailure::kRankDeficient, 1, "rank 1");
-  EXPECT_EQ(MakeSparseApproximateInverse<T>(a).status().code(),
-            ErrorCode::kNumerical);
+  ExpectFailure(
+      [&](PreconditionerReport* r) {
+        return MakeSparseApproximateInverse<T>(b, r);
+      },
+      PreconditionerFailure::kRankDeficient, 1, "rank 1");
 }
 
 }  // namespace

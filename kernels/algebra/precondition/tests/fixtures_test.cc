@@ -17,7 +17,10 @@
 //   same, and block Jacobi with block order 1 applies bit for bit as
 //   Jacobi;
 // - the preconditioner keeps its own copy: overwriting the matrix's values
-//   after the factory does not change what it applies.
+//   after the factory leaves what it applies bit for bit unchanged;
+// - an empty matrix, made by MakeCsr() with one offset or default
+//   constructed (no offsets), gives every preconditioner of order 0 with
+//   kNone, row -1 and 0 entries, and empty Apply() and Diagonal() succeed.
 #include <gtest/gtest.h>
 
 #include <bit>
@@ -145,7 +148,7 @@ TYPED_TEST_SUITE(Fixtures, Scalars);
 
 TYPED_TEST(Fixtures, MatchTheExactMatrices) {
   using T = TypeParam;
-  ASSERT_EQ(Cases().size(), 36U);
+  ASSERT_EQ(Cases().size(), 38U);
   for (const Case& c : Cases()) {
     const std::string what = NameOf(c);
     const index_t n = FixtureNamed(c.fixture).n;
@@ -168,7 +171,7 @@ TYPED_TEST(Fixtures, MatchTheExactMatrices) {
       EXPECT_EQ(report.entries, c.entries) << what;
     }
     if (c.symmetric) {
-      ExpectSymmetric<T>(dense, n, what);
+      ExpectSymmetric<T>(dense, n, c.m, what);
     }
   }
 }
@@ -303,10 +306,55 @@ TYPED_TEST(Fixtures, KeepsItsOwnCopy) {
     const SparseOperator<T> op = OperatorOf<T>(a);
     const std::unique_ptr<LinearOperator<T>> m = Build<T>(c, a, op, nullptr);
     ASSERT_NE(m, nullptr) << what;
+    const std::vector<double> before = DenseOf<T>(*m);
     for (index_t k = 0; k < a.entries(); ++k) {
       a.values()(k) = T{1000};
     }
-    ExpectMatches<T>(DenseOf<T>(*m), c.m, what);
+    const std::vector<double> after = DenseOf<T>(*m);
+    EXPECT_EQ(Bits<T>(after), Bits<T>(before)) << what;
+    ExpectMatches<T>(after, c.m, what);
+  }
+}
+
+template <class T>
+void ExpectEmpty(const LinearOperator<T>& m, const std::string& what) {
+  EXPECT_EQ(m.rows(), 0) << what;
+  EXPECT_EQ(m.cols(), 0) << what;
+  Array<T, 1> x = HostVector<T>({});
+  Array<T, 1> y = HostVector<T>({});
+  EXPECT_TRUE(m.Apply(Transpose::kNo, T{1}, x.view(), T{0}, y.view()).ok())
+      << what;
+  EXPECT_TRUE(m.Diagonal(y.view()).ok()) << what;
+}
+
+template <class T>
+void ExpectEmptyReport(const PreconditionerReport& r, const std::string& what) {
+  EXPECT_EQ(r.failure, PreconditionerFailure::kNone) << what;
+  EXPECT_EQ(r.row, -1) << what;
+  EXPECT_EQ(r.entries, 0) << what;
+}
+
+TYPED_TEST(Fixtures, EmptyMatrices) {
+  using T = TypeParam;
+  const CsrMatrix<T> made = precondition_test::Csr<T>(0, 0, {});
+  const CsrMatrix<T> plain;
+  for (const CsrMatrix<T>* a : {&made, &plain}) {
+    const std::string kind = a == &made ? "made " : "default ";
+    const Case c{"", "", 1, 1.0, 0.0, 2, 1.0, 2.0, 3, {}, 0, false};
+    for (const char* method : {"jacobi", "block_jacobi", "ssor", "ilu0", "ilut",
+                               "ic0", "spai", "chebyshev"}) {
+      Case named = c;
+      named.method = method;
+      PreconditionerReport report{PreconditionerFailure::kZeroPivot, 5, 5};
+      const SparseOperator<T> op = OperatorOf<T>(*a);
+      const std::unique_ptr<LinearOperator<T>> m =
+          Build<T>(named, *a, op, &report);
+      ASSERT_NE(m, nullptr) << kind << method;
+      if (std::string(method) != "chebyshev") {  // It has no report.
+        ExpectEmptyReport<T>(report, kind + method);
+      }
+      ExpectEmpty<T>(*m, kind + method);
+    }
   }
 }
 

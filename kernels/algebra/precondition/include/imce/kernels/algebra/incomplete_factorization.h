@@ -431,9 +431,11 @@ struct IlutRow {
 template <OperatorScalar T>
 [[nodiscard]] index_t KeepLargest(const T* w, index_t* part, index_t count,
                                   index_t p) noexcept {
+  // A NaN (outside the numeric domain) counts as the smallest magnitude,
+  // which keeps the order a strict weak ordering.
   std::sort(part, part + count, [w](index_t x, index_t y) {
-    const T ax = std::fabs(w[x]);
-    const T ay = std::fabs(w[y]);
+    const T ax = std::isnan(w[x]) ? T{-1} : std::fabs(w[x]);
+    const T ay = std::isnan(w[y]) ? T{-1} : std::fabs(w[y]);
     return ax > ay || (ax == ay && x < y);
   });
   const index_t kept = count < p ? count : p;
