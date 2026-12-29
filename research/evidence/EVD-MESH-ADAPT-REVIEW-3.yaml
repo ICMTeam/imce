@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-MESH-ADAPT-REVIEW-3
+type: review
+by: codex
+verdict: pass
+commit: 96b276b5a53f52d314a587eae7f1911d556dc844
+command: tools/imce-os review CTX-K-MESH-ADAPT
+recorded_at: '2026-12-29T21:17:10+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-ADAPT/review-96b276b.md
+  sha256: c03bc80f9c1d668c7dfdfe80f7759ff72e2299c7698ff36cea00deb8030d5cdd
+tested_inputs:
+  kernels/mesh/adapt: 907c8c7b96ef945d0919f293b907fca35f51efc5a0c4c549f32ad4623d1c50a3
+  research/interfaces/mesh_adapt.json: 081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554
+supports:
+- CLM-MESH-ADAPT-TREE
+- CLM-MESH-ADAPT-BISECTION
+- CLM-MESH-ADAPT-RED-GREEN
+claim_specs:
+  CLM-MESH-ADAPT-TREE: f09fd79d4a49532e48389d228e0db686eea1fb1cc7ee85e066ef6a41d328bd86
+  CLM-MESH-ADAPT-BISECTION: c1962a03c1b05f1471cacec98f9a54fb29c19165400478f1c64b9e9ef808a64b
+  CLM-MESH-ADAPT-RED-GREEN: 7661e83c0737698997abe08989da2e3265b74a43807e5ff79b18c48f9197a9ff
+input_exports:
+  CTX-K-MESH-SIMPLEX: 6bf8bce04196009f57114eda48a1fb7bb45ad9b44aa345cba2ba1e583560fb3b
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: 1b0c8fb8a3eac9399a80e642b24445df90868ed48422eca7a304df576a5a568c
