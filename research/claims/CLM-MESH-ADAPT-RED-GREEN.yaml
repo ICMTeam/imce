@@ -6,9 +6,14 @@ statement: 'kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-gr
   of triangle meshes (RedGreenMesh: red refinement into four with a 1-irregular red forest,
   green closure of one hanging edge, red refinement of a cell with two or more) on an initial
   mesh that is a conforming triangulation (a documented precondition that is not checked),
-  refining only at exact midpoints (every coordinate sum of an edge''s ends a double, checked
-  exactly by TwoSum; the whole call is refused otherwise), with coarsening and vertex value
-  transfer. imce.kernels.mesh.adapt.red_green_mesh (tests/red_green_mesh_test.cc) shows: hand
+  splitting edges at rounded midpoints fl(a + b) * 0.5 and refining red or splitting green
+  only a triangle whose computed |det| / L is at least 2^-32 M, M its largest coordinate magnitude
+  (the whole call refused otherwise, in Refine and Coarsen), so that (as proved in adapt_transfer.h)
+  each red child''s measure is within 2^-16 relative of a quarter of its parent''s and each
+  green cell''s within 2^-18 of half its red leaf''s, the children''s union differing from the
+  parent by at most that fraction of its measure; a vertex-in-cell check before commit; with
+  coarsening and vertex value transfer (the old interpolant at a new vertex''s recursive position,
+  not at its stored coordinates). imce.kernels.mesh.adapt.red_green_mesh (tests/red_green_mesh_test.cc) shows: hand
   cases on the unit square of a red refinement (6 cells and 7 vertices written out, the green
   pair flagged), of a green cell marked (its red leaf refined red: 8 red cells, vertices 7
   and 8) and of a closure (19 cells, 16 vertices, the 4 green cells by coordinates), each
@@ -26,19 +31,32 @@ statement: 'kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-gr
   of the old cell holding their centroid restores the mesh over 3 rounds; vertex transfer
   over 5 refinements and 2 coarsenings: a linear function exact within 1e-14, an old vertex
   keeping its value exactly, a new vertex equal to the old piecewise linear function within
-  1e-14, and cell transfer refused with kInvalidState writing nothing; at the resolution (d
-  = 2^-52) the triangle (1, 0), (1 + 2d, 0), (1, 2d) with corner values 0, 1, 2 of a linear
+  1e-14, and cell transfer refused with kInvalidState writing nothing; a non-dyadic mesh (the
+  2 x 2 box mesh with coordinates 0.1, 0.3, 0.7) over 6 random refinements and 3 coarsenings,
+  every call accepted (neither the resolution bound nor the vertex-in-cell check refuses a
+  cell of it), at least 3 levels deep and with cells merged, checked against long double values
+  computed in the test from the stored coordinates (never through the transfer or CellMeasure):
+  every vertex value of the linear field f = 0.25 + 1.5 x - 2 y after n transfers within (l
+  + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored coordinates (l the maximum cell level,
+  M the largest coordinate of the initial mesh, |a|_1 = 3.5, F = 0.25 + M |a|_1), and the total
+  measure changed by at most (l + 1) 2^-15 of it in a call; just inside and just outside the
+  bound (t = 2^-32 (1 +- 2^-10), M = 1, the computed value exact): the triangle (0, 0), (1,
+  0), (1/2, t) is refined red inside, its four children''s long double measures adding up to
+  the parent''s within 2^-16 of it, and refused outside, refined red and split green (next
+  to the triangle (0, 0), (1/2, -1), (1, 0) refined alone); at the resolution (d = 2^-52) the
+  triangle (0, 0), (2d, 0), (0, 2d) with corner values 0, 1, 2 of a linear
   field refined red: the three midpoints written in the test with values exactly 3/2, 1 and
   1/2, and four children of area exactly d^2 / 2; refusals: quadrilaterals and the default
   mesh (kUnsupported), invalid limits (kInvalidArgument) and more vertices than max_entities
   (kOverflow) at construction; marks of the wrong size (kShape), a marked cell at the maximum
   level (kOverflow naming it), a result above max_entities (kOverflow), and with kNumerical
-  (each checked by message) a midpoint that is not exact (the edge (1, 0)-(1 + d, 0), the
-  reviewer''s triangle, the reviewer''s four-vertex coarsening fixture whose refinement is
-  refused already, and two disjoint triangles where a rounded midpoint would put the other''s
-  vertex inside a new edge), and a green cell whose floating-point determinant vanishes with
-  or without fused multiply-add, made by Refine and by Coarsen (four vertices written in the
-  test; Coarsen validates the result before it commits), each leaving the mesh (cells, vertices,
+  (each checked by message) a triangle below the resolution bound (the edge (1, 0)-(1 + d,
+  0), the reviewer''s triangle, the reviewer''s four-vertex coarsening fixture, two disjoint
+  triangles where a rounded midpoint would put the other''s vertex inside a new edge, both
+  triangles of the four-vertex fixture whose green cell''s floating-point determinant would
+  vanish, refined alone or together, the resolution triangle at the corner 1 instead of 0,
+  and the triangle just outside the bound, red and green), and a new cell holding a vertex
+  it does not have (a triangle with another''s vertex on its edge), each leaving the mesh (cells, vertices,
   green flags, levels, roots, root count and limits) and every field of the transfer unchanged.'
 status: proposed
 inputs:

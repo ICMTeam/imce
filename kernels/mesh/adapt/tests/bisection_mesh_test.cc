@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -533,24 +534,33 @@ TEST(BisectionMesh, Transfer2D) { Transfer<2>({2, 2}, {1.0, 2.0}, 72); }
 
 TEST(BisectionMesh, Transfer3D) { Transfer<3>({1, 1, 1}, {1.0, 1.0, 1.0}, 73); }
 
-// At the resolution: edges two ulps long with exact midpoints. A
-// triangle and a tetrahedron with corners u = 0, 1, 2 (and 3) of the
-// linear field u = (x_0 - 1) / (2d) + x_1 / d (+ 3 x_2 / (2d)), d = 2^-52,
-// bisected at the exact midpoint of x_0 x_D: by hand the new vertex has
-// u = D / 2, each child half the parent's measure, and the restored
-// parent of children values 1/4 and 1 the value 5/8, conserving the
-// integral.
+// Edges 2d long, d = 2^-52, at the corner `base` (0 here; at 1 the
+// simplex is below the resolution bound and refused, see
+// NumericalRefusals): an interval, a triangle and a tetrahedron with
+// corners u = 0, 1, 2 (and 3) of the linear field u = (x_0 - base) / (2d)
+// + x_1 / d (+ 3 x_2 / (2d)), bisected at the exact midpoint of x_0 x_D:
+// by hand the new vertex has u = D / 2, each child half the parent's
+// measure, and the restored parent of children values 1/4 and 1 the
+// value 5/8, conserving the integral.
 template <std::size_t D>
-void AtTheResolution() {
+std::vector<double> TwoUlpSimplex(double base) {
   const double d = 0x1p-52;
   std::vector<double> x((D + 1) * D, 0.0);
-  x[0] = 1.0;
+  x[0] = base;
   for (std::size_t j = 1; j <= D; ++j) {
-    x[j * D] = j == 1 ? 1.0 + (2 * d) : 1.0;
+    x[j * D] = j == 1 ? base + (2 * d) : base;
     if (j > 1) {
       x[(j * D) + (j - 1)] = 2 * d;
     }
   }
+  return x;
+}
+
+template <std::size_t D>
+void AtTheResolution() {
+  const double d = 0x1p-52;
+  const double base = 0.0;
+  const std::vector<double> x = TwoUlpSimplex<D>(base);
   std::vector<index_t> c(D + 1);
   for (std::size_t j = 0; j <= D; ++j) {
     c[j] = static_cast<index_t>(j);
@@ -564,11 +574,11 @@ void AtTheResolution() {
   ASSERT_TRUE(m.Refine(Only(m, {0}), &t).ok());
   ASSERT_EQ(m.cell_count(), 2);
   ASSERT_EQ(m.vertex_count(), static_cast<extent_t>(D + 2));
-  // z is the midpoint of x_0 = (1, 0, ...) and x_D.
+  // z is the midpoint of x_0 = (base, 0, ...) and x_D.
   GeometryPoint<D> z{};
-  z[0] = 1.0;
+  z[0] = base;
   if constexpr (D == 1) {
-    z[0] = 1.0 + d;
+    z[0] = base + d;
   } else {
     z[D - 1] = d;
   }
@@ -597,6 +607,8 @@ void AtTheResolution() {
   EXPECT_NEAR(parent * nq[0], before, 4 * 0x1p-52 * before);
 }
 
+TEST(BisectionMesh, AtTheResolution1D) { AtTheResolution<1>(); }
+
 TEST(BisectionMesh, AtTheResolution2D) { AtTheResolution<2>(); }
 
 TEST(BisectionMesh, AtTheResolution3D) { AtTheResolution<3>(); }
@@ -622,19 +634,20 @@ void ExpectNumericalRefusal(const std::vector<double>& x,
   EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
 }
 
-// Midpoints that are not exact refuse the whole call (d = 2^-52,
-// P(i, j) = (1 + i d, 1 + j d)): [1, 1 + d]; the refinement edge
+// Simplices below the resolution bound refuse the whole call (d = 2^-52,
+// P(i, j) = (1 + i d, 1 + j d)), the fixtures of the earlier exact-midpoint
+// rule, all still refused: [1, 1 + d]; the refinement edge
 // (1, 0)-(1 + d, 0); the reviewer's triangle (1, 0), (1 + 3d, 0),
-// (1 + 3d, 2d) with refinement edge from (1, 0) to (1 + 3d, 2d); and two
+// (1 + 3d, 2d) with refinement edge from (1, 0) to (1 + 3d, 2d); two
 // disjoint triangles P(0,2), P(0,10), P(8,3) and P(2,2), P(1,0), P(3,0),
 // where the rounded midpoint P(4,2) of the first's refinement edge would
-// put P(2,2) inside a new edge. A degenerate child is refused too:
-// (13, -14), (2^56, -12), (15, -14) bisected at (14, -14) gives the child
-// (2^56, -12), (15, -14), (14, -14), whose rounded differences are both
-// (-2^56, -2) (a zero determinant with or without fused multiply-add).
+// put P(2,2) inside a new edge; (13, -14), (2^56, -12), (15, -14), whose
+// child (2^56, -12), (15, -14), (14, -14) has rounded differences both
+// (-2^56, -2) (a zero determinant with or without fused multiply-add);
+// and the simplices of AtTheResolution at the corner 1 instead of 0.
 TEST(BisectionMesh, NumericalRefusals) {
   const double d = 0x1p-52;
-  const std::string_view inexact = "not exactly representable";
+  const std::string_view inexact = "resolution bound";
   ExpectNumericalRefusal<1>({1.0, 1.0 + d}, {0, 1}, {1}, inexact);
   ExpectNumericalRefusal<2>({1.0, 0.0, 1.0, 1.0, 1.0 + d, 0.0}, {0, 1, 2}, {1},
                             inexact);
@@ -651,7 +664,10 @@ TEST(BisectionMesh, NumericalRefusals) {
   }
   ExpectNumericalRefusal<2>(two, {0, 2, 1, 3, 4, 5}, {1, 0}, inexact);
   ExpectNumericalRefusal<2>({13.0, -14.0, 0x1p56, -12.0, 15.0, -14.0},
-                            {0, 1, 2}, {1}, "degenerate");
+                            {0, 1, 2}, {1}, inexact);
+  ExpectNumericalRefusal<1>(TwoUlpSimplex<1>(1.0), {0, 1}, {1}, inexact);
+  ExpectNumericalRefusal<2>(TwoUlpSimplex<2>(1.0), {0, 1, 2}, {1}, inexact);
+  ExpectNumericalRefusal<3>(TwoUlpSimplex<3>(1.0), {0, 1, 2, 3}, {1}, inexact);
   // A cell whose vertices in increasing index give a zero determinant:
   // (2^57 - 128, 2^55), (-16, 0), (-14, -2), positive as listed (1, 2, 0).
   const std::array<double, 6> root{0x1p57 - 128.0, 0x1p55, -16.0, 0.0,
@@ -662,6 +678,168 @@ TEST(BisectionMesh, NumericalRefusals) {
   ASSERT_TRUE(mesh.ok());
   EXPECT_EQ(MakeBisectionMesh<2>(*mesh).status().code(), ErrorCode::kNumerical);
 }
+
+// Just inside and just outside the resolution bound 2^-32 M, M = 1 (the
+// computed rho is exact here): [1, 1 + t] with rho = t; the triangle
+// (0, 0), (1, 0), (1/2, t) with rho = t / 1; the tetrahedron (0, 0, 0),
+// (1, 0, 0), (0, 1, 0), (0, 0, t) with rho = t / 2 (longest edge squared
+// 2); t = 2^-32 (2^-31 in 3D) times 1 +- 2^-10. Inside, the bisection is
+// made and its children's measures (long double, from the stored
+// coordinates) sum to the parent's within 2^-18 of it; outside, the call
+// is refused and changes nothing.
+template <std::size_t D>
+std::vector<double> NearTheBound(double t) {
+  if constexpr (D == 1) {
+    return {1.0, 1.0 + t};
+  } else if constexpr (D == 2) {
+    return {0.0, 0.0, 1.0, 0.0, 0.5, t};
+  } else {
+    return {0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, t};
+  }
+}
+
+template <std::size_t D>
+void ResolutionBound() {
+  std::vector<index_t> c(D + 1);
+  for (std::size_t j = 0; j <= D; ++j) {
+    c[j] = static_cast<index_t>(j);
+  }
+  const double unit = D == 3 ? 0x1p-31 : 0x1p-32;
+  const std::vector<double> inside = NearTheBound<D>(unit * (1.0 + 0x1p-10));
+  Result<UnstructuredMesh<D>> mesh =
+      MakeUnstructuredMesh<D>(BisectionMesh<D>::cell_type(), inside, c);
+  ASSERT_TRUE(mesh.ok());
+  const adapt_test::Real parent =
+      adapt_test::SimplexMeasureL<D>(adapt_test::Corners<D>(*mesh, 0));
+  BisectionMesh<D> m = Make<D>(*mesh);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  ASSERT_EQ(m.cell_count(), 2);
+  Result<UnstructuredMesh<D>> fine = m.Mesh();
+  ASSERT_TRUE(fine.ok());
+  const adapt_test::Real sum =
+      adapt_test::SimplexMeasureL<D>(adapt_test::Corners<D>(*fine, 0)) +
+      adapt_test::SimplexMeasureL<D>(adapt_test::Corners<D>(*fine, 1));
+  EXPECT_LE(std::fabs(static_cast<double>(sum - parent)),
+            0x1p-18 * static_cast<double>(parent));
+  ExpectNumericalRefusal<D>(NearTheBound<D>(unit * (1.0 - 0x1p-10)), c, {1},
+                            "resolution bound");
+}
+
+TEST(BisectionMesh, ResolutionBound1D) { ResolutionBound<1>(); }
+
+TEST(BisectionMesh, ResolutionBound2D) { ResolutionBound<2>(); }
+
+TEST(BisectionMesh, ResolutionBound3D) { ResolutionBound<3>(); }
+
+// The vertex-in-cell check refuses a bisection whose new cell holds a
+// vertex it does not have (initial meshes that are not a simplicial
+// complex): the overlapping [0, 2] and [1, 3]; the triangle (0, 0),
+// (4, 0), (0, 4) with the vertex (2, 0) of another triangle on its edge;
+// the tetrahedron (0, 0, 0), (4, 0, 0), (0, 4, 0), (0, 0, 4) with the
+// vertex (1, 1, 0) of another on its face. The first is bisected each
+// time; its child (x_0, x_1, ..., z) has that edge or face.
+TEST(BisectionMesh, VertexInCellRefusals) {
+  const std::string_view word = "vertex lies in a cell";
+  ExpectNumericalRefusal<1>({0.0, 2.0, 1.0, 3.0}, {0, 1, 2, 3}, {1, 0}, word);
+  ExpectNumericalRefusal<2>(
+      {0.0, 0.0, 4.0, 0.0, 0.0, 4.0, 2.0, 0.0, 0.0, -2.0, 4.0, -2.0},
+      {0, 1, 2, 3, 4, 5}, {1, 0}, word);
+  ExpectNumericalRefusal<3>(
+      {0.0, 0.0, 0.0, 4.0, 0.0, 0.0,  0.0, 4.0, 0.0,  0.0, 0.0, 4.0,
+       1.0, 1.0, 0.0, 3.0, 0.0, -2.0, 0.0, 3.0, -2.0, 0.0, 0.0, -2.0},
+      {0, 1, 2, 3, 4, 5, 6, 7}, {1, 0}, word);
+}
+
+// Non-dyadic meshes (the h = 0.1 interval, and triangles and tetrahedra
+// with coordinates 0.1, 0.3, 0.7) refined over six rounds of random marks
+// and coarsened over three, every call accepted (so the resolution bound
+// and the vertex-in-cell check refuse no cell of these shape-regular
+// meshes). Checked against values computed here in long double from the
+// stored coordinates, never through the transfer or CellMeasure:
+// - vertex values of the linear field f transferred n times are within
+//   (l + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored
+//   coordinates (l the maximum cell level, M the largest coordinate of
+//   the initial mesh, F = |f0| + M |a|_1);
+// - cell values: a refinement changes the integral by at most
+//   l 2^-17 sum |q| |c| (the children's union differs from the parent by
+//   2^-18 per bisection), a coarsening by at most 2^-9 sum |q| |c|.
+template <std::size_t D>
+void NonDyadicRounds(std::uint64_t seed) {
+  using adapt_test::Real;
+  const UnstructuredMesh<D> initial =
+      adapt_test::NonDyadicMesh<D>(BisectionMesh<D>::cell_type());
+  ASSERT_GT(initial.cell_count(), 0);
+  const double big = adapt_test::LargestCoordinate<D>(initial);
+  BisectionMesh<D> m = Make<D>(initial);
+  const adapt_test::LinearField f;
+  Lcg rng(seed);
+  std::vector<double> u(static_cast<std::size_t>(m.vertex_count()));
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    u[static_cast<std::size_t>(v)] = static_cast<double>(f.At<D>(m.Vertex(v)));
+  }
+  int deepest = 0;
+  extent_t merged = 0;
+  for (int r = 0; r < 9; ++r) {
+    const bool refine = r < 6;
+    Result<UnstructuredMesh<D>> old = m.Mesh();
+    ASSERT_TRUE(old.ok());
+    std::vector<double> q(static_cast<std::size_t>(old->cell_count()));
+    Real before = 0;
+    Real scale = 0;
+    for (index_t c = 0; c < old->cell_count(); ++c) {
+      q[static_cast<std::size_t>(c)] = rng.Uniform() - 0.25;
+      const Real mu =
+          adapt_test::SimplexMeasureL<D>(adapt_test::Corners<D>(*old, c));
+      before += mu * q[static_cast<std::size_t>(c)];
+      scale += mu * std::fabs(q[static_cast<std::size_t>(c)]);
+    }
+    AdaptTransfer t;
+    const Status s = refine
+                         ? m.Refine(RandomMarks(rng, m.cell_count(), 3), &t)
+                         : m.Coarsen(RandomMarks(rng, m.cell_count(), 1), &t);
+    ASSERT_TRUE(s.ok()) << s.message();
+    Result<UnstructuredMesh<D>> now = m.Mesh();
+    ASSERT_TRUE(now.ok());
+    merged += refine ? 0 : old->cell_count() - now->cell_count();
+    int level = 0;
+    for (index_t c = 0; c < m.cell_count(); ++c) {
+      level = std::max(level, m.CellLevel(c));
+    }
+    deepest = std::max(deepest, level);
+    std::vector<double> nu(static_cast<std::size_t>(m.vertex_count()));
+    ASSERT_TRUE(TransferVertexValues(t, u, nu).ok());
+    const double tol =
+        adapt_test::ReproductionTolerance<D>(f, big, level, r + 1);
+    for (index_t v = 0; v < m.vertex_count(); ++v) {
+      const double got = nu[static_cast<std::size_t>(v)];
+      ASSERT_TRUE(std::isfinite(got));
+      EXPECT_LE(std::fabs(static_cast<double>(got - f.At<D>(m.Vertex(v)))), tol)
+          << "round " << r << " vertex " << v;
+    }
+    std::vector<double> nq(static_cast<std::size_t>(now->cell_count()));
+    ASSERT_TRUE(TransferCellValues(t, q, nq).ok());
+    Real after = 0;
+    for (index_t c = 0; c < now->cell_count(); ++c) {
+      ASSERT_TRUE(std::isfinite(nq[static_cast<std::size_t>(c)]));
+      after += adapt_test::SimplexMeasureL<D>(adapt_test::Corners<D>(*now, c)) *
+               nq[static_cast<std::size_t>(c)];
+    }
+    const double bound = refine ? static_cast<double>(level) * 0x1p-17 : 0x1p-9;
+    EXPECT_LE(std::fabs(static_cast<double>(after - before)),
+              bound * static_cast<double>(scale))
+        << "round " << r;
+    u = nu;
+  }
+  // Several levels deep, and coarsening merged cells.
+  EXPECT_GE(deepest, 4);
+  EXPECT_GT(merged, 0);
+}
+
+TEST(BisectionMesh, NonDyadicRounds1D) { NonDyadicRounds<1>(91); }
+
+TEST(BisectionMesh, NonDyadicRounds2D) { NonDyadicRounds<2>(92); }
+
+TEST(BisectionMesh, NonDyadicRounds3D) { NonDyadicRounds<3>(93); }
 
 TEST(BisectionMesh, Refusals) {
   const GeometryPoint<2> lo{0.0, 0.0};

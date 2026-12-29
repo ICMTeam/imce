@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Helpers of the kernels.mesh.adapt tests, written independently of the
 // code under test: a pseudo-random generator, exact geometric predicates on
-// dyadic coordinates (scaled to integers, 128-bit products) and a
-// brute-force evaluator of continuous piecewise linear functions.
+// dyadic coordinates (scaled to integers, 128-bit products), a
+// brute-force evaluator of continuous piecewise linear functions, and long
+// double measures, fields and non-dyadic meshes from stored coordinates.
 #ifndef IMCE_KERNELS_MESH_ADAPT_TESTS_ADAPT_TEST_SUPPORT_H_
 #define IMCE_KERNELS_MESH_ADAPT_TESTS_ADAPT_TEST_SUPPORT_H_
 
@@ -12,10 +13,13 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
+#include "imce/foundation/core/result.h"
 #include "imce/foundation/core/types.h"
 #include "imce/kernels/mesh/adapt_transfer.h"
+#include "imce/kernels/mesh/mesh_generation.h"
 #include "imce/kernels/mesh/shapes.h"
 #include "imce/kernels/mesh/unstructured_mesh.h"
 
@@ -359,6 +363,140 @@ double BoundaryMeasure(const UnstructuredMesh<D>& m) {
     s += std::sqrt(n);
   }
   return s;
+}
+
+// Long double geometry from stored coordinates, written independently of
+// the code under test (an 80-bit long double on the x86-64 test host).
+using Real = long double;
+
+// The measure |det(x_j - x_0)| / D! of the simplex with corners x.
+template <std::size_t D>
+Real SimplexMeasureL(const std::array<GeometryPoint<D>, D + 1>& x) {
+  std::array<std::array<Real, D>, D> e{};
+  for (std::size_t j = 0; j < D; ++j) {
+    for (std::size_t k = 0; k < D; ++k) {
+      e[j][k] = static_cast<Real>(x[j + 1][k]) - static_cast<Real>(x[0][k]);
+    }
+  }
+  Real det = 0;
+  if constexpr (D == 1) {
+    det = e[0][0];
+  } else if constexpr (D == 2) {
+    det = (e[0][0] * e[1][1]) - (e[0][1] * e[1][0]);
+  } else {
+    // Expansion along the last row.
+    det = (e[2][0] * ((e[0][1] * e[1][2]) - (e[0][2] * e[1][1]))) +
+          (e[2][1] * ((e[0][2] * e[1][0]) - (e[0][0] * e[1][2]))) +
+          (e[2][2] * ((e[0][0] * e[1][1]) - (e[0][1] * e[1][0])));
+  }
+  const Real factorial = D == 3 ? 6 : static_cast<Real>(D);
+  return (det < 0 ? -det : det) / factorial;
+}
+
+// The corners of cell c of an UnstructuredMesh.
+template <std::size_t D>
+std::array<GeometryPoint<D>, D + 1> Corners(const UnstructuredMesh<D>& m,
+                                            index_t c) {
+  std::array<GeometryPoint<D>, D + 1> x{};
+  for (std::size_t j = 0; j <= D; ++j) {
+    x[j] = m.Vertex(m.CellVertex(c, static_cast<int>(j)));
+  }
+  return x;
+}
+
+// The largest coordinate magnitude of m.
+template <std::size_t D>
+double LargestCoordinate(const UnstructuredMesh<D>& m) {
+  double big = 0.0;
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    for (const double c : m.Vertex(v)) {
+      big = std::fmax(big, std::fabs(c));
+    }
+  }
+  return big;
+}
+
+// The linear field f(x) = f0 + sum_k a_k x_k of the non-dyadic tests.
+struct LinearField {
+  double f0 = 0.25;
+  std::array<double, 3> a{1.5, -2.0, 0.75};
+
+  template <std::size_t D>
+  [[nodiscard]] Real At(const GeometryPoint<D>& x) const {
+    Real s = f0;
+    for (std::size_t k = 0; k < D; ++k) {
+      s += static_cast<Real>(a[k]) * static_cast<Real>(x[k]);
+    }
+    return s;
+  }
+  // sum_k |a_k| over the first D.
+  template <std::size_t D>
+  [[nodiscard]] double Slope() const {
+    double s = 0.0;
+    for (std::size_t k = 0; k < D; ++k) {
+      s += std::fabs(a[k]);
+    }
+    return s;
+  }
+};
+
+// The reproduction tolerance of the claims: (l + 1) 2^-53 M |a|_1 +
+// (n + 1) 2^-50 F, F = |f0| + M |a|_1, for the maximum cell level l and n
+// transfers applied.
+template <std::size_t D>
+double ReproductionTolerance(const LinearField& f, double big, int level,
+                             int transfers) {
+  const double slope = f.Slope<D>();
+  const double scale = std::fabs(f.f0) + (big * slope);
+  return (static_cast<double>(level + 1) * 0x1p-53 * big * slope) +
+         (static_cast<double>(transfers + 1) * 0x1p-50 * scale);
+}
+
+// The vertices and cells of the box mesh of [0, 2]^D (D = 2, 3) with two
+// cells per axis, its coordinates 0, 1, 2 mapped to 0.1, 0.3, 0.7; for
+// D = 1 the mesh of [0, 1] with h = 0.1 (vertices k / 10).
+template <std::size_t D>
+UnstructuredMesh<D> NonDyadicMesh(CellType type) {
+  std::vector<double> x;
+  std::vector<index_t> c;
+  if constexpr (D == 1) {
+    for (int k = 0; k <= 10; ++k) {
+      x.push_back(static_cast<double>(k) / 10.0);
+      if (k < 10) {
+        c.insert(c.end(), {k, k + 1});
+      }
+    }
+  } else {
+    GeometryPoint<D> lo{};
+    GeometryPoint<D> hi{};
+    std::array<extent_t, D> n{};
+    for (std::size_t k = 0; k < D; ++k) {
+      hi[k] = 2.0;
+      n[k] = 2;
+    }
+    const Result<UnstructuredMesh<D>> box = MakeBoxMesh<D>(lo, hi, n, type);
+    if (!box.ok()) {
+      return UnstructuredMesh<D>{};
+    }
+    for (index_t v = 0; v < box->vertex_count(); ++v) {
+      for (const double y : box->Vertex(v)) {
+        double mapped = 0.7;
+        if (y == 0.0) {
+          mapped = 0.1;
+        } else if (y == 1.0) {
+          mapped = 0.3;
+        }
+        x.push_back(mapped);
+      }
+    }
+    for (index_t e = 0; e < box->cell_count(); ++e) {
+      for (int j = 0; j <= static_cast<int>(D); ++j) {
+        c.push_back(box->CellVertex(e, j));
+      }
+    }
+  }
+  Result<UnstructuredMesh<D>> m = MakeUnstructuredMesh<D>(type, x, c);
+  return m.ok() ? std::move(*m) : UnstructuredMesh<D>{};
 }
 
 }  // namespace imce::adapt_test

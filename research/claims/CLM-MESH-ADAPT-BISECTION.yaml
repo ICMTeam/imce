@@ -5,10 +5,14 @@ acceptance: A1
 statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest-vertex bisection
   (BisectionMesh<1>, <2>, <3>: Maubach''s tagged bisection of intervals, triangles and tetrahedra
   with conforming closure, on an initial mesh that is a conforming simplicial complex, a documented
-  precondition that is not checked; an edge is bisected only at its exact midpoint, every
-  coordinate sum of its ends a double, checked exactly by TwoSum, and the whole call is refused
-  otherwise) with coarsening and value transfer (midpoint means and children means with weights
-  1/2). imce.kernels.mesh.adapt.bisection_mesh (tests/bisection_mesh_test.cc) shows: a 2D
+  precondition that is not checked; an edge is bisected at its rounded midpoint fl(a + b) * 0.5,
+  only in a simplex whose computed |det| / L^(D-1) is at least 2^-32 M, M its largest coordinate
+  magnitude, the whole call refused otherwise, so that (as proved in adapt_transfer.h) each
+  child''s measure is within 2^-18 relative of half its parent''s and the children''s union differs
+  from the parent by at most 2^-18 of its measure; and a vertex-in-cell check before commit)
+  with coarsening and value transfer (a new vertex the mean of its edge ends, which is the
+  old interpolant at its recursive position, not at its stored coordinates; a restored parent
+  the children''s values weighted by their computed measures over its own). imce.kernels.mesh.adapt.bisection_mesh (tests/bisection_mesh_test.cc) shows: a 2D
   hand case of three refinements of the unit square giving the 8 cells, vertices, tags {1,1,2,1,1,1,2,1},
   levels {3,3,2,1,3,3,2,1} and roots written in the test; a 1D hand case (two intervals, two
   bisections: 4 cells with vertices, tags, levels and roots written out) and a 3D hand case
@@ -30,9 +34,23 @@ statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest
   and the new function equal to the old one at 100 random points within 1e-13, a refined or
   kept cell taking the value of the old cell holding its centroid exactly, a restored parent
   the mean of its two children within 2 * 2^-52 (|mean| + 1), and the integral conserved within
-  64 * 2^-52 times the integral of |q|, with pairs of unequal values merged; at the resolution
-  (d = 2^-52), a triangle (1, 0), (1 + 2d, 0), (1, 2d) and a tetrahedron (1, 0, 0), (1 + 2d,
-  0, 0), (1, 2d, 0), (1, 0, 2d) with corner values 0, 1, 2 (, 3) of a linear field: the midpoint
+  64 * 2^-52 times the integral of |q|, with pairs of unequal values merged; non-dyadic meshes
+  (the h = 0.1 mesh of [0, 1], and the 2 x 2 (x 2) box meshes with coordinates 0.1, 0.3, 0.7
+  of triangles and tetrahedra) over 6 random refinements and 3 coarsenings, every call accepted
+  (neither the resolution bound nor the vertex-in-cell check refuses a cell of them), at least
+  4 levels deep and with cells merged, checked against long double values computed in the
+  test from the stored coordinates (never through the transfer or CellMeasure): every vertex
+  value of the linear field f = 0.25 + 1.5 x - 2 y + 0.75 z after n transfers within (l + 1)
+  2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored coordinates (l the maximum cell level,
+  M the largest coordinate of the initial mesh, |a|_1 the sum of the absolute slopes, F = 0.25
+  + M |a|_1), and the integral of independent random cell values changed by at most l 2^-17
+  (a refinement) or 2^-9 (a coarsening) times the integral of |q|; just inside and just outside
+  the bound (t = 2^-32, 2^-31 in 3D, times 1 +- 2^-10, M = 1, the computed value exact): [1,
+  1 + t], the triangle (0, 0), (1, 0), (1/2, t) and the tetrahedron (0, 0, 0), (1, 0, 0), (0,
+  1, 0), (0, 0, t) are bisected inside, the children''s long double measures adding up to the
+  parent''s within 2^-18 of it, and refused outside; at the resolution (d = 2^-52), an interval
+  [0, 2d], a triangle (0, 0), (2d, 0), (0, 2d) and a tetrahedron (0, 0, 0), (2d, 0, 0), (0,
+  2d, 0), (0, 0, 2d) with corner values 0, 1, 2 (, 3) of a linear field: the midpoint
   written in the test, its value exactly D / 2, the two children of equal measure adding up
   to the parent''s within 4 * 2^-52 of it, and the restored parent of children values 1/4
   and 1 exactly 5/8, conserving the integral within 4 * 2^-52 of it; refusals: a non-simplex
@@ -40,12 +58,14 @@ statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest
   limits (kInvalidArgument), more vertices than max_entities (kOverflow) and a cell whose
   determinant in increasing vertex index vanishes (kNumerical) at construction; marks of the
   wrong size (kShape), a marked cell at the maximum level (kOverflow naming it), a result
-  above max_entities (kOverflow), and with kNumerical (each checked by message) a midpoint
-  that is not exact ([1, 1 + d], a triangle''s refinement edge (1, 0)-(1 + d, 0), the reviewer''s
-  triangle (1, 0), (1 + 3d, 0), (1 + 3d, 2d), and two disjoint triangles where a rounded midpoint
-  would put the other''s vertex inside a new edge) and a bisection with a child whose floating-point
-  determinant vanishes with or without fused multiply-add ((13, -14), (2^56, -12), (15, -14)),
-  each leaving the mesh (cells, vertices, tags, levels, roots, root count and limits) and
+  above max_entities (kOverflow), and with kNumerical (each checked by message) a simplex
+  below the resolution bound ([1, 1 + d], a triangle''s refinement edge (1, 0)-(1 + d, 0), the
+  reviewer''s triangle (1, 0), (1 + 3d, 0), (1 + 3d, 2d), two disjoint triangles where a rounded
+  midpoint would put the other''s vertex inside a new edge, (13, -14), (2^56, -12), (15, -14)
+  whose child''s floating-point determinant would vanish, the three resolution simplices at
+  the corner 1 instead of 0, and the three just outside the bound) and a new cell holding a
+  vertex it does not have (overlapping [0, 2] and [1, 3], a triangle and a tetrahedron with
+  another cell''s vertex on an edge or a face), each leaving the mesh (cells, vertices, tags, levels, roots, root count and limits) and
   every field of the transfer unchanged.'
 status: proposed
 inputs:

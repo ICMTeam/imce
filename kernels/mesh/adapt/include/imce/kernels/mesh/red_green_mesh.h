@@ -17,14 +17,17 @@
  * per edge) into the four children
  * @f$(a, m_{ab}, m_{ca})@f$, @f$(m_{ab}, b, m_{bc})@f$,
  * @f$(m_{ca}, m_{bc}, c)@f$, @f$(m_{bc}, m_{ca}, m_{ab})@f$, in that order.
- A red refinement is made only when every midpoint it creates is exact:
- * each coordinate sum @f$p_k + q_k@f$ of the ends is a double (checked
- * exactly by Knuth's TwoSum) and halving it is exact, for instance for
- * dyadic coordinates of bounded precision; otherwise the whole call is
- * refused. So every red child is exactly a quarter of its parent, every
- * green cell exactly half of its red leaf, and on a conforming initial
- * mesh no vertex lies strictly inside an edge of a cell that does not
- * have it as a vertex. The triangles of the initial mesh must form a
+ * A red refinement, and the green split of a red leaf in the output, is
+ * made only when the triangle meets the resolution precondition of
+ * adapt_transfer.h (computed @f$|\det| / L \ge 2^{-32} M@f$), checked in
+ * Refine() and in Coarsen(); otherwise the whole call is refused. As
+ * proved there, each red child's measure is within @f$2^{-16}@f$ relative
+ * of a quarter of its parent's and each green cell's within @f$2^{-18}@f$
+ * of half its red leaf's, so the union of the children differs from the
+ * parent by at most that fraction of its measure (each midpoint is off
+ * its edge by at most @f$2^{-52} M@f$). Before commit, both calls run the
+ * vertex-in-cell check of adapt_transfer.h on the result.
+ * The triangles of the initial mesh must form a
  * conforming triangulation (two triangles meet in a common vertex or edge,
  * or not at all); this precondition is not checked
  * (MakeUnstructuredMesh() does not require it), and the conformity
@@ -61,11 +64,19 @@
  * **Transfer.** Only vertex rows are filled (TransferCellValues() refuses
  * the transfer with ErrorCode::kInvalidState). On refinement an old vertex
  * keeps its value, and a new vertex, which lies in an old red leaf, gets
- * the value there of the old continuous piecewise linear function: the
- * vertex's barycentric coordinates in that leaf are dyadic and tracked
- * exactly (a midpoint has the mean of its ends' coordinates), and for a
- * leaf that was a green pair they are converted to the green cell that
- * holds the vertex. On coarsening a kept vertex keeps its value.
+ * the value there of the old continuous piecewise linear interpolant at
+ * the vertex's **recursive position** (the exact mean of its edge ends'
+ * recursive positions, the stored coordinates for an initial vertex;
+ * within @f$g \cdot u M@f$ per coordinate of the stored coordinates,
+ * @f$g \le@f$ one more than the level of any cell that has the vertex,
+ * @f$u = 2^{-53}@f$, @f$M@f$ the largest coordinate magnitude of the
+ * initial mesh), the interpolant being linear on each cell with its
+ * corners at their recursive positions: this, not the value at the stored
+ * coordinates, is what the row gives. The vertex's barycentric
+ * coordinates in that leaf are dyadic and tracked exactly (a midpoint has
+ * the mean of its ends' coordinates), and for a leaf that was a green pair
+ * they are converted to the green cell that holds the vertex. On
+ * coarsening a kept vertex keeps its value.
  *
  * **Refusals.** MakeRedGreenMesh() takes a two-dimensional mesh
  * (tetrahedra are refined by BisectionMesh) and refuses one of
@@ -73,15 +84,16 @@
  * ErrorCode::kUnsupported, and limits outside their ranges with
  * ErrorCode::kInvalidArgument; Refine() refuses with ErrorCode::kOverflow a
  * red refinement beyond AdaptLimits::max_level and more cells or vertices
- * than AdaptLimits::max_entities, and with ErrorCode::kNumerical a midpoint
- * that is not exact or a result that MakeUnstructuredMesh() refuses (a
- * cell whose floating-point determinant vanishes); Coarsen() refuses with
- * ErrorCode::kNumerical a result that MakeUnstructuredMesh() refuses (a
- * green cell it would create); a refused call leaves the mesh and the
- * transfer unchanged. So Mesh() succeeds after every successful call. Storage
- is
- * std::vector and std::map (a failure to allocate terminates). Everything
- * lives on the host.
+ * than AdaptLimits::max_entities, and with ErrorCode::kNumerical a triangle
+ * to split below the resolution bound, a result that MakeUnstructuredMesh()
+ * refuses (a cell whose floating-point determinant vanishes) or one the
+ * vertex-in-cell check refuses; Coarsen() refuses with
+ * ErrorCode::kNumerical a green split below the resolution bound and a
+ * result that MakeUnstructuredMesh() or the vertex-in-cell check refuses;
+ * a refused call leaves the mesh and the transfer unchanged. So Mesh()
+ * succeeds after every successful call. Storage is std::vector, std::map
+ * and std::set (a failure to allocate terminates). Everything lives on
+ * the host.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_RED_GREEN_MESH_H_
@@ -219,9 +231,9 @@ class RedGreenMesh {
    *   entries, ErrorCode::kOverflow ("maximum level") when a red leaf to
    *   refine is at limits().max_level, ErrorCode::kOverflow when the cells
    *   or vertices would exceed limits().max_entities,
-   *   ErrorCode::kNumerical when a new midpoint is not exact or
-   *   MakeUnstructuredMesh() refuses the result; a refused call
-   *   changes nothing.
+   *   ErrorCode::kNumerical when a triangle to split is below the
+   *   resolution bound, or MakeUnstructuredMesh() or the vertex-in-cell
+   *   check refuses the result; a refused call changes nothing.
    */
   [[nodiscard]] Status Refine(std::span<const std::uint8_t> marks,
                               AdaptTransfer* transfer = nullptr) noexcept;
@@ -233,9 +245,10 @@ class RedGreenMesh {
    * @param[out] transfer When not null, the vertex transfer (filled only
    *   on success).
    * @return ErrorCode::kShape when `marks` does not have cell_count()
-   *   entries, ErrorCode::kNumerical when MakeUnstructuredMesh() refuses
-   *   the result (a green cell whose floating-point determinant
-   *   vanishes); a refused call changes nothing.
+   *   entries, ErrorCode::kNumerical when a green split of the result is
+   *   below the resolution bound, or MakeUnstructuredMesh() or the
+   *   vertex-in-cell check refuses the result; a refused call changes
+   *   nothing.
    */
   [[nodiscard]] Status Coarsen(std::span<const std::uint8_t> marks,
                                AdaptTransfer* transfer = nullptr) noexcept;
@@ -340,6 +353,37 @@ struct RedGreenAccess {
     return hanging >= 2;
   }
 
+  /// Whether triangle t meets the resolution precondition.
+  [[nodiscard]] static bool Resolved(const Mesh& m,
+                                     const Triangle& t) noexcept {
+    internal_kernels_adapt_transfer::Corners<2> x{};
+    for (std::size_t j = 0; j < 3; ++j) {
+      x[j] = m.coordinates_[static_cast<std::size_t>(t.v[j])];
+    }
+    return internal_kernels_adapt_transfer::Resolved<2>(x);
+  }
+
+  /// The resolution precondition of every red leaf split green, then the
+  /// vertex-in-cell check, of `m` after an adaptation of `old` (`number`
+  /// maps old vertices to new ones; empty for the identity).
+  [[nodiscard]] static Status CheckResult(
+      const Mesh& old, const Mesh& m,
+      std::span<const index_t> number) noexcept {
+    namespace a = internal_kernels_adapt_transfer;
+    for (std::size_t c = 0; c < m.green_.size(); ++c) {
+      if (m.green_[c] != 0 &&
+          !Resolved(m, m.red_[static_cast<std::size_t>(m.cell_leaf_[c])])) {
+        return Status(ErrorCode::kNumerical,
+                      "a cell to subdivide is below the resolution bound");
+      }
+    }
+    const index_t first_new =
+        number.empty() ? old.vertex_count() : m.vertex_count();
+    return a::CheckVerticesOutsideCells<2>(
+        m.coordinates_, m.cells_, a::NewCells<2>(old.cells_, number, m.cells_),
+        first_new);
+  }
+
   /// Refines red triangle e; the corners' barycentric coordinates in old
   /// leaves are tracked. Refuses as Refine().
   [[nodiscard]] static Status Split(Mesh& m, index_t e, Tracks& tracks,
@@ -349,6 +393,10 @@ struct RedGreenAccess {
       return Status(ErrorCode::kOverflow,
                     "a red leaf to refine is at the maximum level");
     }
+    if (!Resolved(m, t)) {
+      return Status(ErrorCode::kNumerical,
+                    "a cell to subdivide is below the resolution bound");
+    }
     std::array<index_t, 3> mid{};  // mid[i]: edge opposite corner i
     const Track track = tracks.find(e)->second;
     const std::array<Bary, 3>& cb = track.corners;
@@ -357,14 +405,11 @@ struct RedGreenAccess {
       const std::size_t q = (i + 2) % 3;
       Midpoint& z = m.midpoints_[MakeEdge(t.v[p], t.v[q])];
       if (z.vertex < 0) {
-        GeometryPoint<2> x{};
-        if (!internal_kernels_adapt_transfer::ExactMidpoint<2>(
-                m.coordinates_[static_cast<std::size_t>(t.v[p])],
-                m.coordinates_[static_cast<std::size_t>(t.v[q])], x)) {
-          return Status(ErrorCode::kNumerical,
-                        "the midpoint of an edge is not exactly "
-                        "representable");
-        }
+        const GeometryPoint<2>& xp =
+            m.coordinates_[static_cast<std::size_t>(t.v[p])];
+        const GeometryPoint<2>& xq =
+            m.coordinates_[static_cast<std::size_t>(t.v[q])];
+        const GeometryPoint<2> x{(xp[0] + xq[0]) * 0.5, (xp[1] + xq[1]) * 0.5};
         z.vertex = static_cast<index_t>(m.coordinates_.size());
         m.coordinates_.push_back(x);
         Bary b{};
@@ -719,6 +764,10 @@ inline Status RedGreenMesh::Refine(std::span<const std::uint8_t> marks,
   if (!next.Mesh().ok()) {
     return Status(ErrorCode::kNumerical, "a refined cell is degenerate");
   }
+  s = Access::CheckResult(*this, next, {});
+  if (!s.ok()) {
+    return s;
+  }
   if (transfer != nullptr) {
     Access::RefineTransfer(*this, next, created, *transfer);
   }
@@ -737,6 +786,10 @@ inline Status RedGreenMesh::Coarsen(std::span<const std::uint8_t> marks,
   const std::vector<index_t> number = Access::Compact(next);
   if (!next.Mesh().ok()) {
     return Status(ErrorCode::kNumerical, "a coarsened cell is degenerate");
+  }
+  Status s = Access::CheckResult(*this, next, number);
+  if (!s.ok()) {
+    return s;
   }
   if (transfer != nullptr) {
     AdaptTransfer& t = *transfer;

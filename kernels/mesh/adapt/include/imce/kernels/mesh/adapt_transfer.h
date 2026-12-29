@@ -23,6 +23,81 @@
  * A mesh that does not provide cell rows leaves them empty and
  * TransferCellValues() refuses it with ErrorCode::kInvalidState.
  *
+ * **Resolution (BisectionMesh, RedGreenMesh).** An edge is split at the
+ * correctly rounded midpoint @f$z = \mathrm{fl}(a + b) \cdot 0.5@f$ of its
+ * ends, per coordinate (exact when representable): each coordinate of
+ * @f$z@f$ is within half an ulp of the larger of @f$|a_k|, |b_k|@f$ of the
+ * exact midpoint @f$m@f$, so @f$|z_k - m_k| \le u M@f$ and
+ * @f$\|z - m\|_2 \le \sqrt{D}\, u M \le 2^{-52} M@f$, with
+ * @f$u = 2^{-53}@f$ and @f$M@f$ the largest coordinate magnitude of the
+ * cell (rounding is monotone, so @f$|z_k| \le M@f$: @f$M@f$ never grows).
+ * Underflow and overflow are outside the numeric domain and not counted.
+ *
+ * Before a call commits, every simplex it subdivides (a bisection, a red
+ * refinement, and every red leaf that the result splits green, in
+ * Refine() and in Coarsen()) must meet the **resolution precondition**:
+ * the computed @f$\hat\rho = |\det(x_j - x_0)| / L^{D-1}@f$, @f$L@f$ its
+ * longest edge, is at least @f$2^{-32} M@f$. Otherwise the whole call is
+ * refused with ErrorCode::kNumerical ("a cell to subdivide is below the
+ * resolution bound") and the mesh is unchanged. The bounds follow:
+ *
+ * 1. @f$\rho \le@f$ every altitude: an altitude is
+ *    @f$h_j = D |S| / |F_j|@f$ with @f$|S| = |\det| / D!@f$ and the facet
+ *    measure @f$|F_j| \le L^{D-1} / (D-1)!@f$.
+ * 2. @f$|\hat\rho - \rho| \le 2^{-45} M@f$: each row entry is a difference
+ *    rounded once, of magnitude at most @f$L@f$; the determinant is
+ *    @f$D!@f$ terms of @f$D@f$ such entries with at most 8 roundings each,
+ *    so its error is at most @f$1.02 \cdot 8 u \cdot D!\, L^D \le 49 u
+ *    L^D@f$; @f$L^{D-1}@f$ (from squared lengths, a square root in 2D)
+ *    and the division add at most @f$9u@f$ relative, and @f$\rho \le L@f$;
+ *    so the error is at most @f$58 u L@f$ with @f$L \le 2\sqrt{3} M@f$,
+ *    below @f$202 u M < 2^8 u M@f$.
+ * 3. Hence every altitude of a subdivided cell exceeds
+ *    @f$2^{-32} M - 2^{-45} M > 2^{-33} M@f$.
+ * 4. **Children.** A bisection or green child is the parent with one
+ *    corner replaced by @f$z@f$ instead of @f$m@f$; with @f$m@f$ it would
+ *    have half the parent's measure and altitude at @f$m@f$ half the
+ *    parent's, above @f$2^{-34} M@f$; moving that corner by at most
+ *    @f$2^{-52} M@f$ changes the measure by at most
+ *    @f$2^{-52} / 2^{-34} = 2^{-18}@f$ relative. A red child (2D) has
+ *    the parent's shape at half its size and up to three moved corners:
+ *    within @f$3 \cdot 2^{-18} (1 + 2^{-17}) < 2^{-16}@f$ relative of a
+ *    quarter. So the **union of the children differs from the parent**:
+ *    the sum of the children's measures is within @f$2^{-18}@f$ (a
+ *    bisection or green split) or @f$2^{-16}@f$ (a red refinement)
+ *    relative of the parent's measure, and the children are the parent
+ *    with its new vertices displaced by at most @f$2^{-52} M@f$ each. The
+ *    children are again non-degenerate with @f$\rho > 2^{-34} (1 -
+ *    2^{-15}) M@f$.
+ * 5. **Computed measures.** For a cell with @f$\rho > 2^{-35} M@f$ the
+ *    computed measure @f$|\det| / D!@f$ is within
+ *    @f$1.02 \cdot 8 u \cdot D!\, L / \rho + u < 2^{-10.5}@f$ relative of
+ *    the exact one (by 2, with @f$L \le 2\sqrt{3} M@f$); so are the
+ *    parents and children of a coarsening.
+ *
+ * What a user might not expect: a sliver (@f$\hat\rho < 2^{-32} M@f$,
+ * also a cell far from the origin relative to its size, since @f$M@f$ is
+ * the coordinate magnitude) is not subdivided, and a call that needs to
+ * subdivide one is refused whole; the children's union is the parent only
+ * to the relative bound in 4, not exactly.
+ *
+ * **Vertex-in-cell check.** Before commit every vertex is tested against
+ * every new cell, and every new vertex against every cell, that it is not
+ * a vertex of, among those whose (exact) bounding box holds it: with
+ * @f$s_i@f$ the computed determinant of the cell with corner @f$i@f$
+ * replaced by the vertex, @f$\eta_i = 2^{-44}@f$ times the product of the
+ * computed 1-norms of its rows, the call is refused with
+ * ErrorCode::kNumerical ("a vertex lies in a cell it is not a vertex of")
+ * when every @f$s_i \ge -\eta_i@f$ or every @f$s_i \le \eta_i@f$. A vertex
+ * in the closed cell is always caught: the exact @f$s_i@f$ are its
+ * barycentric coordinates times the cell's determinant, all of one sign,
+ * and the error of a computed @f$s_i@f$ is at most
+ * @f$1.02 \cdot 8 u@f$ times the product of the row 1-norms (which bounds
+ * the sum of the absolute terms), below @f$2^{-49} < 2^{-44}@f$ times it.
+ * The test is conservative: a vertex just outside a cell, within the
+ * slack, is refused too (only near slivers; an ordinary shape-regular
+ * mesh is not, which the tests show over several levels).
+ *
  * The old and the new values may share storage (overlapping spans): the
  * new values are computed into a temporary vector and copied at the end.
  * Every function here lives on the host. The storage is std::vector;
@@ -32,8 +107,12 @@
 #ifndef IMCE_KERNELS_MESH_ADAPT_TRANSFER_H_
 #define IMCE_KERNELS_MESH_ADAPT_TRANSFER_H_
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <set>
 #include <span>
 #include <vector>
 
@@ -168,30 +247,217 @@ namespace internal_kernels_adapt_transfer {
   return Status{};
 }
 
+/// The resolution bound @f$2^{-32}@f$ (see the file documentation).
+inline constexpr double kResolution = 0x1p-32;
+/// The slack factor @f$2^{-44}@f$ of the vertex-in-cell test.
+inline constexpr double kInsideSlack = 0x1p-44;
+
+/// The corners of a simplex.
+template <std::size_t D>
+using Corners = std::array<GeometryPoint<D>, D + 1>;
+/// The rows @f$x_j - x_0@f$, @f$j = 1, \dots, D@f$, of a simplex.
+template <std::size_t D>
+using EdgeRows = std::array<GeometryPoint<D>, D>;
+
+/// @return The rows @f$x_j - x_0@f$ of `x`, each difference rounded once.
+template <std::size_t D>
+[[nodiscard]] inline EdgeRows<D> Rows(const Corners<D>& x) noexcept {
+  EdgeRows<D> v{};
+  for (std::size_t j = 1; j <= D; ++j) {
+    for (std::size_t k = 0; k < D; ++k) {
+      v[j - 1][k] = x[j][k] - x[0][k];
+    }
+  }
+  return v;
+}
+
+/// @return The determinant of the rows `v` (cofactor expansion along the
+///   first row: at most eight roundings per term in 3D, counting the
+///   differences that made the rows).
+template <std::size_t D>
+[[nodiscard]] inline double Det(const EdgeRows<D>& v) noexcept {
+  if constexpr (D == 1) {
+    return v[0][0];
+  } else if constexpr (D == 2) {
+    return (v[0][0] * v[1][1]) - (v[0][1] * v[1][0]);
+  } else {
+    return (v[0][0] * ((v[1][1] * v[2][2]) - (v[1][2] * v[2][1]))) -
+           (v[0][1] * ((v[1][0] * v[2][2]) - (v[1][2] * v[2][0]))) +
+           (v[0][2] * ((v[1][0] * v[2][1]) - (v[1][1] * v[2][0])));
+  }
+}
+
+/// @return The computed measure @f$|\det(x_j - x_0)| / D!@f$ of `x`.
+template <std::size_t D>
+[[nodiscard]] inline double SimplexMeasure(const Corners<D>& x) noexcept {
+  const double factorial = D == 3 ? 6.0 : static_cast<double>(D);
+  return std::abs(Det<D>(Rows<D>(x))) / factorial;
+}
+
+/// @return Whether `x` meets the resolution precondition: the computed
+///   @f$\rho = |\det(x_j - x_0)| / L^{D-1}@f$ (@f$L@f$ the longest edge)
+///   is at least kResolution times the largest coordinate magnitude of
+///   `x` (false for a non-finite @f$\rho@f$).
+template <std::size_t D>
+[[nodiscard]] inline bool Resolved(const Corners<D>& x) noexcept {
+  double big = 0.0;
+  for (const GeometryPoint<D>& p : x) {
+    for (const double c : p) {
+      big = std::max(big, std::abs(c));
+    }
+  }
+  double longest = 0.0;  // the largest squared edge length
+  for (std::size_t i = 0; i <= D; ++i) {
+    for (std::size_t j = i + 1; j <= D; ++j) {
+      double s = 0.0;
+      for (std::size_t k = 0; k < D; ++k) {
+        const double d = x[j][k] - x[i][k];
+        s += d * d;
+      }
+      longest = std::max(longest, s);
+    }
+  }
+  double scale = 1.0;  // L^(D-1)
+  if constexpr (D == 2) {
+    scale = std::sqrt(longest);
+  } else if constexpr (D == 3) {
+    scale = longest;
+  }
+  const double rho = std::abs(Det<D>(Rows<D>(x))) / scale;
+  return rho >= kResolution * big;
+}
+
+/// @return Whether `w` passes the vertex-in-cell test of `x`: with
+///   @f$s_i@f$ the computed determinant of `x` with corner i replaced by
+///   `w` and @f$\eta_i@f$ = kInsideSlack times the product of the
+///   computed 1-norms of its rows, every @f$s_i \ge -\eta_i@f$ or every
+///   @f$s_i \le \eta_i@f$.
+template <std::size_t D>
+[[nodiscard]] inline bool NearlyInside(const Corners<D>& x,
+                                       const GeometryPoint<D>& w) noexcept {
+  bool up = true;
+  bool down = true;
+  for (std::size_t i = 0; i <= D; ++i) {
+    Corners<D> y = x;
+    y[i] = w;
+    const EdgeRows<D> v = Rows<D>(y);
+    double scale = kInsideSlack;
+    for (const GeometryPoint<D>& r : v) {
+      double n = 0.0;
+      for (const double c : r) {
+        n += std::abs(c);
+      }
+      scale *= n;
+    }
+    const double s = Det<D>(v);
+    up = up && s >= -scale;
+    down = down && s <= scale;
+  }
+  return up || down;
+}
+
 /**
- * @brief The midpoint z of a and b, each coordinate @f$(a_k + b_k) \cdot
- *   0.5@f$, and whether it is exact: every sum @f$a_k + b_k@f$ is a finite
- *   double (its rounding error, computed exactly by Knuth's TwoSum, is
- *   zero) and halving it is exact.
- * @tparam D The dimension.
- * @param[in] a One end.
- * @param[in] b The other end.
- * @param[out] z The midpoint.
- * @return Whether z is the exact midpoint.
+ * @brief Marks the cells of `cells` that are not cells of `old_cells`
+ *   (compared as vertex sets, old vertices renumbered by `number`).
+ * @param[in] old_cells D + 1 vertices per old cell.
+ * @param[in] number The new number of each old vertex (-1 when removed);
+ *   empty for the identity.
+ * @param[in] cells D + 1 vertices per new cell.
+ * @return One flag per new cell.
  */
 template <std::size_t D>
-[[nodiscard]] inline bool ExactMidpoint(const GeometryPoint<D>& a,
-                                        const GeometryPoint<D>& b,
-                                        GeometryPoint<D>& z) noexcept {
-  bool exact = true;
-  for (std::size_t k = 0; k < D; ++k) {
-    const double s = a[k] + b[k];
-    const double bb = s - a[k];
-    const double error = (a[k] - (s - bb)) + (b[k] - bb);
-    z[k] = s * 0.5;
-    exact = exact && std::isfinite(s) && error == 0.0 && z[k] * 2.0 == s;
+[[nodiscard]] inline std::vector<std::uint8_t> NewCells(
+    std::span<const index_t> old_cells, std::span<const index_t> number,
+    std::span<const index_t> cells) noexcept {
+  using Key = std::array<index_t, D + 1>;
+  std::set<Key> old;
+  for (std::size_t c = 0; c + D < old_cells.size(); c += D + 1) {
+    Key k{};
+    bool kept = true;
+    for (std::size_t j = 0; j <= D; ++j) {
+      const index_t v = old_cells[c + j];
+      k[j] = number.empty() ? v : number[static_cast<std::size_t>(v)];
+      kept = kept && k[j] >= 0;
+    }
+    if (kept) {
+      std::sort(k.begin(), k.end());
+      old.insert(k);
+    }
   }
-  return exact;
+  std::vector<std::uint8_t> out(cells.size() / (D + 1), 0);
+  for (std::size_t c = 0; c < out.size(); ++c) {
+    Key k{};
+    for (std::size_t j = 0; j <= D; ++j) {
+      k[j] = cells[(c * (D + 1)) + j];
+    }
+    std::sort(k.begin(), k.end());
+    out[c] = old.contains(k) ? 0 : 1;
+  }
+  return out;
+}
+
+/**
+ * @brief The vertex-in-cell check: refuses when a vertex that is not a
+ *   vertex of a cell passes NearlyInside() for it, testing every vertex
+ *   against every new cell and every new vertex against every cell.
+ * @param[in] x The vertices.
+ * @param[in] cells D + 1 vertices per cell.
+ * @param[in] fresh One flag per cell: whether it is new.
+ * @param[in] first_new The first new vertex (the vertices from it on are
+ *   new).
+ * @return ErrorCode::kNumerical when a vertex passes the test.
+ */
+template <std::size_t D>
+[[nodiscard]] inline Status CheckVerticesOutsideCells(
+    std::span<const GeometryPoint<D>> x, std::span<const index_t> cells,
+    std::span<const std::uint8_t> fresh, index_t first_new) noexcept {
+  const auto by_x = [&](index_t a, index_t b) {
+    return x[static_cast<std::size_t>(a)][0] <
+           x[static_cast<std::size_t>(b)][0];
+  };
+  std::vector<index_t> all(x.size());
+  std::vector<index_t> added;
+  for (std::size_t v = 0; v < x.size(); ++v) {
+    all[v] = static_cast<index_t>(v);
+    if (all[v] >= first_new) {
+      added.push_back(all[v]);
+    }
+  }
+  std::sort(all.begin(), all.end(), by_x);
+  std::sort(added.begin(), added.end(), by_x);
+  for (std::size_t c = 0; c < fresh.size(); ++c) {
+    const std::vector<index_t>& pool = fresh[c] != 0 ? all : added;
+    Corners<D> p{};
+    GeometryPoint<D> lo{};
+    GeometryPoint<D> hi{};
+    for (std::size_t j = 0; j <= D; ++j) {
+      p[j] = x[static_cast<std::size_t>(cells[(c * (D + 1)) + j])];
+      for (std::size_t k = 0; k < D; ++k) {
+        lo[k] = j == 0 ? p[j][k] : std::min(lo[k], p[j][k]);
+        hi[k] = j == 0 ? p[j][k] : std::max(hi[k], p[j][k]);
+      }
+    }
+    auto it = std::lower_bound(pool.begin(), pool.end(), lo[0],
+                               [&](index_t v, double t) {
+                                 return x[static_cast<std::size_t>(v)][0] < t;
+                               });
+    for (; it != pool.end() && x[static_cast<std::size_t>(*it)][0] <= hi[0];
+         ++it) {
+      const GeometryPoint<D>& w = x[static_cast<std::size_t>(*it)];
+      bool skip = false;
+      for (std::size_t j = 0; j <= D; ++j) {
+        skip = skip || cells[(c * (D + 1)) + j] == *it;
+      }
+      for (std::size_t k = 1; k < D; ++k) {
+        skip = skip || w[k] < lo[k] || w[k] > hi[k];
+      }
+      if (!skip && NearlyInside<D>(p, w)) {
+        return Status(ErrorCode::kNumerical,
+                      "a vertex lies in a cell it is not a vertex of");
+      }
+    }
+  }
+  return Status{};
 }
 
 }  // namespace internal_kernels_adapt_transfer

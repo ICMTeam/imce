@@ -1040,6 +1040,74 @@ TEST(TreeMesh, DeepestLevel) {
   ExpectSame<2>(m, before);
 }
 
+// A non-dyadic root box is refined (vertices sit on an integer lattice and
+// are mapped to the box, no midpoint is ever rounded): [0, 0.3]^2 refined
+// at its corner (0, 0) down to level 20 (with the 2:1 balance) has, for
+// every level l, the leaf of level l at that corner with far corner
+// exactly (0.3 * 2^-l, 0.3 * 2^-l), and its leaves' measures (long double,
+// from the corners) sum to 0.09 within 2^-46 of it; [0, 0.3] x [0.1, 0.7]
+// refined uniformly three times has 64 leaves whose corner coordinates are
+// within 2^-52 of lo + (hi - lo) k / 8 and whose measures sum to
+// 0.3 * 0.6 within 2^-46 of it.
+TEST(TreeMesh, NonDyadicRootBox) {
+  const auto area_of = [](const TreeMesh<2>& m) {
+    long double total = 0;
+    for (index_t c = 0; c < m.leaf_count(); ++c) {
+      const GeometryPoint<2> a = m.Vertex(m.LeafVertex(c, 0));
+      const GeometryPoint<2> b = m.Vertex(m.LeafVertex(c, 3));
+      total += (static_cast<long double>(b[0]) - a[0]) *
+               (static_cast<long double>(b[1]) - a[1]);
+    }
+    return total;
+  };
+  TreeMesh<2> corner = Make<2>({0.0, 0.0}, {0.3, 0.3}, {1, 1});
+  for (int l = 0; l < kMaxAdaptLevel; ++l) {
+    std::vector<std::uint8_t> marks(
+        static_cast<std::size_t>(corner.leaf_count()), 0);
+    index_t at = -1;
+    for (index_t c = 0; c < corner.leaf_count(); ++c) {
+      if (corner.LeafAnchor(c) == std::array<std::int64_t, 2>{0, 0}) {
+        at = c;
+      }
+    }
+    ASSERT_GE(at, 0);
+    EXPECT_EQ(corner.LeafLevel(at), l);
+    const double far = std::ldexp(0.3, -l);
+    EXPECT_EQ(corner.Vertex(corner.LeafVertex(at, 3)),
+              (GeometryPoint<2>{far, far}));
+    marks[static_cast<std::size_t>(at)] = 1;
+    ASSERT_TRUE(corner.Refine(marks).ok()) << "level " << l;
+  }
+  const long double square = 0.3L * 0.3L;
+  EXPECT_LE(std::fabs(static_cast<double>(area_of(corner) - square)),
+            0x1p-46 * static_cast<double>(square));
+  const GeometryPoint<2> lo{0.0, 0.1};
+  const GeometryPoint<2> hi{0.3, 0.7};
+  TreeMesh<2> box = Make<2>(lo, hi, {1, 1});
+  for (int l = 0; l < 3; ++l) {
+    ASSERT_TRUE(box.Refine(std::vector<std::uint8_t>(
+                               static_cast<std::size_t>(box.leaf_count()), 1))
+                    .ok());
+  }
+  ASSERT_EQ(box.leaf_count(), 64);
+  const long double area = static_cast<long double>(hi[0] - lo[0]) *
+                           static_cast<long double>(hi[1] - lo[1]);
+  EXPECT_LE(std::fabs(static_cast<double>(area_of(box) - area)),
+            0x1p-46 * static_cast<double>(area));
+  for (index_t v = 0; v < box.vertex_count(); ++v) {
+    for (std::size_t a = 0; a < 2; ++a) {
+      const long double x = box.Vertex(v)[a];
+      long double best = 1;
+      for (int k = 0; k <= 8; ++k) {
+        const long double y =
+            lo[a] + (static_cast<long double>(hi[a] - lo[a]) * k / 8);
+        best = std::min(best, std::fabs(x - y));
+      }
+      EXPECT_LE(static_cast<double>(best), 0x1p-52) << v << " " << a;
+    }
+  }
+}
+
 TEST(TreeMesh, MakeRefusals) {
   const GeometryPoint<2> lo{0.0, 0.0};
   const GeometryPoint<2> hi{1.0, 1.0};

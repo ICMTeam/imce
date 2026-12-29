@@ -53,41 +53,54 @@
  * the midpoint of its refinement edge and every leaf around that edge is
  * among them). One call removes the vertices that qualify when it starts.
  *
- * **Exact midpoints.** Refine() bisects an edge only when its midpoint
- * is exact: every coordinate sum @f$a_k + b_k@f$ of its ends is a double
- * (checked exactly by Knuth's TwoSum) and halving it is exact, for
- * instance for dyadic coordinates of bounded precision. Otherwise the
- * whole call is refused. So every bisection is geometric: z is the exact
- * midpoint of the edge, each child has exactly half its parent's
- * measure, and on a conforming initial mesh no vertex lies strictly
- * inside an edge or face of a cell that does not have it as a vertex (it
- * would lie on the initial mesh's edges or faces too).
+ * **Resolution.** A bisection uses the rounded midpoint and is made only
+ * when the simplex meets the resolution precondition of adapt_transfer.h
+ * (computed @f$|\det| / L^{D-1} \ge 2^{-32} M@f$); otherwise the whole
+ * call is refused. As proved there, each child's measure is within
+ * @f$2^{-18}@f$ relative of half its parent's, so the union of the two
+ * children differs from the parent by at most @f$2^{-18}@f$ of its
+ * measure (z is off the edge by at most @f$2^{-52} M@f$), and the
+ * children are non-degenerate. Before commit, Refine() and Coarsen() run
+ * the vertex-in-cell check of adapt_transfer.h on the result.
  *
- * **Transfer.** On refinement an old vertex keeps its value and a new
- * vertex receives the mean of the values at the ends of the edge it
- * bisects, expressed in old vertices: on each old leaf the old continuous
- * piecewise linear function is linear and z is the exact midpoint, so the
- * new function equals it. A new leaf receives the value of the old leaf
+ * **Transfer.** Every vertex has a **recursive position**: its stored
+ * coordinates for a vertex of the initial mesh, the exact mean of its
+ * edge ends' recursive positions for a new one (within
+ * @f$g \cdot u M@f$ per coordinate of the stored coordinates, @f$g \le@f$
+ * one more than the level of any leaf that has the vertex, @f$u =
+ * 2^{-53}@f$, @f$M@f$ the largest coordinate magnitude of the initial
+ * mesh). On refinement an old vertex keeps its value and a new vertex
+ * receives the mean of the values at the ends of the edge it bisects,
+ * expressed in old vertices: this is the value of the old continuous
+ * piecewise linear interpolant (linear on each leaf with its corners at
+ * their recursive positions) at the new vertex's recursive position, not
+ * at its stored coordinates. A new leaf receives the value of the old leaf
  * that contains it. On coarsening a kept vertex keeps its value; a
- * restored parent receives the mean of its two children's values (weights
- * @f$1/2@f$, the children's measures over the parent's), which conserves
- * the integral up to the rounding of the mean.
+ * restored parent receives the children's values weighted by their
+ * computed measures over its own, so its integral equals the sum of the
+ * children's to rounding of the computed measures: within @f$2^{-9}@f$ of
+ * @f$\sum_i |q_i| |c_i|@f$ with the exact measures (bound 5 of
+ * adapt_transfer.h for the parent and both children, and the rounding of
+ * the weights and of the sum), and a constant is kept within
+ * @f$2^{-9}@f$ relative.
  *
  * **Refusals.** MakeBisectionMesh() refuses a mesh of quadrilaterals or
  * hexahedra with ErrorCode::kUnsupported, an empty one with
  * ErrorCode::kShape and limits outside their ranges with
  * ErrorCode::kInvalidArgument; Refine() refuses a bisection beyond
  * AdaptLimits::max_level and more cells or vertices than
- * AdaptLimits::max_entities with ErrorCode::kOverflow, and a bisection
- * whose midpoint is not exact, or a result that MakeUnstructuredMesh()
- * refuses (a cell whose floating-point determinant vanishes), with
- * ErrorCode::kNumerical, leaving the mesh and the transfer unchanged.
- * MakeBisectionMesh() refuses with ErrorCode::kNumerical a mesh whose
- * cells, listed in increasing vertex index, MakeUnstructuredMesh()
- * refuses. So Mesh() succeeds on every mesh made, and after every
- * successful Refine(); after Coarsen() too, since every leaf it leaves
- * was a leaf of a mesh made or refined before. Storage is std::vector and
- * std::map (a failure to allocate terminates). Everything lives on the host.
+ * AdaptLimits::max_entities with ErrorCode::kOverflow, and with
+ * ErrorCode::kNumerical a simplex to bisect below the resolution bound, a
+ * result that MakeUnstructuredMesh() refuses (a cell whose floating-point
+ * determinant vanishes) or one the vertex-in-cell check refuses; Coarsen()
+ * refuses with ErrorCode::kNumerical a result that MakeUnstructuredMesh()
+ * or the vertex-in-cell check refuses. A refused call leaves the mesh and
+ * the transfer unchanged. MakeBisectionMesh() refuses with
+ * ErrorCode::kNumerical a mesh whose cells, listed in increasing vertex
+ * index, MakeUnstructuredMesh() refuses. So Mesh() succeeds on every mesh
+ * made and after every successful call. Storage is std::vector, std::map
+ * and std::set (a failure to allocate terminates). Everything lives on
+ * the host.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_BISECTION_MESH_H_
@@ -268,9 +281,10 @@ class BisectionMesh {
    *   entries, ErrorCode::kOverflow ("maximum level") when a marked leaf or
    *   a leaf the closure must bisect is at limits().max_level,
    *   ErrorCode::kOverflow when the cells or vertices would exceed
-   *   limits().max_entities, ErrorCode::kNumerical when a bisection's
-   *   midpoint is not exact or MakeUnstructuredMesh() refuses the result;
-   *   a refused call changes nothing.
+   *   limits().max_entities, ErrorCode::kNumerical when a simplex to
+   *   bisect is below the resolution bound, MakeUnstructuredMesh() refuses
+   *   the result or the vertex-in-cell check does; a refused call changes
+   *   nothing.
    */
   [[nodiscard]] Status Refine(std::span<const std::uint8_t> marks,
                               AdaptTransfer* transfer = nullptr) noexcept;
@@ -282,7 +296,9 @@ class BisectionMesh {
    * @param[out] transfer When not null, the transfer (filled only on
    *   success).
    * @return ErrorCode::kShape when `marks` does not have cell_count()
-   *   entries (nothing changes).
+   *   entries, ErrorCode::kNumerical when MakeUnstructuredMesh() or the
+   *   vertex-in-cell check refuses the result; a refused call changes
+   *   nothing.
    */
   [[nodiscard]] Status Coarsen(std::span<const std::uint8_t> marks,
                                AdaptTransfer* transfer = nullptr) noexcept;
@@ -354,6 +370,42 @@ struct BisectionAccess {
     return out;
   }
 
+  /// The corners of simplex s.
+  [[nodiscard]] static internal_kernels_adapt_transfer::Corners<Dim> CornersOf(
+      const Mesh& m, const Simplex& s) noexcept {
+    internal_kernels_adapt_transfer::Corners<Dim> x{};
+    for (std::size_t j = 0; j <= Dim; ++j) {
+      x[j] = m.coordinates_[static_cast<std::size_t>(s.v[j])];
+    }
+    return x;
+  }
+
+  /// The vertices of the leaves, Dim + 1 per leaf.
+  [[nodiscard]] static std::vector<index_t> Cells(const Mesh& m) noexcept {
+    std::vector<index_t> out;
+    out.reserve(m.leaves_.size() * (Dim + 1));
+    for (const index_t e : m.leaves_) {
+      const Simplex& s = m.simplices_[static_cast<std::size_t>(e)];
+      out.insert(out.end(), s.v.begin(), s.v.begin() + Dim + 1);
+    }
+    return out;
+  }
+
+  /// The vertex-in-cell check of `m` after an adaptation of `old`
+  /// (`number` maps old vertices to new ones; empty for the identity).
+  [[nodiscard]] static Status CheckCells(
+      const Mesh& old, const Mesh& m,
+      std::span<const index_t> number) noexcept {
+    namespace t = internal_kernels_adapt_transfer;
+    const std::vector<index_t> before = Cells(old);
+    const std::vector<index_t> after = Cells(m);
+    const index_t first_new =
+        number.empty() ? old.vertex_count() : m.vertex_count();
+    return t::CheckVerticesOutsideCells<Dim>(
+        m.coordinates_, after, t::NewCells<Dim>(before, number, after),
+        first_new);
+  }
+
   /// Bisects simplex e of m (working state); refuses as Refine().
   [[nodiscard]] static Status Bisect(Mesh& m, index_t e) noexcept {
     Simplex p = m.simplices_[static_cast<std::size_t>(e)];
@@ -361,16 +413,21 @@ struct BisectionAccess {
       return Status(ErrorCode::kOverflow,
                     "a leaf to bisect is at the maximum level");
     }
+    if (!internal_kernels_adapt_transfer::Resolved<Dim>(CornersOf(m, p))) {
+      return Status(ErrorCode::kNumerical,
+                    "a cell to subdivide is below the resolution bound");
+    }
     const auto k = static_cast<std::size_t>(p.tag);
     const Edge edge = MakeEdge(p.v[0], p.v[k]);
     auto it = m.midpoints_.find(edge);
     if (it == m.midpoints_.end()) {
+      const GeometryPoint<Dim>& a =
+          m.coordinates_[static_cast<std::size_t>(p.v[0])];
+      const GeometryPoint<Dim>& b =
+          m.coordinates_[static_cast<std::size_t>(p.v[k])];
       GeometryPoint<Dim> z{};
-      if (!internal_kernels_adapt_transfer::ExactMidpoint<Dim>(
-              m.coordinates_[static_cast<std::size_t>(p.v[0])],
-              m.coordinates_[static_cast<std::size_t>(p.v[k])], z)) {
-        return Status(ErrorCode::kNumerical,
-                      "the midpoint of an edge is not exactly representable");
+      for (std::size_t j = 0; j < Dim; ++j) {
+        z[j] = (a[j] + b[j]) * 0.5;
       }
       m.coordinates_.push_back(z);
       m.vertex_edge_.push_back(edge);
@@ -627,8 +684,12 @@ struct BisectionAccess {
     }
     // Old leaves in order: a removed pair is two consecutive old leaves
     // (children of one parent), and the new leaves follow the same order.
+    // A restored parent's weights are its children's computed measures
+    // over its own.
+    namespace a = internal_kernels_adapt_transfer;
     t.cell_offsets.push_back(0);
     index_t c = 0;
+    index_t n = 0;
     while (c < old.cell_count()) {
       const Simplex& s = old.Leaf(c);
       const bool merged =
@@ -636,15 +697,20 @@ struct BisectionAccess {
           gone[static_cast<std::size_t>(
               old.simplices_[static_cast<std::size_t>(s.parent)].mid)] != 0;
       t.cell_sources.push_back(c);
-      t.cell_weights.push_back(merged ? 0.5 : 1.0);
       if (merged) {
+        const double parent = a::SimplexMeasure<Dim>(CornersOf(m, m.Leaf(n)));
+        t.cell_weights.push_back(a::SimplexMeasure<Dim>(CornersOf(old, s)) /
+                                 parent);
         t.cell_sources.push_back(c + 1);
-        t.cell_weights.push_back(0.5);
+        t.cell_weights.push_back(
+            a::SimplexMeasure<Dim>(CornersOf(old, old.Leaf(c + 1))) / parent);
+      } else {
+        t.cell_weights.push_back(1.0);
       }
       c += merged ? 2 : 1;
+      ++n;
       t.cell_offsets.push_back(static_cast<extent_t>(t.cell_sources.size()));
     }
-    (void)m;
   }
 };
 
@@ -667,6 +733,10 @@ Status BisectionMesh<Dim>::Refine(std::span<const std::uint8_t> marks,
   if (!next.Mesh().ok()) {
     return Status(ErrorCode::kNumerical, "a refined cell is degenerate");
   }
+  s = Access::CheckCells(*this, next, {});
+  if (!s.ok()) {
+    return s;
+  }
   if (transfer != nullptr) {
     Access::RefineTransfer(*this, next, *transfer);
   }
@@ -685,6 +755,13 @@ Status BisectionMesh<Dim>::Coarsen(std::span<const std::uint8_t> marks,
   const std::vector<std::uint8_t> gone = Access::Removable(*this, marks);
   BisectionMesh next = *this;
   const std::vector<index_t> number = Access::Remove(next, gone);
+  if (!next.Mesh().ok()) {
+    return Status(ErrorCode::kNumerical, "a coarsened cell is degenerate");
+  }
+  Status s = Access::CheckCells(*this, next, number);
+  if (!s.ok()) {
+    return s;
+  }
   if (transfer != nullptr) {
     Access::CoarsenTransfer(*this, next, number, gone, *transfer);
   }

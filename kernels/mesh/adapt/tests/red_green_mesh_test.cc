@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -348,14 +349,15 @@ TEST(RedGreenMesh, VertexTransfer) {
   }
 }
 
-// At the resolution: the triangle (1, 0), (1 + 2d, 0), (1, 2d), d = 2^-52,
-// with u = 0, 1, 2 at its corners (the linear field (x - 1) / (2d) + y / d)
-// refined red at its exact midpoints: by hand m_12 = (1 + d, d) with
-// u = 3/2, m_20 = (1, d) with u = 1, m_01 = (1 + d, 0) with u = 1/2, and
-// four children of area d^2 / 2 each.
+// Edges 2d long, d = 2^-52: the triangle (0, 0), (2d, 0), (0, 2d) (at the
+// corner 1 instead of 0 it is below the resolution bound and refused, see
+// NumericalRefusals) with u = 0, 1, 2 at its corners (the linear field
+// x / (2d) + y / d) refined red at its exact midpoints: by hand
+// m_12 = (d, d) with u = 3/2, m_20 = (0, d) with u = 1, m_01 = (d, 0)
+// with u = 1/2, and four children of area d^2 / 2 each.
 TEST(RedGreenMesh, AtTheResolution) {
   const double d = 0x1p-52;
-  const std::array<double, 6> x{1.0, 0.0, 1.0 + (2 * d), 0.0, 1.0, 2 * d};
+  const std::array<double, 6> x{0.0, 0.0, 2 * d, 0.0, 0.0, 2 * d};
   const std::array<index_t, 3> c{0, 1, 2};
   Result<UnstructuredMesh<2>> mesh =
       MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
@@ -364,9 +366,9 @@ TEST(RedGreenMesh, AtTheResolution) {
   AdaptTransfer t;
   ASSERT_TRUE(m.Refine(Only(m, {0}), &t).ok());
   ASSERT_EQ(m.vertex_count(), 6);
-  EXPECT_EQ(m.Vertex(3), (GeometryPoint<2>{1.0 + d, d}));
-  EXPECT_EQ(m.Vertex(4), (GeometryPoint<2>{1.0, d}));
-  EXPECT_EQ(m.Vertex(5), (GeometryPoint<2>{1.0 + d, 0.0}));
+  EXPECT_EQ(m.Vertex(3), (GeometryPoint<2>{d, d}));
+  EXPECT_EQ(m.Vertex(4), (GeometryPoint<2>{0.0, d}));
+  EXPECT_EQ(m.Vertex(5), (GeometryPoint<2>{d, 0.0}));
   const std::vector<double> u{0.0, 1.0, 2.0};
   std::vector<double> nu(6);
   ASSERT_TRUE(TransferVertexValues(t, u, nu).ok());
@@ -401,21 +403,25 @@ RedGreenMesh FromPoints(const std::vector<double>& x,
   return mesh.ok() ? Make(*mesh) : RedGreenMesh{};
 }
 
-// Midpoints that are not exact refuse the whole call (d = 2^-52,
-// P(i, j) = (1 + i d, 1 + j d)): the edge (1, 0)-(1 + d, 0); the
+// Triangles below the resolution bound refuse the whole call (d = 2^-52,
+// P(i, j) = (1 + i d, 1 + j d)), the fixtures of the earlier exact-midpoint
+// rule, all still refused: the edge (1, 0)-(1 + d, 0); the
 // reviewer's triangle (1, 0), (1 + 3d, 0), (1 + 3d, 2d); the reviewer's
 // coarsening fixture P(0,0), P(2,3), P(5,10), P(8,0), whose refinement is
 // refused already; and two disjoint triangles P(0,2), P(8,3), P(0,10) and
 // P(2,2), P(1,0), P(3,0), where the rounded midpoint P(4,2) would put
-// P(2,2) inside a new edge. A degenerate green cell is refused by Refine
-// and by Coarsen: A = (8, 0), B = (12, 0), C = (-2^54, 2) and
-// D = (-12, -2^56 - 384), triangles (A, B, C) and (B, A, D); the green
-// cell (C, A, m) of (A, B, C) at m = (10, 0) has rounded differences
-// (2^54, -2) twice (a zero determinant with or without fused
-// multiply-add), while every red child of both is regular.
+// P(2,2) inside a new edge; A = (8, 0), B = (12, 0), C = (-2^54, 2) and
+// D = (-12, -2^56 - 384), triangles (A, B, C) and (B, A, D), where the
+// green cell (C, A, m) of (A, B, C) at m = (10, 0) has rounded
+// differences (2^54, -2) twice (a zero determinant with or without fused
+// multiply-add): both triangles are below the bound, so refining either
+// or both is refused (the earlier fixture refined both and coarsened one
+// back to the degenerate green pair; that refinement is now refused, and
+// a coarsening restores only triangles that met the bound when they were
+// refined); and the triangle of AtTheResolution at the corner 1.
 TEST(RedGreenMesh, NumericalRefusals) {
   const double d = 0x1p-52;
-  const std::string_view inexact = "not exactly representable";
+  const std::string_view inexact = "resolution bound";
   RedGreenMesh a = FromPoints({1.0, 0.0, 1.0, 1.0, 1.0 + d, 0.0}, {0, 1, 2});
   ExpectRefused(a, true, {1}, inexact);
   RedGreenMesh b = FromPoints(
@@ -440,12 +446,129 @@ TEST(RedGreenMesh, NumericalRefusals) {
   const std::vector<double> flat{8.0,     0.0, 12.0,  0.0,
                                  -0x1p54, 2.0, -12.0, -0x1p56 - 384.0};
   RedGreenMesh g = FromPoints(flat, {0, 1, 2, 1, 0, 3});
-  // Refining (B, A, D) alone makes (A, B, C) the green pair.
-  ExpectRefused(g, true, {0, 1}, "degenerate");
-  // Refining both is regular; restoring (A, B, C) alone makes it green.
-  ASSERT_TRUE(g.Refine(std::vector<std::uint8_t>{1, 1}).ok());
-  ASSERT_EQ(g.cell_count(), 8);
-  ExpectRefused(g, false, {1, 1, 1, 1, 0, 0, 0, 0}, "degenerate");
+  // Refining (B, A, D) alone would make (A, B, C) the green pair.
+  ExpectRefused(g, true, {0, 1}, inexact);
+  ExpectRefused(g, true, {1, 0}, inexact);
+  ExpectRefused(g, true, {1, 1}, inexact);
+  RedGreenMesh h =
+      FromPoints({1.0, 0.0, 1.0 + (2 * d), 0.0, 1.0, 2 * d}, {0, 1, 2});
+  ExpectRefused(h, true, {1}, inexact);
+}
+
+// Just inside and just outside the resolution bound 2^-32 M, M = 1: the
+// triangle (0, 0), (1, 0), (1/2, t) with computed rho = t exactly,
+// t = 2^-32 (1 +- 2^-10). Inside, the red refinement is made and its four
+// children's measures (long double, from the stored coordinates) sum to
+// the parent's within 2^-16 of it; outside, it is refused, and so is a
+// green split of it: next to the triangle (0, 0), (1/2, -1), (1, 0),
+// refining that one alone is refused too.
+TEST(RedGreenMesh, ResolutionBound) {
+  const double inside = 0x1p-32 * (1.0 + 0x1p-10);
+  const std::vector<double> x{0.0, 0.0, 1.0, 0.0, 0.5, inside};
+  RedGreenMesh m = FromPoints(x, {0, 1, 2});
+  Result<UnstructuredMesh<2>> coarse = m.Mesh();
+  ASSERT_TRUE(coarse.ok());
+  const adapt_test::Real parent =
+      adapt_test::SimplexMeasureL<2>(adapt_test::Corners<2>(*coarse, 0));
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  Result<UnstructuredMesh<2>> fine = m.Mesh();
+  ASSERT_TRUE(fine.ok());
+  ASSERT_EQ(fine->cell_count(), 4);
+  adapt_test::Real sum = 0;
+  for (index_t c = 0; c < 4; ++c) {
+    sum += adapt_test::SimplexMeasureL<2>(adapt_test::Corners<2>(*fine, c));
+  }
+  EXPECT_LE(std::fabs(static_cast<double>(sum - parent)),
+            0x1p-16 * static_cast<double>(parent));
+  const double outside = 0x1p-32 * (1.0 - 0x1p-10);
+  RedGreenMesh n = FromPoints({0.0, 0.0, 1.0, 0.0, 0.5, outside}, {0, 1, 2});
+  ExpectRefused(n, true, {1}, "resolution bound");
+  RedGreenMesh g = FromPoints({0.0, 0.0, 1.0, 0.0, 0.5, outside, 0.5, -1.0},
+                              {0, 1, 2, 0, 3, 1});
+  ExpectRefused(g, true, {1, 0}, "resolution bound");
+  ExpectRefused(g, true, {0, 1}, "resolution bound");
+}
+
+// The vertex-in-cell check refuses a refinement whose new cell holds a
+// vertex it does not have: the triangle (0, 0), (4, 0), (0, 4) with the
+// vertex (2, 0) of another triangle on its edge (an initial mesh that is
+// not a triangulation); its red refinement puts the new midpoint (2, 0)
+// next to it.
+TEST(RedGreenMesh, VertexInCellRefusals) {
+  RedGreenMesh m =
+      FromPoints({0.0, 0.0, 4.0, 0.0, 0.0, 4.0, 2.0, 0.0, 0.0, -2.0, 4.0, -2.0},
+                 {0, 1, 2, 3, 4, 5});
+  ExpectRefused(m, true, {1, 0}, "vertex lies in a cell");
+}
+
+// A non-dyadic triangle mesh (coordinates 0.1, 0.3, 0.7) refined over six
+// rounds of random marks and coarsened over three, every call accepted (so
+// the resolution bound and the vertex-in-cell check refuse no cell of
+// this shape-regular mesh). Checked against values computed here in long
+// double from the stored coordinates, never through the transfer or
+// CellMeasure: vertex values of the linear field f transferred n times
+// are within (l + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored
+// coordinates (l the maximum cell level, M the largest coordinate of the
+// initial mesh, F = |f0| + M |a|_1), and the total measure changes by at
+// most (l + 1) 2^-15 of it in a call.
+TEST(RedGreenMesh, NonDyadicRounds) {
+  using adapt_test::Real;
+  const UnstructuredMesh<2> initial =
+      adapt_test::NonDyadicMesh<2>(CellType::kTriangle);
+  ASSERT_GT(initial.cell_count(), 0);
+  const double big = adapt_test::LargestCoordinate<2>(initial);
+  RedGreenMesh m = Make(initial);
+  const adapt_test::LinearField f;
+  adapt_test::Lcg rng(94);
+  std::vector<double> u(static_cast<std::size_t>(m.vertex_count()));
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    u[static_cast<std::size_t>(v)] = static_cast<double>(f.At<2>(m.Vertex(v)));
+  }
+  const auto total = [](const UnstructuredMesh<2>& mesh) {
+    Real s = 0;
+    for (index_t c = 0; c < mesh.cell_count(); ++c) {
+      s += adapt_test::SimplexMeasureL<2>(adapt_test::Corners<2>(mesh, c));
+    }
+    return s;
+  };
+  int deepest = 0;
+  extent_t merged = 0;
+  for (int r = 0; r < 9; ++r) {
+    const bool refine = r < 6;
+    Result<UnstructuredMesh<2>> old = m.Mesh();
+    ASSERT_TRUE(old.ok());
+    AdaptTransfer t;
+    const Status s =
+        refine ? m.Refine(adapt_test::RandomMarks(rng, m.cell_count(), 3), &t)
+               : m.Coarsen(adapt_test::RandomMarks(rng, m.cell_count(), 1), &t);
+    ASSERT_TRUE(s.ok()) << s.message();
+    Result<UnstructuredMesh<2>> now = m.Mesh();
+    ASSERT_TRUE(now.ok());
+    merged += refine ? 0 : old->cell_count() - now->cell_count();
+    int level = 0;
+    for (index_t c = 0; c < m.cell_count(); ++c) {
+      level = std::max(level, m.CellLevel(c));
+    }
+    deepest = std::max(deepest, level);
+    std::vector<double> nu(static_cast<std::size_t>(m.vertex_count()));
+    ASSERT_TRUE(TransferVertexValues(t, u, nu).ok());
+    const double tol =
+        adapt_test::ReproductionTolerance<2>(f, big, level, r + 1);
+    for (index_t v = 0; v < m.vertex_count(); ++v) {
+      const double got = nu[static_cast<std::size_t>(v)];
+      ASSERT_TRUE(std::isfinite(got));
+      EXPECT_LE(std::fabs(static_cast<double>(got - f.At<2>(m.Vertex(v)))), tol)
+          << "round " << r << " vertex " << v;
+    }
+    const Real before = total(*old);
+    EXPECT_LE(
+        std::fabs(static_cast<double>(total(*now) - before)),
+        static_cast<double>(level + 1) * 0x1p-15 * static_cast<double>(before))
+        << "round " << r;
+    u = nu;
+  }
+  EXPECT_GE(deepest, 3);
+  EXPECT_GT(merged, 0);
 }
 
 TEST(RedGreenMesh, Refusals) {
