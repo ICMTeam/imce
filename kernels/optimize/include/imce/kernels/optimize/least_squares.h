@@ -13,8 +13,11 @@
  * Jacobian before the point becomes the iterate (so a failure of the
  * Jacobian there leaves @f$x_k@f$ and its report); a Jacobian with an
  * entry that is not finite, or a residual at @f$x_0@f$ that is not finite,
- * ends the minimisation with OptimizeOutcome::kNotFinite. The lower limit
- * of the criteria is not used (@f$f \ge 0@f$).
+ * ends the minimisation with OptimizeOutcome::kNotFinite. As everywhere
+ * (optimize.h), @f$f@f$ below OptimizeCriteria::objective_lower_limit at
+ * @f$x_0@f$ or at a trial point ends the minimisation with
+ * OptimizeOutcome::kUnboundedBelow (only a positive limit can be met, as
+ * @f$f \ge 0@f$), `x` at the last accepted iterate.
  *
  * **Gauss-Newton** (LeastSquaresMethod::kGaussNewton). The step @f$p_k@f$
  * minimises @f$\|J_k p + r_k\|_2@f$ (the solution of least norm when
@@ -309,6 +312,7 @@ template <typename Jacobian>
  * @param[in] residual The residual function.
  * @param[in] x The iterate.
  * @param[in] lambda The step length.
+ * @param[in] criteria Holds the lower limit.
  * @param[in,out] scratch Writes trial and r_trial.
  * @param[out] value @f$f@f$ at the trial point (NaN when it is not
  *   finite or not evaluated).
@@ -322,6 +326,7 @@ template <typename Jacobian>
 template <typename Residual>
 [[nodiscard]] Status TrialValue(Residual& residual,
                                 const ArrayView<double, 1>& x, double lambda,
+                                const OptimizeCriteria& criteria,
                                 LeastSquaresScratch& scratch, double& value,
                                 bool& same, OptimizeReport& report) noexcept {
   value = std::numeric_limits<double>::quiet_NaN();
@@ -341,6 +346,9 @@ template <typename Residual>
     return internal_optimize::CallbackFailure(status, report);
   }
   value = HalfSquare(scratch.r_trial.view());
+  if (internal_optimize::BelowLimit(value, criteria)) {
+    return internal_optimize::Fail(OptimizeOutcome::kUnboundedBelow, report);
+  }
   return Status::Ok();
 }
 
@@ -375,8 +383,8 @@ template <typename Residual>
   for (std::int64_t rejections = 0;; ++rejections) {
     double value = 0.0;
     bool same = false;
-    Status status =
-        TrialValue(residual, x, lambda, scratch, value, same, report);
+    Status status = TrialValue(residual, x, lambda, options.criteria, scratch,
+                               value, same, report);
     if (!status.ok()) {
       return status;
     }
@@ -431,7 +439,8 @@ template <typename Residual>
     predicted *= 0.5;
     double value = 0.0;
     bool same = false;
-    Status status = TrialValue(residual, x, 1.0, scratch, value, same, report);
+    Status status = TrialValue(residual, x, 1.0, options.criteria, scratch,
+                               value, same, report);
     if (!status.ok()) {
       return status;
     }
@@ -509,6 +518,9 @@ template <typename Residual, typename Jacobian>
   report.objective = HalfSquare(scratch.r.view());
   if (!std::isfinite(report.objective)) {
     return internal_optimize::Fail(OptimizeOutcome::kNotFinite, report);
+  }
+  if (internal_optimize::BelowLimit(report.objective, options.criteria)) {
+    return internal_optimize::Fail(OptimizeOutcome::kUnboundedBelow, report);
   }
   status = Linearize(jacobian, x, scratch.r.view(), scratch.j.view(),
                      scratch.g.view(), report.optimality, report);

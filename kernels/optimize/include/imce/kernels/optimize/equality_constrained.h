@@ -25,10 +25,11 @@
  * lower limit OptimizeCriteria::objective_lower_limit applies to @f$f@f$
  * (never to @f$L_A@f$ or the merit function) at every evaluation: at
  * @f$x_0@f$, at each inner trial point of the augmented Lagrangian and at
- * each SQP trial point; a finite @f$f@f$ below it ends the minimisation
- * with OptimizeOutcome::kUnboundedBelow, `x` and @f$\lambda@f$ at the last
- * accepted (outer) iterate. When a callback fails at @f$x_0@f$ after the
- * objective succeeded, OptimizeReport::objective holds @f$f(x_0)@f$.
+ * its evaluation of the inner result, and at each SQP trial point; a finite
+ * @f$f@f$ below it ends the minimisation with OptimizeOutcome::kUnboundedBelow,
+ * `x` and @f$\lambda@f$ at the last accepted (outer) iterate. When a callback
+ * fails at @f$x_0@f$ after the objective succeeded, OptimizeReport::objective
+ * holds @f$f(x_0)@f$.
  *
  * **Augmented Lagrangian** (Nocedal and Wright, Framework 17.3, with
  * exact inner tolerances). With penalty @f$\mu@f$ the inner problem
@@ -665,6 +666,10 @@ template <typename Functions>
         !MatrixFinite(scratch.a.view())) {
       internal_optimize::CopyVector(scratch.x_saved.view(), x);
       return internal_optimize::Fail(OptimizeOutcome::kNotFinite, report);
+    }
+    if (internal_optimize::BelowLimit(value, options.criteria)) {
+      internal_optimize::CopyVector(scratch.x_saved.view(), x);
+      return internal_optimize::Fail(OptimizeOutcome::kUnboundedBelow, report);
     }
     for (index_t i = 0; i < lambda.size(); ++i) {
       lambda(i) += mu * scratch.c.view()(i);

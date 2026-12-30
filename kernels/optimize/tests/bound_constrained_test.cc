@@ -26,6 +26,7 @@ namespace {
 using optimize_test::HostVector;
 using optimize_test::MakeVector;
 using optimize_test::MaxDifference;
+using optimize_test::MaxNorm;
 using optimize_test::SameBits;
 using optimize_test::Values;
 using optimize_test::Vector;
@@ -235,15 +236,23 @@ TEST(BoundConstrained, ASmallGradientIsNotLostToRounding) {
 }
 
 TEST(BoundConstrained, TheRelativeToleranceSetsTheThreshold) {
-  // tau_a = 0, tau_r = 1e-3 on the coupled quadratic from (-2, -2): theta
-  // = 1e-3 pi(x_0) with the projected measure of x_0 evaluated by the test;
-  // the returned iterate meets it and the one before it (a run limited to
-  // one iteration fewer) does not.
-  const BoxQuadratic shape{{{4, 1}, {1, 3}}, {1.0, 2.0}, {0.125, 0.5}};
-  const std::vector<double> lower = {-kInf, -kInf};
-  const std::vector<double> upper = {kInf, 0.5};
-  const std::vector<double> x0 = {-2.0, -2.0};
-  const double theta = 1e-3 * Measure(x0, shape.Gradient(x0), lower, upper);
+  // f = 1/2 ||x - c||^2, c = (1000, 1/2), on [0, 1]^2 from x_0 = (1, 0):
+  // g(x_0) = (-999, -1/2) pushes into the active upper bound of x_1, so
+  // the projected measure is pi(x_0) = 1/2 while ||g||_inf = 999. With
+  // tau_a = 0, tau_r = 1e-3: theta = 1e-3 pi(x_0) = 5e-4 (evaluated by the
+  // test). The first step alpha_0 = 1 / ||g||_inf gives exactly
+  // x_1 = (1, (1/999) (1/2)) with pi = 1/2 - x_1[1] > theta (a threshold
+  // from ||g(x_0)||_inf, 0.999, would stop here); the Barzilai-Borwein
+  // step 1 then reaches x_2[1] = 1/2 up to rounding. Every earlier iterate
+  // fails the criterion; the returned one meets it.
+  const BoxQuadratic shape{{{1, 0}, {0, 1}}, {1000.0, 0.5}, {1000.0, 0.5}};
+  const std::vector<double> lower = {0.0, 0.0};
+  const std::vector<double> upper = {1.0, 1.0};
+  const std::vector<double> x0 = {1.0, 0.0};
+  ASSERT_EQ(MaxNorm(shape.Gradient(x0)), 999.0);
+  const double pi0 = Measure(x0, shape.Gradient(x0), lower, upper);
+  ASSERT_EQ(pi0, 0.5);
+  const double theta = 1e-3 * pi0;
   BoundOptions options;
   options.criteria.absolute_tolerance = 0.0;
   options.criteria.relative_tolerance = 1e-3;
@@ -251,13 +260,26 @@ TEST(BoundConstrained, TheRelativeToleranceSetsTheThreshold) {
   const Outcome out = Solve(q, x0, lower, upper, options);
   ASSERT_TRUE(out.status.ok()) << out.status.message();
   EXPECT_TRUE(SameBits(out.report.threshold, theta));
-  ASSERT_GE(out.report.iterations, 1);
+  EXPECT_EQ(out.report.iterations, 2);
   EXPECT_LE(Measure(out.x, shape.Gradient(out.x), lower, upper), theta);
-  options.criteria.max_iterations = out.report.iterations - 1;
-  BoxQuadratic p = shape;
-  const Outcome before = Solve(p, x0, lower, upper, options);
-  EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
-  EXPECT_GT(Measure(before.x, shape.Gradient(before.x), lower, upper), theta);
+  EXPECT_EQ(out.x[0], 1.0);
+  for (std::int64_t j = 0; j < out.report.iterations; ++j) {
+    options.criteria.max_iterations = j;
+    BoxQuadratic p = shape;
+    const Outcome before = Solve(p, x0, lower, upper, options);
+    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+    EXPECT_GT(Measure(before.x, shape.Gradient(before.x), lower, upper), theta)
+        << j;
+    if (j == 1) {
+      // The first iterate, completely.
+      const std::vector<double> x1 = {1.0, (1.0 / 999.0) * 0.5};
+      EXPECT_TRUE(SameBits(before.x, x1));
+      EXPECT_EQ(p.calls, 2);
+      EXPECT_TRUE(SameBits(before.report.objective, shape.Value(x1)));
+      EXPECT_TRUE(SameBits(before.report.optimality,
+                           Measure(x1, shape.Gradient(x1), lower, upper)));
+    }
+  }
 }
 
 TEST(BoundConstrained, TheStartIsProjectedOntoTheBox) {
@@ -370,7 +392,10 @@ TEST(BoundConstrained, CallbackFailureKeepsTheLastAcceptedIterate) {
         << "fail_at " << fail_at;
     EXPECT_TRUE(SameBits(out.x, j < 0 ? x0 : steps[j].x))
         << "fail_at " << fail_at;
-    if (j >= 0) {
+    if (fail_at == 1) {
+      // No value succeeded: the objective is not known.
+      EXPECT_TRUE(std::isnan(out.report.objective)) << "fail_at " << fail_at;
+    } else {
       EXPECT_TRUE(SameBits(out.report.objective, shape.Value(out.x)))
           << "fail_at " << fail_at;
     }

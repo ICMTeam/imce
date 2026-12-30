@@ -404,12 +404,17 @@ TEST(LeastSquares, CallbackFailuresKeepTheLastAcceptedIterate) {
         const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
         EXPECT_EQ(out.report.iterations, std::max<std::int64_t>(j, 0)) << where;
         EXPECT_TRUE(SameBits(out.x, j < 0 ? x0 : steps[j].x)) << where;
-        if (j >= 0) {
+        if (!jacobian && fail_at == 1) {
+          // No residual succeeded: the objective is not known.
+          EXPECT_TRUE(std::isnan(out.report.objective)) << where;
+        } else {
           // The report describes x: f = ||r||^2 / 2 evaluated by the test
           // (the minimiser scales its norm: equal within rounding).
           const double norm = Norm2(p.r(out.x));
           const double f = 0.5 * norm * norm;
           EXPECT_LE(std::fabs(out.report.objective - f), 0x1p-50 * f) << where;
+        }
+        if (j >= 0) {
           EXPECT_TRUE(
               SameBits(out.report.optimality, MaxNorm(p.Gradient(out.x))))
               << where;
@@ -419,10 +424,49 @@ TEST(LeastSquares, CallbackFailuresKeepTheLastAcceptedIterate) {
   }
 }
 
+// r(x) = x, J = 1: f = x^2 / 2.
+Problem Identity() {
+  Problem p;
+  p.m = 1;
+  p.r = [](const std::vector<double>& x) { return x; };
+  p.j = [](const std::vector<double>& /*x*/) {
+    return std::vector<std::vector<double>>{{1.0}};
+  };
+  return p;
+}
+
+TEST(LeastSquares, TheLowerLimitAppliesAtTheStartAndAtTrialPoints) {
+  for (const LeastSquaresMethod method : kMethods) {
+    // x_0 = 0, f(x_0) = 0 below the limit 1: unbounded at the start, one
+    // residual call, no iteration.
+    LeastSquaresOptions options = With(method);
+    options.criteria.objective_lower_limit = 1.0;
+    Problem start = Identity();
+    const Outcome first = Solve(start, {0.0}, options);
+    EXPECT_EQ(first.status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(first.report.outcome, OptimizeOutcome::kUnboundedBelow);
+    EXPECT_EQ(first.report.objective, 0.0);
+    EXPECT_EQ(first.report.iterations, 0);
+    EXPECT_EQ(start.residual_calls, 1);
+    EXPECT_TRUE(SameBits(first.x, {0.0}));
+    // x_0 = 2, f(x_0) = 2 above the limit; the first trial x = 0 (Gauss-
+    // Newton exactly; Levenberg-Marquardt x = 2 mu / (1 + mu) < 1, f < 1/2)
+    // falls below it: unbounded, x_0 kept, no iteration, two calls.
+    Problem trial = Identity();
+    const Outcome second = Solve(trial, {2.0}, options);
+    EXPECT_EQ(second.status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(second.report.outcome, OptimizeOutcome::kUnboundedBelow);
+    EXPECT_EQ(second.report.iterations, 0);
+    EXPECT_TRUE(SameBits(second.x, {2.0}));
+    EXPECT_EQ(trial.residual_calls, 2);
+    EXPECT_EQ(second.report.objective, 2.0);
+  }
+}
+
 TEST(LeastSquares, TheRelativeToleranceSetsTheThreshold) {
   // tau_a = 0, tau_r = 1e-6: theta = 1e-6 ||J^T r(x_0)||_inf (evaluated by
-  // the test); the returned iterate meets it and the one before it (a run
-  // limited to one iteration fewer) does not.
+  // the test); the returned iterate meets it and every earlier one (runs
+  // limited to j iterations, j < K) does not.
   const std::vector<double> x0 = {1.0, 0.0};
   const Problem shape = Exponential();
   const double theta = 1e-6 * MaxNorm(shape.Gradient(x0));
@@ -435,11 +479,13 @@ TEST(LeastSquares, TheRelativeToleranceSetsTheThreshold) {
     EXPECT_TRUE(SameBits(out.report.threshold, theta));
     ASSERT_GE(out.report.iterations, 1);
     EXPECT_LE(MaxNorm(p.Gradient(out.x)), theta);
-    options.criteria.max_iterations = out.report.iterations - 1;
-    Problem q = Exponential();
-    const Outcome before = Solve(q, x0, options);
-    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
-    EXPECT_GT(MaxNorm(q.Gradient(before.x)), theta);
+    for (std::int64_t j = 0; j < out.report.iterations; ++j) {
+      options.criteria.max_iterations = j;
+      Problem q = Exponential();
+      const Outcome before = Solve(q, x0, options);
+      EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+      EXPECT_GT(MaxNorm(q.Gradient(before.x)), theta) << j;
+    }
   }
 }
 

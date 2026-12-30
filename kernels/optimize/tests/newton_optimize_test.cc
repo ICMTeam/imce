@@ -426,7 +426,11 @@ TEST(NewtonOptimize, CallbackFailuresKeepTheLastAcceptedIterate) {
         EXPECT_TRUE(
             SameBits(out.x, j < 0 ? std::vector<double>{1.0} : steps[j].x))
             << where;
-        if (j >= 0) {
+        if (!hessian && fail_at == 1) {
+          // No value succeeded: the objective is not known.
+          EXPECT_TRUE(std::isnan(out.report.objective)) << where;
+        } else {
+          // f at the returned point (x_0 when the first Hessian failed).
           EXPECT_TRUE(SameBits(out.report.objective, shape.f(out.x[0])))
               << where;
         }
@@ -438,7 +442,7 @@ TEST(NewtonOptimize, CallbackFailuresKeepTheLastAcceptedIterate) {
 TEST(NewtonOptimize, TheRelativeToleranceSetsTheThreshold) {
   // f = x^4 from 1: tau_a = 0, tau_r = 1e-3 gives theta = 1e-3 |f'(1)| =
   // 4e-3 (evaluated by the test); the returned iterate has |f'| <= theta
-  // and the one before it (a run limited to one iteration fewer) has not.
+  // and every earlier one (runs limited to j iterations, j < K) has not.
   const Scalar shape{[](double x) { return x * x * x * x; },
                      [](double x) { return 4.0 * x * x * x; },
                      [](double x) { return 12.0 * x * x; }};
@@ -453,11 +457,13 @@ TEST(NewtonOptimize, TheRelativeToleranceSetsTheThreshold) {
     EXPECT_TRUE(SameBits(out.report.threshold, theta));
     ASSERT_GE(out.report.iterations, 1);
     EXPECT_LE(std::fabs(shape.df(out.x[0])), theta);
-    options.criteria.max_iterations = out.report.iterations - 1;
-    Scalar p = shape;
-    const Outcome before = RunScalar(p, 1.0, options);
-    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
-    EXPECT_GT(std::fabs(shape.df(before.x[0])), theta);
+    for (std::int64_t j = 0; j < out.report.iterations; ++j) {
+      options.criteria.max_iterations = j;
+      Scalar p = shape;
+      const Outcome before = RunScalar(p, 1.0, options);
+      EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+      EXPECT_GT(std::fabs(shape.df(before.x[0])), theta) << j;
+    }
   }
 }
 

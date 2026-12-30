@@ -337,8 +337,8 @@ TEST(Unconstrained, ASkippedPairIsCounted) {
 TEST(Unconstrained, TheRelativeToleranceSetsTheThreshold) {
   // tau_a = 0, tau_r = 1e-3: theta = 1e-3 ||g(x_0)||_inf (evaluated by the
   // test); the run stops at the first iterate with ||g||_inf <= theta: the
-  // returned one meets it and the one before it (a run limited to one
-  // iteration fewer) does not.
+  // returned one meets it and every earlier one (runs limited to j
+  // iterations, j < K) does not.
   const std::vector<double> x0 = {2.0, -3.0};
   double value = 0.0;
   std::vector<double> g;
@@ -355,12 +355,14 @@ TEST(Unconstrained, TheRelativeToleranceSetsTheThreshold) {
     ASSERT_GE(run.report.iterations, 1);
     Quadratic::Evaluate(run.x, value, g);
     EXPECT_LE(MaxNorm(g), theta);
-    options.criteria.max_iterations = run.report.iterations - 1;
-    Quadratic p;
-    const Outcome before = Minimize(p, x0, options);
-    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
-    Quadratic::Evaluate(before.x, value, g);
-    EXPECT_GT(MaxNorm(g), theta);
+    for (std::int64_t j = 0; j < run.report.iterations; ++j) {
+      options.criteria.max_iterations = j;
+      Quadratic p;
+      const Outcome before = Minimize(p, x0, options);
+      EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+      Quadratic::Evaluate(before.x, value, g);
+      EXPECT_GT(MaxNorm(g), theta) << j;
+    }
   }
 }
 
@@ -498,11 +500,14 @@ TEST(Unconstrained, CallbackFailureKeepsTheLastAcceptedIterate) {
       const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
       EXPECT_EQ(run.report.iterations, std::max<std::int64_t>(j, 0)) << where;
       EXPECT_TRUE(SameBits(run.x, j < 0 ? x0 : steps[j].x)) << where;
-      if (j >= 0) {
-        // The report describes x: f evaluated by the test.
-        double value = 0.0;
-        std::vector<double> g;
-        Quadratic::Evaluate(run.x, value, g);
+      // The report describes x: f evaluated by the test; no value is
+      // known when the first call failed.
+      double value = 0.0;
+      std::vector<double> g;
+      Quadratic::Evaluate(run.x, value, g);
+      if (fail_at == 1) {
+        EXPECT_TRUE(std::isnan(run.report.objective)) << where;
+      } else {
         EXPECT_TRUE(SameBits(run.report.objective, value)) << where;
         EXPECT_TRUE(SameBits(run.report.optimality, MaxNorm(g))) << where;
       }

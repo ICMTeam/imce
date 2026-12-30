@@ -362,7 +362,11 @@ TEST(NelderMead, CallbackFailureKeepsTheLastCompleteSimplex) {
     const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
     EXPECT_EQ(out.report.iterations, std::max<std::int64_t>(j, 0)) << fail_at;
     EXPECT_TRUE(SameBits(out.x, j < 0 ? x0 : steps[j].x)) << fail_at;
-    if (j >= 0) {
+    if (fail_at == 1) {
+      // No value succeeded: the objective is not known.
+      EXPECT_TRUE(std::isnan(out.report.objective)) << fail_at;
+    } else {
+      // f at the returned point (x_0 while the simplex is being built).
       EXPECT_TRUE(SameBits(out.report.objective, f(out.x))) << fail_at;
     }
   }
