@@ -33,14 +33,15 @@
 //                                                  Apply() rounds it)
 //   |rho - R| <= (k + 2) u S + n 2^-52 R          (the reported residual)
 //   |x^H B x - 1| <= 4 n u                        (normalisation)
-// and the sign rule: for a real vector (every imaginary part 0) the first
-// element of magnitude at least (1 - 2^-10) of the largest M is real and
-// positive; for a complex one only a property of the returned vector is
-// checked (the final rotation's rounding moves each modulus by less than a
-// relative 2^-20, and which element was chosen before it is not claimed):
-// some element of modulus at least (1 - 2^-10)(1 - 2^-20) M is real and
-// positive and every element before it has modulus below
-// (1 - 2^-10)(1 + 2^-20) M.
+// and the sign rule: for a real vector (every imaginary part 0) the rounded
+// comparison of eigen.h, evaluated in double as stated there (M the largest
+// magnitude, t = fl(M * (1 - 2^-10)) by one double multiplication; the
+// element of least index with magnitude at least t is positive); for a complex
+// one only a property of the returned vector is checked (the final rotation's
+// rounding moves each modulus by less than a relative 2^-20, and which element
+// was chosen before it is not claimed): some element of modulus at least (1 -
+// 2^-10)(1 - 2^-20) M is real and positive and every element before it has
+// modulus below (1 - 2^-10)(1 + 2^-20) M.
 #ifndef IMCE_KERNELS_ALGEBRA_EIGEN_TESTS_EIGEN_TEST_SUPPORT_H_
 #define IMCE_KERNELS_ALGEBRA_EIGEN_TESTS_EIGEN_TEST_SUPPORT_H_
 
@@ -606,7 +607,18 @@ inline bool SignRule(const std::vector<Cx>& x) {
   }
   const bool real = std::all_of(x.begin(), x.end(),
                                 [](const Cx& e) { return e.imag() == 0.0L; });
-  const long double slack = real ? 0.0L : 0x1p-20L;
+  if (real) {
+    // The elements are float or double values, exact in double; the
+    // threshold is the one double multiplication the rule states.
+    const double t = static_cast<double>(largest) * (1.0 - 0x1p-10);
+    for (const Cx& e : x) {
+      if (std::fabs(static_cast<double>(e.real())) >= t) {
+        return e.real() > 0.0L;  // the element of least index at t
+      }
+    }
+    return false;
+  }
+  const long double slack = 0x1p-20L;
   const long double bar = largest * (1.0L - 0x1p-10L);
   for (const Cx& e : x) {
     const long double m = std::abs(e);

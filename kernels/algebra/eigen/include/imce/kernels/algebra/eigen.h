@@ -77,9 +77,14 @@
  *    @f$\|x\|_2 = 1@f$ (for a complex vector @f$x = x_r + i x_i@f$,
  *    @f$x^H B x = x_r^T B x_r + x_i^T B x_i = 1@f$), the scale formed in
  *    `double` and the vector rounded to `T`;
- * 2. its sign is fixed: with @f$M = \max_i |x_i|@f$, for a real vector
- *    the first element with @f$|x_i| \ge (1 - 2^{-10}) M@f$ is made
- *    positive. A complex vector is multiplied by a unit number that makes
+ * 2. its sign is fixed. For a real vector this is a rounded comparison in
+ *    `double`, not an exact property: with the elements of the rounded
+ *    vector converted to `double` (exactly), @f$M = \max_i |x_i|@f$ and the
+ *    threshold @f$t = \mathrm{fl}(M \cdot (1 - 2^{-10}))@f$ (one `double`
+ *    multiplication, round to nearest), the element of least index with
+ *    @f$|x_i| \ge t@f$ is made positive (the vector is negated when it is
+ *    negative). An element just below @f$(1 - 2^{-10}) M@f$ can meet
+ *    @f$t@f$. A complex vector is multiplied by a unit number that makes
  *    one element real and positive (its imaginary part there set to 0);
  *    the rounding of this multiplication to `T` changes each modulus by
  *    less than a relative @f$2^{-20}@f$, so what is guaranteed is only a

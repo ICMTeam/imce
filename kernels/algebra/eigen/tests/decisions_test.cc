@@ -26,6 +26,9 @@
 //   under shift-invert (the returned member is the one whose assessed
 //   eigenvalue has the positive imaginary part); the grouping by adjacency
 //   and the sort of groups as units directly, on exact ties.
+// - the real sign rule as the rounded double comparison on I_2 from
+//   (r, -1): r on each side of 1023/1024 and at it, where
+//   fl((1 - 2^-10) M) lands on the smaller element.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -460,6 +463,61 @@ TEST(DecisionsArnoldi, TheConjugateOfARoundedVectorIsExact) {
       CheckCall<float>(a, nullptr, run.out, run.status, run.report, 1e-3, 0.0));
   EXPECT_TRUE(Conjugates<float>(run.out));
   EXPECT_GT(run.out.lambda(0).imag(), 0.0L);
+}
+
+// Power iteration with no iteration on I_2 from (r, -1) in double: the
+// sign rule for a real vector is the rounded double comparison
+// |x_i| >= fl(M * (1 - 2^-10)). With r = 1023/1024 + 2^-20 the first
+// element is above the threshold (kept positive, the second negative);
+// with r = 1023/1024 - 2^-20 it is below (the vector negated, the second
+// positive); both margins are about 2^32 roundings wide. With r = 1023/1024
+// normalisation gives x = (X, -M) 2^-53, X = 6365939505151013 and
+// M = 6372162319916557 (review 5): 1023 M - 1024 X = 499, so
+// (1 - 2^-10) M 2^53 = X + 499/1024 lies in [2^52, 2^53), where the double
+// spacing is 1, and rounds to X: the first element meets t although it is
+// below (1 - 2^-10) M, and is kept positive.
+TEST(DecisionsSign, TheRealRuleIsTheRoundedComparison) {
+  Matrix a(2);
+  a(0, 0) = 1.0;
+  a(1, 1) = 1.0;
+  const Dense<double> op(a);
+  struct Case {
+    double r;
+    bool first;  // the first element is the one at t
+  };
+  const double ratio = 1023.0 / 1024.0;
+  for (const Case& c : {Case{ratio + 0x1p-20, true},
+                        Case{ratio - 0x1p-20, false}, Case{ratio, true}}) {
+    SCOPED_TRACE(::testing::Message() << "r " << c.r);
+    const Array<double, 1> start = VectorOf<double>({c.r, -1.0});
+    const ReadOnlyArrayView<double, 1> view = start.view();
+    EigenOptions<double> o;
+    o.method = EigenMethod::kPower;
+    o.which = EigenWhich::kLargestMagnitude;
+    o.start = &view;
+    o.max_iterations = 0;
+    o.relative_tolerance = 1e-10;
+    const Call<double> run = Solve<double>(op.op, o, false);
+    ASSERT_TRUE(run.status.ok()) << run.status.message();
+    EXPECT_TRUE(CheckCall<double>(a, nullptr, run.out, run.status, run.report,
+                                  1e-10, 0.0));
+    const double x0 = run.out.vectors.view()(0, 0);
+    const double x1 = run.out.vectors.view()(1, 0);
+    if (c.r == ratio) {
+      // The boundary fixture, decided from the integers.
+      const auto big_x =
+          static_cast<std::int64_t>(std::ldexp(std::fabs(x0), 53));
+      const auto big_m =
+          static_cast<std::int64_t>(std::ldexp(std::fabs(x1), 53));
+      ASSERT_EQ(big_x, 6365939505151013);
+      ASSERT_EQ(big_m, 6372162319916557);
+      const std::int64_t d = (1023 * big_m) - (1024 * big_x);
+      ASSERT_EQ(d, 499);
+      ASSERT_GE(big_x, std::int64_t{1} << 52);
+    }
+    EXPECT_EQ(x0 > 0.0, c.first);
+    EXPECT_EQ(x1 > 0.0, !c.first);
+  }
 }
 
 // Shift-invert Arnoldi nearest 0 with a basis of 3 from e_1 and no
