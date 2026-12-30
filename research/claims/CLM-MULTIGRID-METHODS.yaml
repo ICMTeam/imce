@@ -59,13 +59,14 @@ statement: 'kernels/algebra/multigrid (multigrid.h, algebraic_multigrid.h) gives
   just above and at 1); stored zero off-diagonal entries not strong at theta = 0 in either
   method (kEmptyCoarseLevel); for each setup and precision, two hierarchies built from the
   same input bit-identical, and SolveMultigrid() with V, W and F cycles, SolveFullMultigrid()
-  and the preconditioner''s Apply() on them giving bit-identical vectors and reports; the
-  visits of every level by V, W and F cycles on hierarchies of 3, 4 and 5 levels (the level
-  counts asserted) and by full multigrid with V, W and F cycles, equal to the counts of the
-  definitions; a two-level cycle (Gauss-Seidel and Jacobi with several weights and steps)
-  within 2^-40 or 2^-16 relative of the cycle of the definition evaluated in long double from
-  the hierarchy matrices and the requested options; V-, W- and F-cycles on 4 levels (2D, 15
-  x 15, coefficient jump 100) and 5 levels (1D, N = 31), with Gauss-Seidel (1, 1) and (2,
+  and the preconditioner''s Apply() on them giving bit-identical vectors and reports (outcome,
+  cycles, every visit count, and the bits of the threshold, NaN included, and of every residual
+  norm); the visits of every level by V, W and F cycles on hierarchies of 3, 4 and 5 levels
+  (the level counts asserted) and by full multigrid with V, W and F cycles, equal to the counts
+  of the definitions; a two-level cycle (Gauss-Seidel and Jacobi with several weights and
+  steps) within 2^-40 or 2^-16 relative of the cycle of the definition evaluated in long double
+  from the hierarchy matrices and the requested options; V-, W- and F-cycles on 4 levels (2D,
+  15 x 15, coefficient jump 100) and 5 levels (1D, N = 31), with Gauss-Seidel (1, 1) and (2,
   1) and Jacobi omega = 0.6 (1, 2), one cycle of SolveMultigrid() from x0 and the preconditioner''s
   Apply() (one cycle from zero) each within 2^-40 (double) or 2^-12 (float) times the largest
   magnitude of the recursive cycle of the definition evaluated in long double; the V- and
@@ -95,23 +96,25 @@ statement: 'kernels/algebra/multigrid (multigrid.h, algebraic_multigrid.h) gives
   each on the grids N = 127, 511, 2047 (1D), 31, 63, 127 (2D) and 7, 15, 31 (3D): the average
   contraction factor (r_k / r_0)^(1/k) of SolveMultigrid(), both from its reported residuals
   and from the true residual of the returned x recomputed in long double (which also meets
-  the stopping threshold up to the rounding (q + 2) 2^-53 || |b| + |A| |x| ||_2 + n 2^-52
-  r of its evaluation, q = 7, and matches the last reported norm within it), is at most, on
-  every grid, 0.35 (Poisson) and 0.55 (heterogeneous) for the geometric V-, W- and F-cycles
-  with Gauss-Seidel(1,1), 0.35 and 0.6 for the geometric V-cycle with Jacobi(2,2), omega =
-  2/3, 0.35 and 0.55 for the classical V-cycle, and 0.4 for the smoothed-aggregation W-cycle
-  (Poisson only); PCG (SolveKrylov) with one cycle as preconditioner converges (the true residual
-  of the returned x recomputed likewise) within 9 iterations with the geometric and the classical
-  V-cycle and within 12 with the smoothed-aggregation W-cycle on every grid of both problems;
-  grid complexity, operator complexity and stored entries (hierarchy and transfers) per entry
-  of A_0, each report field equal to the count recomputed from the measured hierarchy, are
-  at most 2, 2, 5 (geometric), 2, 3, 6 (classical) and 1.6, 2, 5 (aggregation); in float the
-  geometric V-cycle on the 2D Poisson grids reaches tau_r = 1e-3 with factor at most 0.35,
-  from the reported and from the true residuals of the float system. These bounds were set
-  above the values measured when the test was written; they are a recorded measurement, not
-  an independent reference. Not claimed: the smoothed-aggregation hierarchy as a stand-alone
-  solver on the heterogeneous problem or with V-cycles, symmetry of the F-cycle, convergence
-  for matrices outside the stated class, and any performance figure.'
+  the requested threshold tau_r ||b||_2, computed by the test and equal to the reported one,
+  up to the rounding (q + 2) 2^-53 || |b| + |A| |x| ||_2 + n 2^-52 r of its evaluation, q
+  = 7, and matches the last reported norm within it), is at most, on every grid, 0.35 (Poisson)
+  and 0.55 (heterogeneous) for the geometric V-, W- and F-cycles with Gauss-Seidel(1,1), 0.35
+  and 0.6 for the geometric V-cycle with Jacobi(2,2), omega = 2/3, 0.35 and 0.55 for the classical
+  V-cycle, and 0.4 for the smoothed-aggregation W-cycle (Poisson only); PCG (SolveKrylov)
+  with one cycle as preconditioner converges (the true residual of the returned x recomputed
+  likewise) within 9 iterations with the geometric and the classical V-cycle and within 12
+  with the smoothed-aggregation W-cycle on every grid of both problems; grid complexity, operator
+  complexity and stored entries (hierarchy and transfers) per entry of A_0, each report field
+  equal to the count recomputed from the measured hierarchy, are at most 2, 2, 5 (geometric),
+  2, 3, 6 (classical) and 1.6, 2, 5 (aggregation); in float the geometric V-cycle on the 2D
+  Poisson grids reaches tau_r = 1e-3 with factor at most 0.35, from the reported and from
+  the true residuals of the float system, the reported threshold equal to 1e-3 times ||b||_2
+  of the float-stored b computed by the test. These bounds were set above the values measured
+  when the test was written; they are a recorded measurement, not an independent reference.
+  Not claimed: the smoothed-aggregation hierarchy as a stand-alone solver on the heterogeneous
+  problem or with V-cycles, symmetry of the F-cycle, convergence for matrices outside the
+  stated class, and any performance figure.'
 status: proposed
 inputs:
 - kernels/algebra/multigrid

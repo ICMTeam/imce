@@ -240,8 +240,8 @@ TYPED_TEST(RefusalsTest, AlgebraicOptions) {
   ao = AlgebraicMultigridOptions{};
   ao.stall_ratio = 1.0;
   accepted(ao);
-  // A strength of 1 keeps only entries of the largest magnitude; the
-  // classical setup still coarsens tridiag(-1, 2, -1) with it.
+  // A strength of 1 is accepted (this fixture stops at one level; the
+  // coarsening at the thresholds is tested in amg_test.cc).
   ao = AlgebraicMultigridOptions{};
   ao.coarsening = AlgebraicCoarsening::kClassical;
   ao.classical_strength = 1.0;
@@ -496,10 +496,14 @@ TEST(RefusalsReportTest, VectorsInTheReport) {
   const auto check = [&](bool small, bool as_b) {
     for (int solve = 0; solve < 2; ++solve) {
       MultigridSolveReport r;
+      r.outcome = MultigridOutcome::kMaxCycles;
       r.cycles = 5;
       r.threshold = 6.0;
       r.residual_norms = multigrid_test::PseudoRandom(kSide, 7);
-      const std::vector<double> norms0 = r.residual_norms;
+      for (std::size_t k = 0; k < r.visits.size(); ++k) {
+        r.visits[k] = static_cast<std::int64_t>(k) + 3;
+      }
+      const MultigridSolveReport r0 = r;
       Array<double, 1>& other = small ? v1 : v;
       const std::vector<std::uint64_t> other0 = BitsOf(other);
       const index_t n = small ? 1 : kSide;
@@ -517,10 +521,14 @@ TEST(RefusalsReportTest, VectorsInTheReport) {
               : SolveFullMultigrid<double>(h, b, x, FullMultigridOptions{}, r);
       EXPECT_EQ(st.code(), ErrorCode::kInvalidArgument)
           << small << as_b << solve;
-      EXPECT_EQ(r.cycles, 5);
-      EXPECT_EQ(r.threshold, 6.0);
-      EXPECT_EQ(r.residual_norms, norms0);
-      EXPECT_EQ(r.outcome, MultigridOutcome::kNotRun);
+      EXPECT_EQ(r.outcome, r0.outcome);
+      EXPECT_EQ(r.cycles, r0.cycles);
+      EXPECT_EQ(BitsOf(r.threshold), BitsOf(r0.threshold));
+      ASSERT_EQ(r.residual_norms.size(), r0.residual_norms.size());
+      for (std::size_t k = 0; k < r.residual_norms.size(); ++k) {
+        EXPECT_EQ(BitsOf(r.residual_norms[k]), BitsOf(r0.residual_norms[k]));
+      }
+      EXPECT_EQ(r.visits, r0.visits);
       EXPECT_EQ(BitsOf(other), other0);
       EXPECT_EQ(BitsOf(*m), h0);
       EXPECT_EQ(BitsOf(*m1), h1);
@@ -576,6 +584,8 @@ TYPED_TEST(RefusalsTest, VectorsInTheHierarchy) {
       EXPECT_FALSE(pc->SharesMemoryWith(s.x.view()));
       EXPECT_EQ(pc->Apply(Transpose::kNo, T{1}, s.b.view(), T{0}, in).code(),
                 ErrorCode::kInvalidArgument);
+      EXPECT_EQ(BitsOf(s.m), h0);
+      EXPECT_EQ(BitsOf(s.b), b0);
       EXPECT_EQ(pc->Diagonal(in).code(), ErrorCode::kInvalidArgument);
       EXPECT_EQ(BitsOf(s.m), h0);
       EXPECT_EQ(BitsOf(s.b), b0);
@@ -590,10 +600,12 @@ TYPED_TEST(RefusalsTest, Preconditioner) {
   EXPECT_EQ(
       MakeMultigridPreconditioner<T>(none, MultigridCycle::kV).status().code(),
       ErrorCode::kInvalidArgument);
+  const std::vector<CsrBits> h0 = BitsOf(s.m);
   EXPECT_EQ(MakeMultigridPreconditioner<T>(s.m, static_cast<MultigridCycle>(3))
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);
+  EXPECT_EQ(BitsOf(s.m), h0);
   for (const MultigridCycle c :
        {MultigridCycle::kV, MultigridCycle::kW, MultigridCycle::kF}) {
     EXPECT_TRUE(MakeMultigridPreconditioner<T>(s.m, c).ok());

@@ -263,7 +263,8 @@ void Stationary(const Grid& g, bool heterogeneous, const CsrMatrix<double>& a,
     ASSERT_EQ(r.residual_norms.size(), static_cast<std::size_t>(r.cycles) + 1);
     const TrueResidual t = Measure(a, b, x);
     const long double slack = Slack(t, n);
-    EXPECT_LE(t.norm, static_cast<long double>(r.threshold) + slack);
+    EXPECT_EQ(r.threshold, threshold);
+    EXPECT_LE(t.norm, static_cast<long double>(threshold) + slack);
     EXPECT_LE(std::fabs(t.norm - r.residual_norms.back()), slack);
     EXPECT_LE(
         std::fabs(t.b_norm - r.residual_norms.front()),
@@ -363,16 +364,27 @@ TEST(ConvergenceTest, FloatGeometricPoisson) {
     std::printf("float poisson d=2 N=%ld cycles=%ld factor=%.3f\n",
                 static_cast<long>(side), static_cast<long>(r.cycles), factor);
     EXPECT_LE(factor, 0.35);
+    // The requested threshold: 1e-3 times ||b||_2 of the float-stored b,
+    // its squares summed in order in double.
+    double squares = 0.0;
+    for (const double v : b) {
+      const auto bf = static_cast<double>(static_cast<float>(v));
+      squares += bf * bf;
+    }
+    const double threshold = 1e-3 * std::sqrt(squares);
+    EXPECT_EQ(r.threshold, threshold);
     // The float floor: u = 2^-24 times || |A| |x| + |b| ||_2.
     const Array<double, 1> xd = HostVector<double>(multigrid_test::Values(x));
     const CsrMatrix<double> ad =
         Csr<double>(n, n, ModelProblem(2, side, false));
     EXPECT_GE(r.threshold, 100.0 * 0x1p29 * Floor(ad, b, xd));
+    EXPECT_GE(threshold,
+              0x1p-24 * 100.0 * static_cast<double>(Measure(a, b, x).scale));
     // The true residual of the float system (A and b as stored in float).
     ASSERT_EQ(r.residual_norms.size(), static_cast<std::size_t>(r.cycles) + 1);
     const TrueResidual t = Measure(a, b, x);
     const long double slack = Slack(t, n);
-    EXPECT_LE(t.norm, static_cast<long double>(r.threshold) + slack);
+    EXPECT_LE(t.norm, static_cast<long double>(threshold) + slack);
     EXPECT_LE(std::fabs(t.norm - r.residual_norms.back()), slack);
     EXPECT_LE(
         std::pow(t.norm / t.b_norm, 1.0L / static_cast<long double>(r.cycles)),

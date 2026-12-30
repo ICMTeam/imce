@@ -429,6 +429,20 @@ TYPED_TEST(AmgTest, GalerkinMatchesDenseProduct) {
   }
 }
 
+// Two solve reports equal field by field, the doubles bit for bit (the
+// NaN threshold of full multigrid included).
+void ExpectSameReport(const MultigridSolveReport& x,
+                      const MultigridSolveReport& y) {
+  EXPECT_EQ(x.outcome, y.outcome);
+  EXPECT_EQ(x.cycles, y.cycles);
+  EXPECT_EQ(BitsOf(x.threshold), BitsOf(y.threshold));
+  ASSERT_EQ(x.residual_norms.size(), y.residual_norms.size());
+  for (std::size_t k = 0; k < x.residual_norms.size(); ++k) {
+    EXPECT_EQ(BitsOf(x.residual_norms[k]), BitsOf(y.residual_norms[k]));
+  }
+  EXPECT_EQ(x.visits, y.visits);
+}
+
 TYPED_TEST(AmgTest, SetupsAreDeterministic) {
   using T = TypeParam;
   const index_t n = multigrid_test::Order(2, 31);
@@ -458,21 +472,14 @@ TYPED_TEST(AmgTest, SetupsAreDeterministic) {
       ASSERT_TRUE(SolveMultigrid<T>(x, b.view(), u.view(), so, ru).ok());
       ASSERT_TRUE(SolveMultigrid<T>(y, b.view(), v.view(), so, rv).ok());
       EXPECT_EQ(BitsOf(u), BitsOf(v));
-      EXPECT_EQ(ru.cycles, rv.cycles);
-      EXPECT_EQ(BitsOf(ru.threshold), BitsOf(rv.threshold));
-      ASSERT_EQ(ru.residual_norms.size(), rv.residual_norms.size());
-      for (std::size_t k = 0; k < ru.residual_norms.size(); ++k) {
-        EXPECT_EQ(BitsOf(ru.residual_norms[k]), BitsOf(rv.residual_norms[k]));
-      }
-      EXPECT_EQ(ru.visits, rv.visits);
+      ExpectSameReport(ru, rv);
       FullMultigridOptions fo;
       fo.cycle = c;
       ASSERT_TRUE(SolveFullMultigrid<T>(x, b.view(), u.view(), fo, ru).ok());
       ASSERT_TRUE(SolveFullMultigrid<T>(y, b.view(), v.view(), fo, rv).ok());
       EXPECT_EQ(BitsOf(u), BitsOf(v));
       ASSERT_EQ(ru.residual_norms.size(), 1U);
-      ASSERT_EQ(rv.residual_norms.size(), 1U);
-      EXPECT_EQ(BitsOf(ru.residual_norms[0]), BitsOf(rv.residual_norms[0]));
+      ExpectSameReport(ru, rv);
       Result<MultigridPreconditioner<T>> px =
           MakeMultigridPreconditioner<T>(x, c);
       Result<MultigridPreconditioner<T>> py =
