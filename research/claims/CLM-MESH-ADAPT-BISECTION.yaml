@@ -2,84 +2,111 @@ kind: Claim
 id: CLM-MESH-ADAPT-BISECTION
 context: CTX-K-MESH-ADAPT
 acceptance: A1
-statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest-vertex bisection
-  (BisectionMesh<1>, <2>, <3>: Maubach''s tagged bisection of intervals, triangles and tetrahedra
-  with conforming closure, on an initial mesh that is a conforming simplicial complex, a documented
-  precondition that is not checked; an edge is bisected at its rounded midpoint fl(a + b) * 0.5,
-  only in a simplex whose computed |det| / L^(D-1) is at least 2^-32 M, M its largest coordinate
-  magnitude, the whole call refused otherwise, so that (as proved in adapt_transfer.h) each
-  child''s measure is within 2^-18 relative of half its parent''s and the children''s union differs
-  from the parent by at most 2^-18 of its measure; and a vertex-in-cell check before commit,
-  which catches every vertex in the closed new cell but not every intersection of cells in 3D)
-  with coarsening and value transfer (a new vertex the mean of its edge ends, which is the
-  old interpolant at its recursive position, not at its stored coordinates; a restored parent
-  the children''s values weighted by their computed measures over its own). imce.kernels.mesh.adapt.bisection_mesh (tests/bisection_mesh_test.cc) shows: a 2D
-  hand case of three refinements of the unit square giving the 8 cells, vertices, tags {1,1,2,1,1,1,2,1},
-  levels {3,3,2,1,3,3,2,1} and roots written in the test; a 1D hand case (two intervals, two
-  bisections: 4 cells with vertices, tags, levels and roots written out) and a 3D hand case
-  (a Kuhn tetrahedron, three bisections and the closure: 6 tetrahedra, 8 vertices, tags {1,3,3,3,3,1}
-  and levels {2,3,3,3,3,2} written out, conforming); after each of 8 (1D), 7 (2D) and 5 (3D)
-  random refinement rounds of box meshes every new cell inside a marked old cell (by its centroid)
-  is deeper than it, no vertex lies strictly inside an edge or face of a cell (exact 128-bit
-  integer predicates, the 3D face test by a triple product and 2D orientations), every cell
-  has the measure of its root over 2^level within 1e-13 of the root''s, the measures add up
-  to the box volume and the boundary facets to its surface within 1e-13 relative, and the
-  initial vertices keep their numbers and coordinates; coarsening everything, call after call,
-  keeps the mesh conforming and returns the initial mesh (every vertex, cell vertex, tag,
-  level and root equal); refining at random and then coarsening, call after call, the cells
-  deeper than the old cell holding them restores the mesh in 2D and 3D over 3 rounds; a vertex
-  is removed only when every cell around it is marked, and roots are never coarsened; transfer
-  over 4 refinements and 2 coarsenings in 1D, 2D and 3D, with independent random cell values
-  each round: a linear function exact at every vertex within 1e-14, an old vertex keeping
-  its value exactly, a new vertex equal to the old piecewise linear function within 1e-14
-  and the new function equal to the old one at 100 random points within 1e-13, a refined or
-  kept cell taking the value of the old cell holding its centroid exactly, a restored parent
-  the mean of its two children within 2 * 2^-52 (|mean| + 1), and the integral conserved within
-  64 * 2^-52 times the integral of |q|, with pairs of unequal values merged; non-dyadic meshes
-  (the h = 0.1 mesh of [0, 1], and the 2 x 2 (x 2) box meshes with coordinates 0.1, 0.3, 0.7
-  of triangles and tetrahedra) over 6 random refinements and 3 coarsenings, every call accepted
-  (neither the resolution bound nor the vertex-in-cell check refuses a cell of them), at least
-  4 levels deep and with cells merged, checked against long double values computed in the
-  test from the stored coordinates (never through the transfer or CellMeasure): every vertex
-  value of the linear field f = 0.25 + 1.5 x - 2 y + 0.75 z after n transfers within (l + 1)
-  2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored coordinates (l the maximum cell level,
-  M the largest coordinate of the initial mesh, |a|_1 the sum of the absolute slopes, F = 0.25
-  + M |a|_1), and the integral of independent random cell values changed by at most (l + 1)
-  2^-48 M / rho_min (a refinement) or 2^-46 sigma + 2^-50 (a coarsening) times the integral
-  of |q| (rho_min the smallest |det| / L^(D-1) and sigma the largest L / rho of the cells of both meshes, long double; bound 6 of adapt_transfer.h); restriction uses the computed measures, not 1/2: [1, 1 + (2^20 + 1) 2^-52]
-  is bisected at the rounded 1 + 2^-33 and its restored parent of child values 0 and 1 is exactly
-  (2^19 + 1) / (2^20 + 1) rounded once, and a small shape-regular triangle near (1.1, 1.3) (s
-  = 7e-6, written in hexadecimal) restored from child values 1 and 0 conserves the long double
-  integral within the coarsening tolerance while the weight 1/2 would miss it by more than 8
-  times that; just inside and just outside
-  the bound (t = 2^-32, 2^-31 in 3D, times 1 +- 2^-10, M = 1, fixtures chosen so that the computed value is exact): [1
-  - t, 1], the triangle (0, 0), (1, 0), (1/2, t) and the tetrahedron (0, 0, 0), (1, 0, 0), (0,
-  1, 0), (0, 0, t) are bisected inside, the children''s long double measures adding up to the
-  parent''s within 2^-18 of it, and refused outside; at the bound exactly, [1 - 2^-32, 1] (computed rho = 2^-32 = 2^-32 M) is
-  bisected into two children of long double length exactly 2^-33 (above the children''s bound
-  2^-34 (1 - 2^-15) M), and [1 - 2^-32 + 2^-52, 1] is refused; with edges 2d long (d = 2^-52) at the origin, an interval
-  [0, 2d], a triangle (0, 0), (2d, 0), (0, 2d) and a tetrahedron (0, 0, 0), (2d, 0, 0), (0,
-  2d, 0), (0, 0, 2d) with corner values 0, 1, 2 (, 3) of a linear field: the midpoint
-  written in the test, its value exactly D / 2, the two children of equal measure adding up
-  to the parent''s within 4 * 2^-52 of it, and the restored parent of children values 1/4
-  and 1 exactly 5/8, conserving the integral within 4 * 2^-52 of it; refusals: a non-simplex
-  mesh and the default 2D and 3D meshes (kUnsupported), the default 1D mesh (kShape), invalid
-  limits (kInvalidArgument), more vertices than max_entities (kOverflow) and a cell whose
-  determinant in increasing vertex index vanishes (kNumerical) at construction; marks of the
-  wrong size (kShape), a marked cell at the maximum level (kOverflow naming it), a result
-  above max_entities (kOverflow), and with kNumerical (each checked by message) a simplex
-  below the resolution bound ([1, 1 + d], a triangle''s refinement edge (1, 0)-(1 + d, 0), the
-  reviewer''s triangle (1, 0), (1 + 3d, 0), (1 + 3d, 2d), two disjoint triangles where a rounded
-  midpoint would put the other''s vertex inside a new edge, (13, -14), (2^56, -12), (15, -14)
-  (chosen so that a child''s floating-point determinant would vanish), the three resolution simplices at
-  the corner 1 instead of 0, and the three just outside the bound) and a new cell holding a
-  vertex it does not have (overlapping [0, 2] and [1, 3], a triangle and a tetrahedron with
-  another cell''s vertex on an edge or a face), and a coarsening refused by the vertex-in-cell
-  check (the reviewer''s disjoint triangles (0, 1), (0, 0), (1, 1 + d) and (1/8, 1 + d), (3/8,
-  1 + d), (1/4, 5/4): the restored first holds (1/8, 1 + d) within the slack), each leaving the mesh (cells, vertices, tags, levels, roots, root count and limits) and
-  every field of the transfer unchanged.'
-status: proposed
+statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest-vertex
+  bisection (BisectionMesh<1>, <2>, <3>: Maubach''s tagged bisection of intervals,
+  triangles and tetrahedra with conforming closure, on an initial mesh that is a
+  conforming simplicial complex, a documented precondition that is not checked;
+  an edge is bisected at its rounded midpoint fl(a + b) * 0.5, only in a simplex
+  whose computed |det| / L^(D-1) is at least 2^-32 M, M its largest coordinate magnitude,
+  the whole call refused otherwise, so that (as proved in adapt_transfer.h) each
+  child''s measure is within 2^-18 relative of half its parent''s and the children''s
+  union differs from the parent by at most 2^-18 of its measure; and a vertex-in-cell
+  check before commit, which catches every vertex in the closed new cell but not
+  every intersection of cells in 3D) with coarsening and value transfer (a new vertex
+  the mean of its edge ends, which is the old interpolant at its recursive position,
+  not at its stored coordinates; a restored parent the children''s values weighted
+  by their computed measures over its own). imce.kernels.mesh.adapt.bisection_mesh
+  (tests/bisection_mesh_test.cc) shows: a 2D hand case of three refinements of the
+  unit square giving the 8 cells, vertices, tags {1,1,2,1,1,1,2,1}, levels {3,3,2,1,3,3,2,1}
+  and roots written in the test; a 1D hand case (two intervals, two bisections:
+  4 cells with vertices, tags, levels and roots written out) and a 3D hand case
+  (a Kuhn tetrahedron, three bisections and the closure: 6 tetrahedra, 8 vertices,
+  tags {1,3,3,3,3,1} and levels {2,3,3,3,3,2} written out, conforming); after each
+  of 8 (1D), 7 (2D) and 5 (3D) random refinement rounds of box meshes every new
+  cell inside a marked old cell (by its centroid) is deeper than it, no vertex lies
+  strictly inside an edge or face of a cell (exact 128-bit integer predicates, the
+  3D face test by a triple product and 2D orientations), every cell has the measure
+  of its root over 2^level within 1e-13 of the root''s, the measures add up to the
+  box volume and the boundary facets to its surface within 1e-13 relative, and the
+  initial vertices keep their numbers and coordinates; coarsening everything, call
+  after call, keeps the mesh conforming and returns the initial mesh (every vertex,
+  cell vertex, tag, level and root equal); refining at random and then coarsening,
+  call after call, the cells deeper than the old cell holding them restores the
+  mesh in 2D and 3D over 3 rounds; a vertex is removed only when every cell around
+  it is marked, and roots are never coarsened; transfer over 4 refinements and 2
+  coarsenings in 1D, 2D and 3D, with independent random cell values each round:
+  a linear function exact at every vertex within 1e-14, an old vertex keeping its
+  value exactly, a new vertex equal to the old piecewise linear function within
+  1e-14 and the new function equal to the old one at 100 random points within 1e-13,
+  a refined or kept cell taking the value of the old cell holding its centroid exactly,
+  a restored parent the mean of its two children within 2 * 2^-52 (|mean| + 1),
+  and the integral conserved within 64 * 2^-52 times the integral of |q|, with pairs
+  of unequal values merged; non-dyadic meshes (the h = 0.1 mesh of [0, 1], and the
+  2 x 2 (x 2) box meshes with coordinates 0.1, 0.3, 0.7 of triangles and tetrahedra)
+  over 6 random refinements and 3 coarsenings, every call accepted (neither the
+  resolution bound nor the vertex-in-cell check refuses a cell of them), at least
+  4 levels deep and with cells merged, checked against long double values computed
+  in the test from the stored coordinates (never through the transfer or CellMeasure):
+  every vertex value of the linear field f = 0.25 + 1.5 x - 2 y + 0.75 z after n
+  transfers within (l + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored coordinates
+  (l the maximum cell level, M the largest coordinate of the initial mesh, |a|_1
+  the sum of the absolute slopes, F = 0.25 + M |a|_1), and the integral of independent
+  random cell values changed by at most (l + 1) 2^-48 M / rho_min (a refinement)
+  or 2^-46 sigma + 2^-50 (a coarsening) times the integral of |q| (rho_min the smallest
+  |det| / L^(D-1) and sigma the largest L / rho of the cells of both meshes, long
+  double; bound 6 of adapt_transfer.h); restriction uses the computed measures,
+  not 1/2: [1, 1 + (2^20 + 1) 2^-52] is bisected at the rounded 1 + 2^-33 and its
+  restored parent of child values 0 and 1 is exactly (2^19 + 1) / (2^20 + 1) rounded
+  once, and a small shape-regular triangle near (1.1, 1.3) (s = 7e-6, written in
+  hexadecimal) restored from child values 1 and 0 conserves the long double integral
+  within the coarsening tolerance while the weight 1/2 would miss it by more than
+  8 times that; just inside and just outside the bound (t = 2^-32, 2^-31 in 3D,
+  times 1 +- 2^-10, M = 1, fixtures chosen so that the computed value is exact):
+  [1 - t, 1], the triangle (0, 0), (1, 0), (1/2, t) and the tetrahedron (0, 0, 0),
+  (1, 0, 0), (0, 1, 0), (0, 0, t) are bisected inside, the children''s long double
+  measures adding up to the parent''s within 2^-18 of it, and refused outside; at
+  the bound exactly, [1 - 2^-32, 1] (computed rho = 2^-32 = 2^-32 M) is bisected
+  into two children of long double length exactly 2^-33 (above the children''s bound
+  2^-34 (1 - 2^-15) M), and [1 - 2^-32 + 2^-52, 1] is refused; with edges 2d long
+  (d = 2^-52) at the origin, an interval [0, 2d], a triangle (0, 0), (2d, 0), (0,
+  2d) and a tetrahedron (0, 0, 0), (2d, 0, 0), (0, 2d, 0), (0, 0, 2d) with corner
+  values 0, 1, 2 (, 3) of a linear field: the midpoint written in the test, its
+  value exactly D / 2, the two children of equal measure adding up to the parent''s
+  within 4 * 2^-52 of it, and the restored parent of children values 1/4 and 1 exactly
+  5/8, conserving the integral within 4 * 2^-52 of it; refusals: a non-simplex mesh
+  and the default 2D and 3D meshes (kUnsupported), the default 1D mesh (kShape),
+  invalid limits (kInvalidArgument), more vertices than max_entities (kOverflow)
+  and a cell whose determinant in increasing vertex index vanishes (kNumerical)
+  at construction; marks of the wrong size (kShape), a marked cell at the maximum
+  level (kOverflow naming it), a result above max_entities (kOverflow), and with
+  kNumerical (each checked by message) a simplex below the resolution bound ([1,
+  1 + d], a triangle''s refinement edge (1, 0)-(1 + d, 0), the reviewer''s triangle
+  (1, 0), (1 + 3d, 0), (1 + 3d, 2d), two disjoint triangles where a rounded midpoint
+  would put the other''s vertex inside a new edge, (13, -14), (2^56, -12), (15,
+  -14) (chosen so that a child''s floating-point determinant would vanish), the
+  three resolution simplices at the corner 1 instead of 0, and the three just outside
+  the bound) and a new cell holding a vertex it does not have (overlapping [0, 2]
+  and [1, 3], a triangle and a tetrahedron with another cell''s vertex on an edge
+  or a face), and a coarsening refused by the vertex-in-cell check (the reviewer''s
+  disjoint triangles (0, 1), (0, 0), (1, 1 + d) and (1/8, 1 + d), (3/8, 1 + d),
+  (1/4, 5/4): the restored first holds (1/8, 1 + d) within the slack), each leaving
+  the mesh (cells, vertices, tags, levels, roots, root count and limits) and every
+  field of the transfer unchanged.'
+status: verified
 inputs:
 - kernels/mesh/adapt
 - research/interfaces/mesh_adapt.json
-evidence: []
+evidence:
+- EVD-MESH-ADAPT-REVIEW-6
+- EVD-MESH-ADAPT-DEBUG-GCC-2
+- EVD-MESH-ADAPT-RELEASE-GCC-2
+- EVD-MESH-ADAPT-DEBUG-CLANG-2
+- EVD-MESH-ADAPT-RELEASE-CLANG-2
+input_hashes:
+  claim: 56142333fdb0418cce91e13710839fc7bb3eb467a7e8e1c1e91c2aca9095119c
+  kernels: 1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9
+  kernels/mesh: 94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd
+  kernels/mesh/adapt: 08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a
+  research/interfaces/mesh_adapt.json: 081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554
+sealed_at: '2026-12-30T00:45:15+00:00'
+sealed_commit: 589932bbac6fba24d412cc02fd48fdacb604e726

@@ -9,3 +9,7 @@
 {"commit": "45ecd0343e77e39b3d3aa63051d723bdf28871f0", "context": "CTX-K-MESH-ADAPT", "event": "evidence:pass", "note": "EVD-MESH-ADAPT-RELEASE-GCC-2 test by claude", "time": "2026-12-29T23:32:02+00:00"}
 {"commit": "0840b1ad00004f329135708991e545d392f03daa", "context": "CTX-K-MESH-ADAPT", "event": "evidence:pass", "note": "EVD-MESH-ADAPT-DEBUG-CLANG-2 test by claude", "time": "2026-12-30T00:14:19+00:00"}
 {"commit": "1d1f4274908bda0c5246c00a81e9223589804458", "context": "CTX-K-MESH-ADAPT", "event": "evidence:pass", "note": "EVD-MESH-ADAPT-RELEASE-CLANG-2 test by claude", "time": "2026-12-30T00:37:57+00:00"}
+{"commit": "589932bbac6fba24d412cc02fd48fdacb604e726", "context": "CTX-K-MESH-ADAPT", "event": "claim:seal", "note": "CLM-MESH-ADAPT-TREE", "time": "2026-12-30T00:45:14+00:00"}
+{"commit": "589932bbac6fba24d412cc02fd48fdacb604e726", "context": "CTX-K-MESH-ADAPT", "event": "claim:seal", "note": "CLM-MESH-ADAPT-BISECTION", "time": "2026-12-30T00:45:15+00:00"}
+{"commit": "589932bbac6fba24d412cc02fd48fdacb604e726", "context": "CTX-K-MESH-ADAPT", "event": "claim:seal", "note": "CLM-MESH-ADAPT-RED-GREEN", "time": "2026-12-30T00:45:15+00:00"}
+{"commit": "589932bbac6fba24d412cc02fd48fdacb604e726", "context": "CTX-K-MESH-ADAPT", "event": "glue", "manifest_hash": "dad4c5ac0bf6c8ec53371c8f53a2e9c74f68b9443d4fe6ae2752ad60001df8e2", "time": "2026-12-30T00:45:25+00:00"}
