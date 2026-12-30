@@ -333,7 +333,8 @@ TYPED_TEST(Multiplicity, StartVectorsAndDeterminism) {
     const Call<T> second = Solve<T>(op.op, p, false);
     ASSERT_TRUE(first.status.ok());
     ASSERT_TRUE(second.status.ok());
-    EXPECT_TRUE(CheckPair<T>(a, nullptr, first.out, 0, TauR<T>(), 0.0));
+    EXPECT_TRUE(CheckAll<T>(a, nullptr, first.out, {Cx(9.0L, 0.0L)}, p.which,
+                            0.0, TauR<T>(), 0.0, 1.0L));
     // Bit for bit: the bit patterns of every output.
     EXPECT_EQ(Bits(first.out.values.view()(0)),
               Bits(second.out.values.view()(0)));

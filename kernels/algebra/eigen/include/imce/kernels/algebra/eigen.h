@@ -81,7 +81,12 @@
  *    with @f$|x_i| \ge (1 - 2^{-10}) M@f$ (the modulus for a complex
  *    vector) is made positive (a complex vector is multiplied by the unit
  *    number that makes it real and positive, and its imaginary part there
- *    is set to 0);
+ *    is set to 0). For a complex vector the element is chosen before this
+ *    multiplication, whose rounding to `T` changes each modulus by less
+ *    than a relative @f$2^{-20}@f$: in the returned vector that element is
+ *    real and positive, its modulus at least @f$(1 - 2^{-10})(1 -
+ *    2^{-20}) M@f$, and every earlier modulus below @f$(1 - 2^{-10})(1 +
+ *    2^{-20}) M@f$ (@f$M@f$ of the returned vector);
  * 3. @f$\lambda@f$ is the Rayleigh quotient @f$x^H A x / x^H B x@f$ of
  *    that rounded vector, evaluated from Apply() in `double`;
  * 4. its residual @f$\rho = \|A x - \lambda B x\|_2@f$ is evaluated in
@@ -2080,9 +2085,8 @@ class Solver {
     q.xr = p.xr;
     q.xi = p.xi;
     for (T& e : q.xi) {
-      e = -e;
+      e = e == T{0} ? T{0} : -e;  // the exact conjugate, no negative zero
     }
-    q.xi[Z(SignIndex(q))] = T{0};
     return AssessComplex(q, false);
   }
 

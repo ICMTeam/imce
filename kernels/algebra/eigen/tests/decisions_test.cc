@@ -33,14 +33,19 @@
 #include <complex>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include "eigen_test_support.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/linalg/blas_options.h"
+#include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/algebra/eigen.h"
+#include "imce/kernels/algebra/matrix_operators.h"
 
 namespace imce::internal_eigen_test {
 namespace {
@@ -367,13 +372,36 @@ TYPED_TEST(Decisions, RepeatedConjugatePairsStayTogether) {
   EXPECT_TRUE(Conjugates<T>(run.out));
 }
 
+// Counts the applications of a dense operator and fails from call
+// `fail_at` on (0: never).
+template <class T>
+struct Counted {
+  const Dense<T>* inner = nullptr;
+  std::int64_t* calls = nullptr;
+  std::int64_t fail_at = 0;
+
+  Status operator()(Transpose t, const ReadOnlyArrayView<T, 1>& x,
+                    const ArrayView<T, 1>& y) const noexcept {
+    ++*calls;
+    if (fail_at > 0 && *calls >= fail_at) {
+      return Status(ErrorCode::kProvider, "counted failure");
+    }
+    return inner->op.Apply(t, T{1}, x, T{0}, y);
+  }
+};
+
 // +-i beside 0 from e_1 with no restart: Arnoldi applies A three times;
 // both members of the pair are assessed, each with A applied to the real
-// and the imaginary part of its vector, so A is applied 3 + 2 + 2 times.
+// and the imaginary part of its vector, so A is applied 3 + 2 + 2 times,
+// as an operator counting its calls observes and the report says; a
+// failure of the sixth call (the second member's assessment) is returned.
 TYPED_TEST(Decisions, TheSecondMemberIsAssessed) {
   using T = TypeParam;
   const Matrix a = BlockDiagonal({Block{0.0, 1.0}, Block{0.0, 0.0}});
-  const Dense<T> op(a);
+  const Dense<T> dense(a);
+  std::int64_t calls = 0;
+  const auto op = *MakeCallbackOperator<T>(3, 3, MemorySpace::kHost,
+                                           Counted<T>{&dense, &calls, 0});
   const Array<T, 1> e1 = VectorOf<T>({1.0, 0.0, 0.0});
   const ReadOnlyArrayView<T, 1> view = e1.view();
   EigenOptions<T> o;
@@ -385,13 +413,53 @@ TYPED_TEST(Decisions, TheSecondMemberIsAssessed) {
   o.max_iterations = 0;
   o.relative_tolerance = TauR<T>();
   o.absolute_tolerance = 1e-6;
-  const Call<T> run = Solve<T>(op.op, o, true);
+  const Call<T> run = Solve<T>(op, o, true);
   ASSERT_TRUE(run.status.ok()) << run.status.message();
+  EXPECT_EQ(calls, 7);
   EXPECT_EQ(run.report.operator_applications, 7);
   EXPECT_TRUE(CheckAll<T>(a, nullptr, run.out,
                           {Cx(0.0L, 1.0L), Cx(0.0L, -1.0L)}, o.which, 0.0,
                           TauR<T>(), 1e-6, 1.0L));
   EXPECT_TRUE(Conjugates<T>(run.out));
+  std::int64_t failing_calls = 0;
+  const auto failing = *MakeCallbackOperator<T>(
+      3, 3, MemorySpace::kHost, Counted<T>{&dense, &failing_calls, 6});
+  const Call<T> failed = Solve<T>(failing, o, true);
+  EXPECT_EQ(failed.status.code(), ErrorCode::kProvider);
+  EXPECT_EQ(failed.status.message(), "counted failure");
+  EXPECT_EQ(failing_calls, 6);
+}
+
+// Float Arnoldi from e_1 (the basis e_1, e_2) on [[17/128, -(1023/1024)^2],
+// [1, -17/128]], eigenvalues +-i c, c^2 = (1023/1024)^2 - (17/128)^2, the
+// eigenvector (17/128 + i c, 1) with moduli in the ratio 1023/1024, just at
+// the sign threshold 1 - 2^-10: the rounding of the rotation can move the
+// first element below it. The second vector is still the exact conjugate
+// of the first, both normalised, with the sign rule and residuals checked.
+TEST(DecisionsArnoldi, TheConjugateOfARoundedVectorIsExact) {
+  Matrix a(2);
+  const double r = 1023.0 / 1024.0;
+  a(0, 0) = 17.0 / 128.0;
+  a(0, 1) = -(r * r);
+  a(1, 0) = 1.0;
+  a(1, 1) = -17.0 / 128.0;
+  const Dense<float> op(a);
+  const Array<float, 1> e1 = VectorOf<float>({1.0, 0.0});
+  const ReadOnlyArrayView<float, 1> view = e1.view();
+  EigenOptions<float> o;
+  o.method = EigenMethod::kArnoldi;
+  o.problem = EigenProblem::kNonsymmetric;
+  o.which = EigenWhich::kLargestMagnitude;
+  o.count = 2;
+  o.start = &view;
+  o.max_iterations = 0;
+  o.relative_tolerance = 1e-3;
+  const Call<float> run = Solve<float>(op.op, o, true);
+  ASSERT_TRUE(run.status.ok()) << run.status.message();
+  EXPECT_TRUE(
+      CheckCall<float>(a, nullptr, run.out, run.status, run.report, 1e-3, 0.0));
+  EXPECT_TRUE(Conjugates<float>(run.out));
+  EXPECT_GT(run.out.lambda(0).imag(), 0.0L);
 }
 
 // Shift-invert Arnoldi nearest 0 with a basis of 3 from e_1 and no

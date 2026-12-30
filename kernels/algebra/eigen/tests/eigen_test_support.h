@@ -33,8 +33,12 @@
 //                                                  Apply() rounds it)
 //   |rho - R| <= (k + 2) u S + n 2^-52 R          (the reported residual)
 //   |x^H B x - 1| <= 4 n u                        (normalisation)
-// and the first element of magnitude at least (1 - 2^-10) of the largest
-// is real and positive.
+// and the sign rule: for a real vector (every imaginary part 0) the first
+// element of magnitude at least (1 - 2^-10) of the largest M is real and
+// positive; for a complex one (chosen before the final rotation, whose
+// rounding moves each modulus by less than a relative 2^-20) some element
+// of modulus at least (1 - 2^-10)(1 - 2^-20) M is real and positive and
+// every element before it has modulus below (1 - 2^-10)(1 + 2^-20) M.
 #ifndef IMCE_KERNELS_ALGEBRA_EIGEN_TESTS_EIGEN_TEST_SUPPORT_H_
 #define IMCE_KERNELS_ALGEBRA_EIGEN_TESTS_EIGEN_TEST_SUPPORT_H_
 
@@ -592,6 +596,28 @@ struct Checked {
   long double scale = 0.0L;  // ||B x||_2
 };
 
+// The sign rule of the file comment on vector x.
+inline bool SignRule(const std::vector<Cx>& x) {
+  long double largest = 0.0L;
+  for (const Cx& e : x) {
+    largest = std::max(largest, std::abs(e));
+  }
+  const bool real = std::all_of(x.begin(), x.end(),
+                                [](const Cx& e) { return e.imag() == 0.0L; });
+  const long double slack = real ? 0.0L : 0x1p-20L;
+  const long double bar = largest * (1.0L - 0x1p-10L);
+  for (const Cx& e : x) {
+    const long double m = std::abs(e);
+    if (m >= bar * (1.0L - slack) && e.real() > 0.0L && e.imag() == 0.0L) {
+      return true;  // the sign element
+    }
+    if (m >= bar * (1.0L + slack)) {
+      return false;
+    }
+  }
+  return false;
+}
+
 // The checks of the file comment for pair j of `out` (B null: B = I).
 // With `converged` false the residual bound R <= theta is not required
 // (a pair returned by a call that did not converge).
@@ -660,19 +686,9 @@ template <class T>
            << "pair " << j
            << ": x^H B x - 1 = " << static_cast<double>(std::abs(xbx - 1.0L));
   }
-  long double largest = 0.0L;
-  for (const Cx& e : x) {
-    largest = std::max(largest, std::abs(e));
-  }
-  for (index_t i = 0; i < n; ++i) {
-    if (std::abs(x[Z(i)]) >= largest * (1.0L - 0x1p-10L)) {
-      if (x[Z(i)].real() <= 0.0L || x[Z(i)].imag() != 0.0L) {
-        return ::testing::AssertionFailure()
-               << "pair " << j << ": sign element " << i << " is not real "
-               << "and positive";
-      }
-      break;
-    }
+  if (!SignRule(x)) {
+    return ::testing::AssertionFailure()
+           << "pair " << j << ": the sign element is not real and positive";
   }
   return ::testing::AssertionSuccess();
 }
@@ -734,6 +750,7 @@ template <class T>
                                     EigenWhich which, double sigma,
                                     double tau_r, double tau_a,
                                     long double factor) {
+  index_t first = 0;  // the first member of the previous group
   for (index_t j = 0; j < out.k(); ++j) {
     Checked c;
     ::testing::AssertionResult pair =
@@ -753,11 +770,19 @@ template <class T>
              << static_cast<double>(mu.real()) << ", "
              << static_cast<double>(mu.imag()) << ")";
     }
-    if (j > 0 && Before(which, static_cast<long double>(sigma), out.lambda(j),
-                        out.lambda(j - 1))) {
-      return ::testing::AssertionFailure()
-             << "pairs " << j - 1 << " and " << j << " are out of order";
+    // The order of eigen.h, a conjugate pair (+ first, exact conjugates
+    // adjacent) as a unit placed by its first member.
+    const bool second = j > 0 && out.lambda(j - 1).imag() > 0.0L &&
+                        out.lambda(j) == std::conj(out.lambda(j - 1));
+    if (second) {
+      continue;
     }
+    if (j > 0 && Before(which, static_cast<long double>(sigma), out.lambda(j),
+                        out.lambda(first))) {
+      return ::testing::AssertionFailure()
+             << "pairs " << first << " and " << j << " are out of order";
+    }
+    first = j;
   }
   return ::testing::AssertionSuccess();
 }
