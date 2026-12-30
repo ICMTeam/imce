@@ -1,0 +1,71 @@
+kind: Evidence
+id: EVD-OPTIMIZE-DEBUG-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 22871d5311c32d9a90ea66ae001a9d7c7bcf2e75
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-g++-15 --timeout
+  7200 -R '^imce[.]kernels[.]optimize[.]' -V
+recorded_at: '2026-12-30T20:03:52+00:00'
+sources:
+- path: .imce-evidence/CTX-K-OPTIMIZE/debug-gcc-1.log
+  sha256: 7c2f4b2c0a5bc433a80126f023b0dedf547f65e099186e8779734881dedbe6e6
+  size: 170727
+  excerpt: '306: [==========] 16 tests from 1 test suite ran. (31 ms total)
+
+    306: [  PASSED  ] 16 tests.
+
+    7/9 Test #306: imce.kernels.optimize.unconstrained ..........   Passed    0.04
+    sec
+
+    test 307
+
+    307: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-g++-15"
+    "--target" "imce_kernels_optimize_no_exceptions"
+
+    307: Test timeout computed to be: 7200
+
+    8/9 Test #307: imce.kernels.optimize.no_exceptions ..........   Passed    0.07
+    sec
+
+    test 308
+
+    308: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/optimize/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-g++-15" "-DWORK=<remote>/work/build/cpu-debug-g++-15/kernels/opti
+
+    308: Test timeout computed to be: 7200
+
+    308: doxygen exit: 0
+
+    9/9 Test #308: imce.kernels.optimize.docs ...................   Passed    0.24
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 9
+
+    Label Time Summary:
+
+    docs       =   0.24 sec*proc (1 test)
+
+    kernels    =   0.47 sec*proc (9 tests)
+
+    Total Test time (real) =   0.49 sec
+
+    == imce-os remote 44678f89481ee827326bc08f109dbbf1 exit 0
+
+    == imce-os remote: exit status 0, inputs digest c89c7780e5d565b1ec7248cb68a872dc9644b7b7241284392cc8e25080c32d15
+    on the host before and after'
+tested_inputs:
+  kernels: 94af799944d7c8b1f9548558f97e1310f376077d77b5103cf3beb1cf3a262141
+  kernels/optimize: 8a627b2f7a915914edef78870236942ff1411001fe73af8d1c0214496d1aff35
+supports:
+- CLM-OPTIMIZE-METHODS
+claim_specs:
+  CLM-OPTIMIZE-METHODS: 31d90e414ad8d55c036bed26500f3e518ffe555438c7b4f40f1b4180d40ace62
+config: gcc-15
+input_exports:
+  CTX-K-NONLINEAR: a0d84e307bb03fdd23937891cce1cbae8a947775d1b2cae4fb39aadec3e76852
+subject: 5f1dd0fd389d3b4d211ffb6309da7465511beff92e401ffa21dd308425b94993

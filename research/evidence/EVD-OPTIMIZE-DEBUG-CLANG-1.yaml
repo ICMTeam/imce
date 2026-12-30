@@ -1,0 +1,71 @@
+kind: Evidence
+id: EVD-OPTIMIZE-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 90622614449667ed53dc5515ad10315335761c21
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]optimize[.]' -V
+recorded_at: '2026-12-30T20:51:06+00:00'
+sources:
+- path: .imce-evidence/CTX-K-OPTIMIZE/debug-clang-1.log
+  sha256: 7cd84860df1356a11ee2f73becd2a4fa8a6901bcbbacd78ce5cf3836d0463604
+  size: 170883
+  excerpt: '306: [==========] 16 tests from 1 test suite ran. (31 ms total)
+
+    306: [  PASSED  ] 16 tests.
+
+    7/9 Test #306: imce.kernels.optimize.unconstrained ..........   Passed    0.04
+    sec
+
+    test 307
+
+    307: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-clang++-21"
+    "--target" "imce_kernels_optimize_no_exceptions"
+
+    307: Test timeout computed to be: 7200
+
+    8/9 Test #307: imce.kernels.optimize.no_exceptions ..........   Passed    0.10
+    sec
+
+    test 308
+
+    308: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/optimize/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-clang++-21" "-DWORK=<remote>/work/build/cpu-debug-clang++-21/kern
+
+    308: Test timeout computed to be: 7200
+
+    308: doxygen exit: 0
+
+    9/9 Test #308: imce.kernels.optimize.docs ...................   Passed    0.20
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 9
+
+    Label Time Summary:
+
+    docs       =   0.20 sec*proc (1 test)
+
+    kernels    =   0.44 sec*proc (9 tests)
+
+    Total Test time (real) =   0.47 sec
+
+    == imce-os remote 6739423fab3c7aee0316950740013f74 exit 0
+
+    == imce-os remote: exit status 0, inputs digest c89c7780e5d565b1ec7248cb68a872dc9644b7b7241284392cc8e25080c32d15
+    on the host before and after'
+tested_inputs:
+  kernels: 94af799944d7c8b1f9548558f97e1310f376077d77b5103cf3beb1cf3a262141
+  kernels/optimize: 8a627b2f7a915914edef78870236942ff1411001fe73af8d1c0214496d1aff35
+supports:
+- CLM-OPTIMIZE-METHODS
+claim_specs:
+  CLM-OPTIMIZE-METHODS: 31d90e414ad8d55c036bed26500f3e518ffe555438c7b4f40f1b4180d40ace62
+config: clang-21
+input_exports:
+  CTX-K-NONLINEAR: a0d84e307bb03fdd23937891cce1cbae8a947775d1b2cae4fb39aadec3e76852
+subject: 5f1dd0fd389d3b4d211ffb6309da7465511beff92e401ffa21dd308425b94993

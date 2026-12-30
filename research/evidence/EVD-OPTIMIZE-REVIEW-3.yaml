@@ -1,0 +1,20 @@
+kind: Evidence
+id: EVD-OPTIMIZE-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: d9a11e79067f18e95d0445cdc5e32a89e2660064
+command: tools/imce-os review CTX-K-OPTIMIZE --notes notes3.md
+recorded_at: '2026-12-30T19:04:37+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OPTIMIZE/review-d9a11e7.md
+  sha256: d4e6c6e474a1f375825994e1f1467a91e88f6acedddff59f882b07e54d923475
+tested_inputs:
+  kernels/optimize: a425dc6767161fe27dc2391bf5d4618a9dcdc9ef5fae644b4470203bb8598fa6
+supports:
+- CLM-OPTIMIZE-METHODS
+claim_specs:
+  CLM-OPTIMIZE-METHODS: 6b9a572fa189aa8241be99307c5a1819de49fbcdaec5a2f2837a936a1aabfea1
+input_exports:
+  CTX-K-NONLINEAR: a0d84e307bb03fdd23937891cce1cbae8a947775d1b2cae4fb39aadec3e76852
+subject: f3b722c771975bf3e4258496f22270e6d14f5e1a97f78ee3fa34b541faeea9b9
