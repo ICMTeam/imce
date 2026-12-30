@@ -1,0 +1,44 @@
+kind: Evidence
+id: EVD-EIGEN-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 910f92972d9f93b0c4d781bfd81082e420fbab8a
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]eigen[.]' -V
+recorded_at: '2026-12-30T06:26:15+00:00'
+sources:
+- path: .imce-evidence/CTX-K-EIGEN/debug-clang-1.log
+  sha256: 3175f1eafd46f71f58b18b54a37d26e0df2cbae3fc3708ec95e39246db724244
+  size: 168530
+  excerpt: "201: [  PASSED  ] 18 tests.\n7/9 Test #201: imce.kernels.algebra.eigen.refusals\
+    \ ........   Passed    0.04 sec\ntest 202\n202: Test command: /usr/bin/cmake\
+    \ \"--build\" \"<remote>/work/build/cpu-debug-clang++-21\" \"--target\" \"imce_kernels_algebra_eigen_no_exceptions\"\
+    \n202: Test timeout computed to be: 7200\n8/9 Test #202: imce.kernels.algebra.eigen.no_exceptions\
+    \ ...   Passed    0.10 sec\ntest 203\n203: Test command: /usr/bin/cmake \"-DDOXYGEN=/usr/bin/doxygen\"\
+    \ \"-DINPUT=<remote>/work/kernels/algebra/eigen/include\" \"-DSTRIP=<remote>/work\"\
+    \ \"-DBUILD=<remote>/work/build/cpu-debug-clang++-21\" \"-DWORK=<remote>/work/build/cpu-debug-clang++-21\n\
+    203: Test timeout computed to be: 7200\n203: doxygen exit: 0\n9/9 Test #203:\
+    \ imce.kernels.algebra.eigen.docs ............   Passed    0.13 sec\nThe following\
+    \ tests passed:\n\timce.kernels.algebra.eigen.failures\n100% tests passed out\
+    \ of 9\nLabel Time Summary:\ndocs       =   0.13 sec*proc (1 test)\nkernels\
+    \    =   9.54 sec*proc (9 tests)\nTotal Test time (real) =   9.57 sec\n== imce-os\
+    \ remote bfae25be0a69fba171aa2a6d24113d6b exit 0\n== imce-os remote: exit status\
+    \ 0, inputs digest b320f13a94eeffb2b9c310b0b5a1eedd3788a3bb46ac40e9d168207f2dc14a25\
+    \ on the host before and after"
+tested_inputs:
+  kernels: 8f764cd157bef6335fe4853a34b05bb776dfcaf1488681a0ed8d3252cb286dcc
+  kernels/algebra: 4f5e8ed3b289aee8e85ca62e11719dc3e1e4b86d67e6694297227d0f8f2833ef
+  kernels/algebra/eigen: e20bd21f0a30551595608742601b2304dd84d02ba1c7ac7633f6e8d3f760a101
+supports:
+- CLM-EIGEN-METHODS
+claim_specs:
+  CLM-EIGEN-METHODS: 12fc45f6660466e9e66e844e73c87b3b2f29baec4187f6e60b519c5c6a1e8ab0
+config: clang-21
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-F-FACTOR: e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: c0206a20c5ac7a8cdd2410f138c93bb9abf1d06ab0111b769a8e83a75d22e741
