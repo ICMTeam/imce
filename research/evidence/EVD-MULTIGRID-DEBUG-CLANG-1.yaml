@@ -1,0 +1,43 @@
+kind: Evidence
+id: EVD-MULTIGRID-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 80b7f71a9fb374bdf2fb6a727abae1ddbc19f79c
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]multigrid[.]' -V
+recorded_at: '2026-12-30T14:04:34+00:00'
+sources:
+- path: .imce-evidence/CTX-K-MULTIGRID/debug-clang-1.log
+  sha256: 68b7fdf46d3342933356b6a364119020b10da30bac47d71a4354d8fea26b80a3
+  size: 181282
+  excerpt: "217: [  PASSED  ] 14 tests.\n6/8 Test #217: imce.kernels.algebra.multigrid.transfer\
+    \ ........   Passed    0.06 sec\ntest 218\n218: Test command: /usr/bin/cmake\
+    \ \"--build\" \"<remote>/work/build/cpu-debug-clang++-21\" \"--target\" \"imce_kernels_algebra_multigrid_no_exceptions\"\
+    \n218: Test timeout computed to be: 7200\n7/8 Test #218: imce.kernels.algebra.multigrid.no_exceptions\
+    \ ...   Passed    0.10 sec\ntest 219\n219: Test command: /usr/bin/cmake \"-DDOXYGEN=/usr/bin/doxygen\"\
+    \ \"-DINPUT=<remote>/work/kernels/algebra/multigrid/include\" \"-DSTRIP=<remote>/work\"\
+    \ \"-DBUILD=<remote>/work/build/cpu-debug-clang++-21\" \"-DWORK=<remote>/work/build/cpu-debug-clang+\n\
+    219: Test timeout computed to be: 7200\n219: doxygen exit: 0\n8/8 Test #219:\
+    \ imce.kernels.algebra.multigrid.docs ............   Passed    0.12 sec\nThe\
+    \ following tests passed:\n\timce.kernels.algebra.multigrid.failures\n100% tests\
+    \ passed out of 8\nLabel Time Summary:\ndocs       =   0.12 sec*proc (1 test)\n\
+    kernels    =  25.50 sec*proc (8 tests)\nTotal Test time (real) =  25.53 sec\n\
+    == imce-os remote e77b630d22a93fa6a7d937e4460dbabf exit 0\n== imce-os remote:\
+    \ exit status 0, inputs digest 8845873b1429855b1734f36d79a53c16ac6cd8f0e80b44dda7c9c823cf230611\
+    \ on the host before and after"
+tested_inputs:
+  kernels: b0e46bf77cf681fcb29fae1916352c3457625b2a1235e2af0fa71e2027ff84d5
+  kernels/algebra: 7e0354776077c0f55d5566088ef2aaa990ad8ba9be6284bb7d37382e7d201e7a
+  kernels/algebra/multigrid: 5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519
+supports:
+- CLM-MULTIGRID-METHODS
+claim_specs:
+  CLM-MULTIGRID-METHODS: bc06856d7aef69e0d7fa769c2599b9964688241f6a25f6f2e60b791e28554fbe
+config: clang-21
+input_exports:
+  CTX-K-PRECOND: 8d970d62134fa698c02fd4fe3bd78d7695d44dac0414846a89a74552b4aec230
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 2a2558c5cbabe6e781074cfc2be0bd10e52f9024715e4f043c67ecce19f47050
