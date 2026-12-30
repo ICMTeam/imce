@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-EIGEN-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: 9a78e2331604d74e3372fba2420aa72b3b702b5e
+command: tools/imce-os review CTX-K-EIGEN --notes notes4.md --since a3b6c3e
+recorded_at: '2026-12-30T04:27:05+00:00'
+sources:
+- path: research/evidence/files/CTX-K-EIGEN/review-9a78e23.md
+  sha256: 66394f3eecc65105caa322a4bcee69506aef7df1498ef0c1c18d1ed9d7a22b1a
+tested_inputs:
+  kernels/algebra/eigen: 8c1ceb2c1ed4321404a28ecd402638f6fa98369fd9e6f7a1845c3d665f0e3c6d
+supports:
+- CLM-EIGEN-METHODS
+claim_specs:
+  CLM-EIGEN-METHODS: 1f6edafbc69ac2f247788fe32bf90165b74402dfb964fae7e30b684c4abb90d8
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-F-FACTOR: e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 550fd9e51181152f36e924968341908aedf95b08496eceff8d338cdec09cbd19
