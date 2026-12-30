@@ -35,10 +35,12 @@
 //   |x^H B x - 1| <= 4 n u                        (normalisation)
 // and the sign rule: for a real vector (every imaginary part 0) the first
 // element of magnitude at least (1 - 2^-10) of the largest M is real and
-// positive; for a complex one (chosen before the final rotation, whose
-// rounding moves each modulus by less than a relative 2^-20) some element
-// of modulus at least (1 - 2^-10)(1 - 2^-20) M is real and positive and
-// every element before it has modulus below (1 - 2^-10)(1 + 2^-20) M.
+// positive; for a complex one only a property of the returned vector is
+// checked (the final rotation's rounding moves each modulus by less than a
+// relative 2^-20, and which element was chosen before it is not claimed):
+// some element of modulus at least (1 - 2^-10)(1 - 2^-20) M is real and
+// positive and every element before it has modulus below
+// (1 - 2^-10)(1 + 2^-20) M.
 #ifndef IMCE_KERNELS_ALGEBRA_EIGEN_TESTS_EIGEN_TEST_SUPPORT_H_
 #define IMCE_KERNELS_ALGEBRA_EIGEN_TESTS_EIGEN_TEST_SUPPORT_H_
 

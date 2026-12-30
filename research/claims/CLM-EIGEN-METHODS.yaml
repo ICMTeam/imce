@@ -19,10 +19,11 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   they stand for; the inner solves are SolveKrylov() (PCG with B, MINRES or GMRES with A -
   sigma B) from x = 0, and a failure of A or B inside one is returned unchanged. Every returned
   pair has one acceptance, whatever the method: the vector normalised (x^H B x = 1, or ||x||_2
-  = 1), its sign fixed (the first element of modulus at least (1 - 2^-10) of the largest made
-  real and positive; for a complex vector chosen before the rotation, so in the returned vector
-  it is real and positive with modulus at least (1 - 2^-10)(1 - 2^-20) of the largest and
-  every earlier modulus below (1 - 2^-10)(1 + 2^-20) of it), lambda its Rayleigh quotient
+  = 1), its sign fixed (for a real vector, the first element of modulus at least (1 - 2^-10)
+  of the largest is positive; for a complex vector, the claim is only this property of the
+  returned vector: some element is real and positive with modulus at least (1 - 2^-10)(1 -
+  2^-20) of the largest and every earlier modulus is below (1 - 2^-10)(1 + 2^-20) of it; which
+  element the implementation picks before its rotation is not claimed), lambda its Rayleigh quotient
   and rho = ||A x - lambda B x||_2 evaluated from Apply() on the returned vector (Arnoldi
   works on conjugate groups, a pair as GeneralEigenvalues() lists it, ordered, selected and
   restarted as units by the eigenvalue their first member stands for; both members of a selected
@@ -45,7 +46,8 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   most nonzeros of a row of A and B, u = 2^-24 or 2^-53, R = ||A x - lambda B x||_2, S = ||
   |A| |x| + |lambda| |B| |x| ||_2, theta = max(tau_a, tau_r |lambda| ||B x||_2)): finite,
   R <= theta (1 + n 2^-52) + (k + 2) u S for a converged pair, the reported residual within
-  (k + 2) u S + n 2^-52 R of R, |x^H B x - 1| <= 4 n u, and the sign rule; they check each
+  (k + 2) u S + n 2^-52 R of R, |x^H B x - 1| <= 4 n u, and the sign property as stated (exact for a real vector, of the
+  returned vector for a complex one); they check each
   returned lambda_j within f R_j (1 + 2^-30) + 8 u |mu_j| of the j-th wanted exact eigenvalue
   mu_j, in the stated order, with f = 1 for a symmetric standard problem, f = 1 / sqrt(lambda_min(B))
   for a generalised symmetric one, f = kappa_F(V) for a diagonalisable non-symmetric one (Bauer-Fike,
