@@ -45,7 +45,6 @@ using multigrid_test::AllFinite;
 using multigrid_test::Csr;
 using multigrid_test::Dense;
 using multigrid_test::DenseOf;
-using multigrid_test::Entry;
 using multigrid_test::HostVector;
 using multigrid_test::MaxAbs;
 using multigrid_test::ModelProblem;

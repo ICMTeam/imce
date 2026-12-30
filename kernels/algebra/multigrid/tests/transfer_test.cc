@@ -55,6 +55,7 @@ constexpr long double Tolerance() {
 template <class T>
 CsrMatrix<T> TwiceIdentity(index_t n) {
   std::vector<Entry> e;
+  e.reserve(static_cast<std::size_t>(n));
   for (index_t i = 0; i < n; ++i) {
     e.push_back({i, i, 2.0});
   }

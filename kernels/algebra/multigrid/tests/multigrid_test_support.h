@@ -61,8 +61,12 @@ Array<T, 1> HostVector(const std::vector<double>& values) {
 template <class T>
 std::vector<double> Values(const Array<T, 1>& a) {
   std::vector<double> out(static_cast<std::size_t>(a.extents().extent(0)));
+  const auto v = a.view();
+  if (v.data() == nullptr) {
+    return out;
+  }
   for (std::size_t i = 0; i < out.size(); ++i) {
-    out[i] = static_cast<double>(a.view()(static_cast<index_t>(i)));
+    out[i] = static_cast<double>(v(static_cast<index_t>(i)));
   }
   return out;
 }

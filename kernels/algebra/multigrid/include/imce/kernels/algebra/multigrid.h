@@ -859,9 +859,7 @@ class Cycler {
     Residual(l);
     Multiply(levels_[l].r, r_[l], b_[l + 1], false);
     std::fill(x_[l + 1].begin(), x_[l + 1].end(), T{0});
-    if (l + 2 == levels_.size()) {
-      Run(l + 1, MultigridCycle::kV);
-    } else if (kind == MultigridCycle::kV) {
+    if (l + 2 == levels_.size() || kind == MultigridCycle::kV) {
       Run(l + 1, MultigridCycle::kV);
     } else if (kind == MultigridCycle::kW) {
       Run(l + 1, MultigridCycle::kW);

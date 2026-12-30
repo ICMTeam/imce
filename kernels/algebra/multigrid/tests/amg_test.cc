@@ -11,6 +11,8 @@
 // - classical coarsening of a 4 x 4 matrix with a weak negative and a
 //   positive off-diagonal entry: C-points 1 and 3, weights 1/2 and
 //   17/32 (exact binary fractions);
+// - classical coarsening of a permuted path, where the rise of lambda at
+//   the neighbours of new F-points decides the C-points {0, 2, 5};
 // - smoothed aggregation: the aggregates {0, 1}, {2, 3, 4}, {5, 6} of
 //   tridiag(-1, 2, -1) and {0, 1, 3, 6}, {2, 4, 5, 7, 8} of the 3 x 3
 //   five-point Laplacian, with and without a weak coupling and with an
@@ -20,6 +22,7 @@
 //   (float) times its largest entry.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -182,6 +185,30 @@ TYPED_TEST(AmgTest, ClassicalWeakAndPositiveEntries) {
   EXPECT_EQ(Dense(m->prolongation(0)), p);
 }
 
+TYPED_TEST(AmgTest, ClassicalRaisesLambdaOfNeighboursOfNewFPoints) {
+  using T = TypeParam;
+  // The path 4 - 0 - 1 - 5 - 3 - 2 (a_ii = 2, a_ij = -1 on its edges):
+  // lambda = 2, 2, 1, 2, 1, 2 for points 0..5. Point 0 becomes C, its
+  // neighbours 1 and 4 F; F-point 1 depends on the undecided point 5, whose
+  // lambda rises to 3, so 5 becomes C (without that rise 3 would be taken,
+  // the smaller index of lambda 2), then 3 is F and lambda_2 = 2, so 2 is
+  // C: C = {0, 2, 5} with coarse indices 0, 1, 2. Rows 1 and 3 interpolate
+  // 1/2 from both C-neighbours, row 4 alpha = 1, w = 1/2 from point 0.
+  const std::vector<Entry> e = {
+      {0, 0, 2.0},  {0, 1, -1.0}, {0, 4, -1.0}, {1, 0, -1.0},
+      {1, 1, 2.0},  {1, 5, -1.0}, {2, 2, 2.0},  {2, 3, -1.0},
+      {3, 2, -1.0}, {3, 3, 2.0},  {3, 5, -1.0}, {4, 0, -1.0},
+      {4, 4, 2.0},  {5, 1, -1.0}, {5, 3, -1.0}, {5, 5, 2.0}};
+  const CsrMatrix<T> a = Csr<T>(6, 6, e);
+  Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(
+      a, Method(AlgebraicCoarsening::kClassical), TwoLevels(), nullptr);
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  const std::vector<long double> p = {1.0L, 0.0L, 0.0L, 0.5L, 0.0L, 0.5L,
+                                      0.0L, 1.0L, 0.0L, 0.0L, 0.5L, 0.5L,
+                                      0.5L, 0.0L, 0.0L, 0.0L, 0.0L, 1.0L};
+  EXPECT_EQ(Dense(m->prolongation(0)), p);
+}
+
 TYPED_TEST(AmgTest, ClassicalIsolatedPointHasNoInterpolation) {
   using T = TypeParam;
   // tridiag(-1, 2, -1) of order 3 and a point without off-diagonal
@@ -223,13 +250,14 @@ TYPED_TEST(AmgTest, AggregationOfTheTwoDimensionalLaplacian) {
   // joins the aggregate of 3 (its first neighbour), 7 that of 4.
   std::vector<double> dense(81, 0.0);
   for (int i = 0; i < 9; ++i) {
-    dense[static_cast<std::size_t>((i * 9) + i)] = 4.0;
+    const auto u = static_cast<std::size_t>(i);
+    dense[(u * 9) + u] = 4.0;
     const int x = i % 3;
     const int y = i / 3;
     for (const int j : {x > 0 ? i - 1 : -1, x < 2 ? i + 1 : -1,
                         y > 0 ? i - 3 : -1, y < 2 ? i + 3 : -1}) {
       if (j >= 0) {
-        dense[static_cast<std::size_t>((i * 9) + j)] = -1.0;
+        dense[(u * 9) + static_cast<std::size_t>(j)] = -1.0;
       }
     }
   }

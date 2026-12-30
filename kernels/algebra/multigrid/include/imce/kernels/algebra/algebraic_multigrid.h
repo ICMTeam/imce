@@ -450,9 +450,7 @@ template <OperatorScalar T>
     for (index_t k = m.offsets[i]; k < m.offsets[i + 1]; ++k) {
       const index_t j = m.columns[k];
       const T v = m.values[k];
-      if (j == i) {
-        diagonal += v;
-      } else if (v > T{0}) {
+      if (j == i || v > T{0}) {
         diagonal += v;
       } else if (v < T{0}) {
         negative += v;

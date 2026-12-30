@@ -23,12 +23,10 @@
 // shown: one bound holds on three grids of each dimension.
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <string>
 #include <vector>
 
 #include "imce/foundation/array/array.h"
@@ -50,6 +48,7 @@ using multigrid_test::Csr;
 using multigrid_test::HostVector;
 using multigrid_test::ModelProblem;
 using multigrid_test::Order;
+using multigrid_test::Values;
 
 enum class Setup : std::uint8_t {
   kGeometric,
@@ -81,7 +80,7 @@ struct FactorCase {
   double heterogeneous;
 };
 
-const FactorCase kFactors[] = {
+constexpr FactorCase kFactors[] = {
     {Setup::kGeometric, MultigridCycle::kV, 0.35, 0.55},
     {Setup::kGeometric, MultigridCycle::kW, 0.35, 0.55},
     {Setup::kGeometric, MultigridCycle::kF, 0.35, 0.55},
@@ -98,7 +97,7 @@ struct IterationCase {
   std::int64_t bound;
 };
 
-const IterationCase kIterations[] = {
+constexpr IterationCase kIterations[] = {
     {Setup::kGeometric, MultigridCycle::kV, 9},
     {Setup::kClassical, MultigridCycle::kV, 9},
     {Setup::kAggregation, MultigridCycle::kW, 12},
@@ -112,7 +111,7 @@ struct ComplexityBound {
   double memory;
 };
 
-const ComplexityBound kComplexity[] = {
+constexpr ComplexityBound kComplexity[] = {
     {Setup::kGeometric, 2.0, 2.0, 5.0},
     {Setup::kClassical, 2.0, 3.0, 6.0},
     {Setup::kAggregation, 1.6, 2.0, 5.0},
@@ -123,8 +122,8 @@ struct Grid {
   index_t side;
 };
 
-const Grid kGrids[] = {{1, 127}, {1, 511}, {1, 2047}, {2, 31}, {2, 63},
-                       {2, 127}, {3, 7},   {3, 15},   {3, 31}};
+constexpr Grid kGrids[] = {{1, 127}, {1, 511}, {1, 2047}, {2, 31}, {2, 63},
+                           {2, 127}, {3, 7},   {3, 15},   {3, 31}};
 
 Result<Multigrid<double>> Make(Setup s, const CsrMatrix<double>& a,
                                const Grid& g, MultigridReport* report) {
@@ -149,6 +148,7 @@ Result<Multigrid<double>> Make(Setup s, const CsrMatrix<double>& a,
 // u || |A| |x| + |b| ||_2.
 double Floor(const CsrMatrix<double>& a, const std::vector<double>& b,
              const Array<double, 1>& x) {
+  const std::vector<double> xs = Values(x);
   const index_t* o = a.row_offsets().data();
   const index_t* c = a.col_indices().data();
   const double* v = a.values().data();
@@ -158,7 +158,8 @@ double Floor(const CsrMatrix<double>& a, const std::vector<double>& b,
         std::fabs(static_cast<long double>(b[static_cast<std::size_t>(i)]));
     for (index_t k = o[i]; k < o[i + 1]; ++k) {
       s += std::fabs(static_cast<long double>(v[k])) *
-           std::fabs(static_cast<long double>(x.view()(c[k])));
+           std::fabs(
+               static_cast<long double>(xs[static_cast<std::size_t>(c[k])]));
     }
     sum += s * s;
   }

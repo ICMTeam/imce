@@ -16,6 +16,7 @@
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/extents.h"
 #include "imce/foundation/array/layout.h"
+#include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -30,7 +31,6 @@ namespace imce {
 namespace {
 
 using multigrid_test::Csr;
-using multigrid_test::Entry;
 using multigrid_test::HostVector;
 using multigrid_test::ModelProblem;
 using multigrid_test::Values;
@@ -43,10 +43,10 @@ TYPED_TEST_SUITE(RefusalsTest, Scalars);
 constexpr index_t kSide = 15;
 constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
 constexpr double kInf = std::numeric_limits<double>::infinity();
-const double kTiny = std::numeric_limits<double>::denorm_min();
-const double kBelow = std::ldexp(1.0, -501);  // below the domain
-const double kAbove = std::ldexp(1.0, 501);   // above the domain
-const double kEdge = std::ldexp(1.0, -500);   // the lower domain edge
+constexpr double kTiny = std::numeric_limits<double>::denorm_min();
+constexpr double kBelow = 0x1p-501;  // below the domain
+constexpr double kAbove = 0x1p501;   // above the domain
+constexpr double kEdge = 0x1p-500;   // the lower domain edge
 
 template <class T>
 ArrayView<T, 1> Labelled(T* data, index_t n, MemorySpace space) {
@@ -130,6 +130,7 @@ TYPED_TEST(RefusalsTest, HierarchyOptions) {
     ExpectSetupRefused<T>(o, ao, ErrorCode::kInvalidArgument, true);
   };
   MultigridOptions o;
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   o.smoother = static_cast<MultigridSmoother>(7);
   refused(o);
   for (const double w : {0.0, -0.0, -1.0, 1.5, std::nextafter(1.0, 2.0), kNan,
@@ -192,6 +193,7 @@ TYPED_TEST(RefusalsTest, AlgebraicOptions) {
     ExpectSetupRefused<T>(o, ao, ErrorCode::kInvalidArgument, false);
   };
   AlgebraicMultigridOptions ao;
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   ao.coarsening = static_cast<AlgebraicCoarsening>(9);
   refused(ao);
   for (const double s :
