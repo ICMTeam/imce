@@ -55,9 +55,12 @@
  * weighted Jacobi, @f$x \leftarrow x + \omega D^{-1}(b - A x)@f$, and
  * Gauss–Seidel, @f$x_i \leftarrow (b_i - \sum_{j \ne i} a_{ij} x_j) /
  * a_{ii}@f$ for @f$i@f$ increasing before the coarse correction and
- * decreasing after it. With equal pre- and post-smoothing the cycle from a
- * zero iterate applies a symmetric matrix when every @f$A_l@f$ is
- * symmetric and @f$R_l@f$ is a multiple of @f$P_l^T@f$.
+ * decreasing after it. With equal pre- and post-smoothing, V- and W-cycles
+ * from a zero iterate apply a symmetric matrix when every @f$A_l@f$ is
+ * symmetric and @f$R_l@f$ is a multiple of @f$P_l^T@f$ (in exact
+ * arithmetic), so they can precondition the conjugate gradient method; the
+ * F-cycle on four or more levels in general does not (it composes two
+ * different coarse iterations).
  *
  * **Solves.** SolveMultigrid() repeats cycles on level 0 from the given
  * @f$x@f$ until the true residual @f$\|b - A x\|_2@f$ is at most
@@ -358,8 +361,7 @@ struct Level {
   if (o.max_levels < 1 || o.max_levels > kMaxMultigridLevels) {
     return bad("max_levels must be 1 to 32");
   }
-  if (o.max_coarse_order < 1 ||
-      o.max_coarse_order > kMaxMultigridCoarseOrder) {
+  if (o.max_coarse_order < 1 || o.max_coarse_order > kMaxMultigridCoarseOrder) {
     return bad("max_coarse_order must be 1 to 4096");
   }
   return Status::Ok();
@@ -484,8 +486,8 @@ template <OperatorScalar T>
       }
     }
   }
-  const T bound = T{4} * static_cast<T>(m.n) *
-                  (std::numeric_limits<T>::epsilon() / T{2});
+  const T bound =
+      T{4} * static_cast<T>(m.n) * (std::numeric_limits<T>::epsilon() / T{2});
   for (std::size_t k = 0; k < n; ++k) {
     T d = factor[(k * n) + k];
     const T original = d;
@@ -519,9 +521,8 @@ template <OperatorScalar T>
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline Status Failed(MultigridReport* report,
-                                   MultigridFailure failure,
-                                   std::int64_t level, index_t row,
-                                   const char* message) noexcept {
+                                   MultigridFailure failure, std::int64_t level,
+                                   index_t row, const char* message) noexcept {
   if (report != nullptr) {
     *report = MultigridReport{};
     report->failure = failure;
@@ -557,9 +558,9 @@ struct Access {
    * @ingroup imce_kernels
    */
   template <OperatorScalar T>
-  [[nodiscard]] static Multigrid<T> Make(std::vector<Level<T>>&& levels,
-                                         std::vector<T>&& factor,
-                                         const MultigridOptions& options) noexcept {
+  [[nodiscard]] static Multigrid<T> Make(
+      std::vector<Level<T>>&& levels, std::vector<T>&& factor,
+      const MultigridOptions& options) noexcept {
     Multigrid<T> m;
     m.levels_ = std::move(levels);
     m.factor_ = std::move(factor);
@@ -614,12 +615,11 @@ void Succeeded(const std::vector<Level<T>>& levels,
   }
   const index_t n0 = levels.front().a.rows();
   const index_t nnz0 = levels.front().a.entries();
-  r.grid_complexity = n0 == 0 ? 0.0
-                              : static_cast<double>(r.unknowns) /
-                                    static_cast<double>(n0);
-  r.operator_complexity = nnz0 == 0 ? 0.0
-                                    : static_cast<double>(r.entries) /
-                                          static_cast<double>(nnz0);
+  r.grid_complexity =
+      n0 == 0 ? 0.0 : static_cast<double>(r.unknowns) / static_cast<double>(n0);
+  r.operator_complexity =
+      nnz0 == 0 ? 0.0
+                : static_cast<double>(r.entries) / static_cast<double>(nnz0);
   *report = r;
 }
 
@@ -772,8 +772,7 @@ class Multigrid {
    * @return The matrix.
    * @ingroup imce_kernels
    */
-  [[nodiscard]] const CsrMatrix<T>& restriction(
-      std::int64_t l) const noexcept {
+  [[nodiscard]] const CsrMatrix<T>& restriction(std::int64_t l) const noexcept {
     return l >= 0 && l < levels() ? levels_[static_cast<std::size_t>(l)].r
                                   : Empty();
   }
@@ -1051,8 +1050,7 @@ template <OperatorScalar T>
     return Status(ErrorCode::kMemoryAccess, "b and x must be in host memory");
   }
   if (internal_linear_operator::Overlap(b, x)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "b and x must not share memory");
+    return Status(ErrorCode::kInvalidArgument, "b and x must not share memory");
   }
   return Status::Ok();
 }
@@ -1133,8 +1131,8 @@ template <OperatorScalar T>
   const CsrMatrix<T>& a = m.matrix(0);
   Status status = Status::Ok();
   while (true) {
-    const double norm = internal_multigrid::ResidualNorm(a, cycler.b(0),
-                                                         cycler.x(0));
+    const double norm =
+        internal_multigrid::ResidualNorm(a, cycler.b(0), cycler.x(0));
     report.residual_norms.push_back(norm);
     if (!std::isfinite(norm)) {
       report.outcome = MultigridOutcome::kNotFinite;
@@ -1248,8 +1246,7 @@ class MultigridPreconditioner final : public Preconditioner<T> {
    * @param[in] other The source.
    * @ingroup imce_kernels
    */
-  MultigridPreconditioner(MultigridPreconditioner&& other) noexcept =
-      default;
+  MultigridPreconditioner(MultigridPreconditioner&& other) noexcept = default;
   /**
    * @brief Moves the preconditioner.
    * @param[in] other The source.
@@ -1329,7 +1326,7 @@ template <OperatorScalar T>
  *   @f$(i_k + 1) h_k@f$, @f$h_k = 1/(N_k + 1)@f$.
  * @ingroup imce_kernels
  */
-struct TensorGrid {
+struct MultigridGrid {
   /// The dimension @f$d@f$, 1 to 3.
   std::int64_t dimension = 1;
   /// @f$N_k \ge 1@f$ for @f$k < d@f$; the others are not read.
@@ -1352,7 +1349,7 @@ namespace internal_multigrid {
  */
 template <OperatorScalar T>
 [[nodiscard]] Result<CsrMatrix<T>> GridProlongation(
-    const TensorGrid& g) noexcept {
+    const MultigridGrid& g) noexcept {
   std::array<std::int64_t, 3> fine{1, 1, 1};
   std::array<std::int64_t, 3> coarse{1, 1, 1};
   for (std::int64_t k = 0; k < g.dimension; ++k) {
@@ -1427,7 +1424,7 @@ template <OperatorScalar T>
  * @return Whether it can.
  * @ingroup imce_kernels
  */
-[[nodiscard]] inline bool Coarsenable(const TensorGrid& g) noexcept {
+[[nodiscard]] inline bool Coarsenable(const MultigridGrid& g) noexcept {
   for (std::int64_t k = 0; k < g.dimension; ++k) {
     const std::int64_t n = g.points[static_cast<std::size_t>(k)];
     if (n < 3 || n % 2 == 0) {
@@ -1446,7 +1443,7 @@ template <OperatorScalar T>
  * @return OK or the refusal.
  * @ingroup imce_kernels
  */
-[[nodiscard]] inline Status CheckGrid(const TensorGrid& g,
+[[nodiscard]] inline Status CheckGrid(const MultigridGrid& g,
                                       index_t order) noexcept {
   if (g.dimension < 1 || g.dimension > 3) {
     return Status(ErrorCode::kInvalidArgument,
@@ -1475,7 +1472,7 @@ template <OperatorScalar T>
 
 /**
  * @brief Makes the geometric hierarchy of a matrix on a tensor grid (see
- *   the file and TensorGrid).
+ *   the file and MultigridGrid).
  *
  * The grid is coarsened in every direction at once while every @f$N_k@f$
  * is odd and at least 3 (@f$N_k^c = (N_k - 1)/2@f$, coarse point @f$c@f$
@@ -1503,7 +1500,7 @@ template <OperatorScalar T>
  */
 template <OperatorScalar T>
 [[nodiscard]] Result<Multigrid<T>> MakeGeometricMultigrid(
-    const CsrMatrix<T>& a, const TensorGrid& grid,
+    const CsrMatrix<T>& a, const MultigridGrid& grid,
     const MultigridOptions& options, MultigridReport* report) noexcept {
   Status checked = internal_precondition::CheckMatrix(a);
   if (checked.ok()) {
@@ -1515,7 +1512,7 @@ template <OperatorScalar T>
   if (!checked.ok()) {
     return checked;
   }
-  TensorGrid g = grid;
+  MultigridGrid g = grid;
   const T scale = std::ldexp(T{1}, -static_cast<int>(grid.dimension));
   auto coarsen = [&](std::int64_t /*level*/, const CsrMatrix<T>& /*a*/,
                      CsrMatrix<T>& p, CsrMatrix<T>& r,

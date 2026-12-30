@@ -78,7 +78,7 @@ long double Weight1(std::int64_t i, std::int64_t c) {
 }
 
 // The dense P of a grid (rows: fine points, columns: coarse points).
-std::vector<long double> ExpectedProlongation(const TensorGrid& g) {
+std::vector<long double> ExpectedProlongation(const MultigridGrid& g) {
   std::int64_t f[3] = {1, 1, 1};
   std::int64_t c[3] = {1, 1, 1};
   for (std::int64_t k = 0; k < g.dimension; ++k) {
@@ -89,8 +89,7 @@ std::vector<long double> ExpectedProlongation(const TensorGrid& g) {
   const std::int64_t cols = c[0] * c[1] * c[2];
   std::vector<long double> p(static_cast<std::size_t>(rows * cols), 0.0L);
   for (std::int64_t i = 0; i < rows; ++i) {
-    const std::int64_t fi[3] = {i % f[0], (i / f[0]) % f[1],
-                                i / (f[0] * f[1])};
+    const std::int64_t fi[3] = {i % f[0], (i / f[0]) % f[1], i / (f[0] * f[1])};
     for (std::int64_t j = 0; j < cols; ++j) {
       const std::int64_t cj[3] = {j % c[0], (j / c[0]) % c[1],
                                   j / (c[0] * c[1])};
@@ -104,14 +103,14 @@ std::vector<long double> ExpectedProlongation(const TensorGrid& g) {
   return p;
 }
 
-std::vector<TensorGrid> Grids() {
-  return {TensorGrid{1, {7, 1, 1}}, TensorGrid{2, {7, 3, 1}},
-          TensorGrid{3, {7, 3, 7}}, TensorGrid{3, {3, 3, 3}}};
+std::vector<MultigridGrid> Grids() {
+  return {MultigridGrid{1, {7, 1, 1}}, MultigridGrid{2, {7, 3, 1}},
+          MultigridGrid{3, {7, 3, 7}}, MultigridGrid{3, {3, 3, 3}}};
 }
 
 TYPED_TEST(TransferTest, ProlongationIsTensorLinearInterpolation) {
   using T = TypeParam;
-  for (const TensorGrid& g : Grids()) {
+  for (const MultigridGrid& g : Grids()) {
     const index_t n = g.points[0] * (g.dimension > 1 ? g.points[1] : 1) *
                       (g.dimension > 2 ? g.points[2] : 1);
     const CsrMatrix<T> a = TwiceIdentity<T>(n);
@@ -135,7 +134,7 @@ TYPED_TEST(TransferTest, ProlongationIsTensorLinearInterpolation) {
 
 TYPED_TEST(TransferTest, RestrictionIsScaledTranspose) {
   using T = TypeParam;
-  for (const TensorGrid& g : Grids()) {
+  for (const MultigridGrid& g : Grids()) {
     const index_t n = g.points[0] * (g.dimension > 1 ? g.points[1] : 1) *
                       (g.dimension > 2 ? g.points[2] : 1);
     const CsrMatrix<T> a = TwiceIdentity<T>(n);
@@ -148,8 +147,7 @@ TYPED_TEST(TransferTest, RestrictionIsScaledTranspose) {
     const auto cols = static_cast<std::size_t>(m->prolongation(0).cols());
     ASSERT_EQ(m->restriction(0).rows(), static_cast<index_t>(cols));
     ASSERT_EQ(m->restriction(0).cols(), static_cast<index_t>(rows));
-    const long double scale =
-        std::ldexp(1.0L, -static_cast<int>(g.dimension));
+    const long double scale = std::ldexp(1.0L, -static_cast<int>(g.dimension));
     for (std::size_t i = 0; i < rows; ++i) {
       for (std::size_t j = 0; j < cols; ++j) {
         EXPECT_EQ(r[(j * rows) + i], scale * p[(i * cols) + j]);
@@ -161,10 +159,10 @@ TYPED_TEST(TransferTest, RestrictionIsScaledTranspose) {
 
 TYPED_TEST(TransferTest, ReproducesMultilinearFunctions) {
   using T = TypeParam;
-  const std::vector<TensorGrid> grids = {TensorGrid{1, {15, 1, 1}},
-                                         TensorGrid{2, {7, 15, 1}},
-                                         TensorGrid{3, {7, 3, 7}}};
-  for (const TensorGrid& g : grids) {
+  const std::vector<MultigridGrid> grids = {MultigridGrid{1, {15, 1, 1}},
+                                            MultigridGrid{2, {7, 15, 1}},
+                                            MultigridGrid{3, {7, 3, 7}}};
+  for (const MultigridGrid& g : grids) {
     std::int64_t f[3] = {1, 1, 1};
     for (std::int64_t k = 0; k < g.dimension; ++k) {
       f[k] = g.points[static_cast<std::size_t>(k)];
@@ -179,15 +177,14 @@ TYPED_TEST(TransferTest, ReproducesMultilinearFunctions) {
              (7.0L * y * z) + (11.0L * x * z) + (13.0L * x * y * z);
     };
     const index_t n = f[0] * f[1] * f[2];
-    Result<Multigrid<T>> m =
-        MakeGeometricMultigrid<T>(TwiceIdentity<T>(n), g, Coarsening(2),
-                                  nullptr);
+    Result<Multigrid<T>> m = MakeGeometricMultigrid<T>(TwiceIdentity<T>(n), g,
+                                                       Coarsening(2), nullptr);
     ASSERT_TRUE(m.ok());
     const std::int64_t c[3] = {g.dimension > 0 ? (f[0] - 1) / 2 : 1,
                                g.dimension > 1 ? (f[1] - 1) / 2 : 1,
                                g.dimension > 2 ? (f[2] - 1) / 2 : 1};
-    std::vector<long double> coarse(static_cast<std::size_t>(c[0] * c[1] *
-                                                             c[2]));
+    std::vector<long double> coarse(
+        static_cast<std::size_t>(c[0] * c[1] * c[2]));
     for (std::size_t j = 0; j < coarse.size(); ++j) {
       const auto s = static_cast<std::int64_t>(j);
       const std::int64_t q[3] = {s % c[0], (s / c[0]) % c[1],
@@ -230,19 +227,19 @@ TYPED_TEST(TransferTest, GalerkinMatchesDenseProduct) {
     index_t side;
     bool heterogeneous;
   };
-  for (const Case& k : {Case{2, 7, false}, Case{3, 7, true},
-                        Case{2, 15, true}}) {
+  for (const Case& k :
+       {Case{2, 7, false}, Case{3, 7, true}, Case{2, 15, true}}) {
     const index_t n = multigrid_test::Order(k.d, k.side);
     const CsrMatrix<T> a =
         Csr<T>(n, n, ModelProblem(k.d, k.side, k.heterogeneous));
     Result<Multigrid<T>> m = MakeGeometricMultigrid<T>(
-        a, TensorGrid{k.d, {k.side, k.side, k.side}}, Coarsening(2), nullptr);
+        a, MultigridGrid{k.d, {k.side, k.side, k.side}}, Coarsening(2),
+        nullptr);
     ASSERT_TRUE(m.ok());
     const auto fine = static_cast<std::size_t>(n);
     const auto coarse = static_cast<std::size_t>(m->matrix(1).rows());
-    const std::vector<long double> ap =
-        Product(Dense(m->matrix(0)), Dense(m->prolongation(0)), fine, fine,
-                coarse);
+    const std::vector<long double> ap = Product(
+        Dense(m->matrix(0)), Dense(m->prolongation(0)), fine, fine, coarse);
     const std::vector<long double> rap =
         Product(Dense(m->restriction(0)), ap, coarse, fine, coarse);
     const std::vector<long double> got = Dense(m->matrix(1));
@@ -258,7 +255,7 @@ TYPED_TEST(TransferTest, GalerkinOfTheLaplacianIsTheCoarseLaplacian) {
   using T = TypeParam;
   const CsrMatrix<T> a = Csr<T>(7, 7, ModelProblem(1, 7, false));
   Result<Multigrid<T>> m = MakeGeometricMultigrid<T>(
-      a, TensorGrid{1, {7, 1, 1}}, Coarsening(2), nullptr);
+      a, MultigridGrid{1, {7, 1, 1}}, Coarsening(2), nullptr);
   ASSERT_TRUE(m.ok());
   std::vector<long double> expected(9, 0.0L);
   for (std::size_t i = 0; i < 3; ++i) {
@@ -275,25 +272,25 @@ TYPED_TEST(TransferTest, GalerkinOfTheLaplacianIsTheCoarseLaplacian) {
 TYPED_TEST(TransferTest, LevelsFollowTheGrid) {
   using T = TypeParam;
   struct Case {
-    TensorGrid grid;
+    MultigridGrid grid;
     std::int64_t max_levels;
     index_t max_coarse;
     std::vector<index_t> orders;
   };
   const std::vector<Case> cases = {
       // 15 x 7 -> 7 x 3 -> 3 x 1, which has a direction below 3.
-      {TensorGrid{2, {15, 7, 1}}, 32, 1, {105, 21, 3}},
+      {MultigridGrid{2, {15, 7, 1}}, 32, 1, {105, 21, 3}},
       // An even number of points: not coarsened.
-      {TensorGrid{1, {14, 1, 1}}, 32, 1, {14}},
+      {MultigridGrid{1, {14, 1, 1}}, 32, 1, {14}},
       // Stops at the first order at most max_coarse_order.
-      {TensorGrid{1, {15, 1, 1}}, 32, 7, {15, 7}},
-      {TensorGrid{1, {15, 1, 1}}, 32, 8, {15, 7}},
-      {TensorGrid{1, {15, 1, 1}}, 32, 15, {15}},
+      {MultigridGrid{1, {15, 1, 1}}, 32, 7, {15, 7}},
+      {MultigridGrid{1, {15, 1, 1}}, 32, 8, {15, 7}},
+      {MultigridGrid{1, {15, 1, 1}}, 32, 15, {15}},
       // Stops at max_levels.
-      {TensorGrid{1, {15, 1, 1}}, 2, 1, {15, 7}},
-      {TensorGrid{1, {15, 1, 1}}, 1, 1, {15}},
-      {TensorGrid{1, {15, 1, 1}}, 32, 1, {15, 7, 3, 1}},
-      {TensorGrid{3, {7, 7, 7}}, 32, 1, {343, 27, 1}},
+      {MultigridGrid{1, {15, 1, 1}}, 2, 1, {15, 7}},
+      {MultigridGrid{1, {15, 1, 1}}, 1, 1, {15}},
+      {MultigridGrid{1, {15, 1, 1}}, 32, 1, {15, 7, 3, 1}},
+      {MultigridGrid{3, {7, 7, 7}}, 32, 1, {343, 27, 1}},
   };
   for (const Case& k : cases) {
     const index_t n = k.orders.front();
@@ -322,7 +319,7 @@ TYPED_TEST(TransferTest, ReportCountsTheHierarchy) {
   MultigridReport report;
   report.failure = MultigridFailure::kSingularCoarse;
   Result<Multigrid<T>> m = MakeGeometricMultigrid<T>(
-      a, TensorGrid{2, {15, 15, 1}}, Coarsening(32), &report);
+      a, MultigridGrid{2, {15, 15, 1}}, Coarsening(32), &report);
   ASSERT_TRUE(m.ok());
   index_t unknowns = 0;
   index_t entries = 0;

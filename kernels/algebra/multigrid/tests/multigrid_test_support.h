@@ -4,7 +4,7 @@
 // of the matrix a preconditioner applies, and an independent dense
 // Galerkin product.
 //
-// The model problems live on the tensor grid of TensorGrid (N points per
+// The model problems live on the tensor grid of MultigridGrid (N points per
 // direction, h = 1/(N+1), point i_k at (i_k + 1) h, direction 0 fastest):
 // the finite-difference operator of -div(a grad u) with zero boundary
 // values, the coefficient taken at the face midpoints,
@@ -186,9 +186,8 @@ inline std::vector<Entry> ModelProblem(int d, index_t n_side,
           }
         }
         r.push_back({row, row, diagonal});
-        std::sort(r.begin(), r.end(), [](const Entry& a, const Entry& b) {
-          return a.col < b.col;
-        });
+        std::sort(r.begin(), r.end(),
+                  [](const Entry& a, const Entry& b) { return a.col < b.col; });
         e.insert(e.end(), r.begin(), r.end());
       }
     }
@@ -226,8 +225,7 @@ std::vector<long double> DenseOf(const LinearOperator<T>& m) {
   Array<T, 1> y = HostVector<T>(std::vector<double>(n, 0.0));
   for (index_t j = 0; j < n; ++j) {
     e.view()(j) = T{1};
-    EXPECT_TRUE(
-        m.Apply(Transpose::kNo, T{1}, e.view(), T{0}, y.view()).ok());
+    EXPECT_TRUE(m.Apply(Transpose::kNo, T{1}, e.view(), T{0}, y.view()).ok());
     e.view()(j) = T{0};
     for (index_t i = 0; i < n; ++i) {
       d[static_cast<std::size_t>((i * n) + j)] =
@@ -276,8 +274,8 @@ bool SameBits(const CsrMatrix<T>& a, const CsrMatrix<T>& b) {
   }
   for (index_t k = 0; k < a.entries(); ++k) {
     if (a.col_indices().data()[k] != b.col_indices().data()[k] ||
-        std::bit_cast<std::conditional_t<sizeof(T) == 8, std::uint64_t,
-                                         std::uint32_t>>(
+        std::bit_cast<
+            std::conditional_t<sizeof(T) == 8, std::uint64_t, std::uint32_t>>(
             a.values().data()[k]) !=
             std::bit_cast<std::conditional_t<sizeof(T) == 8, std::uint64_t,
                                              std::uint32_t>>(

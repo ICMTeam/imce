@@ -229,8 +229,9 @@ void AppendRow(std::vector<std::pair<index_t, T>>& row,
                std::vector<index_t>& offsets, std::vector<index_t>& columns,
                std::vector<T>& values) noexcept {
   std::sort(row.begin(), row.end(),
-            [](const std::pair<index_t, T>& x,
-               const std::pair<index_t, T>& y) { return x.first < y.first; });
+            [](const std::pair<index_t, T>& x, const std::pair<index_t, T>& y) {
+              return x.first < y.first;
+            });
   for (const std::pair<index_t, T>& e : row) {
     if (e.second != T{0}) {
       columns.push_back(e.first);
@@ -529,7 +530,8 @@ template <OperatorScalar T>
       }
     } else {
       const std::vector<std::vector<index_t>> s =
-          internal_multigrid::ClassicalStrength(m, algebraic.classical_strength);
+          internal_multigrid::ClassicalStrength(m,
+                                                algebraic.classical_strength);
       const std::vector<index_t> coarse = internal_multigrid::Split(s, count);
       if (count > 0) {
         made = internal_multigrid::DirectInterpolation(m, s, coarse, count);

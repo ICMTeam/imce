@@ -36,7 +36,7 @@ endforeach()
 
 # The model problems of order up to 31^3 take longer in debug builds.
 set_tests_properties(imce.kernels.algebra.multigrid.convergence PROPERTIES
-  TIMEOUT 1800)
+  TIMEOUT 600)
 
 # Compiles a translation unit that includes the layer's umbrella header and
 # instantiates every setup, solve and the preconditioner with exceptions
