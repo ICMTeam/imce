@@ -2,154 +2,202 @@ kind: Claim
 id: CLM-OPTIMIZE-METHODS
 context: CTX-K-OPTIMIZE
 acceptance: A1
-statement: 'kernels/optimize (optimize.h, unconstrained.h, newton_optimize.h, least_squares.h, bound_constrained.h,
-  equality_constrained.h, sqp.h, nelder_mead.h) looks for a local minimiser of a smooth f on R^n (double,
-  host memory, x_0 in the caller''s x) with these methods and no others: gradient descent, Polak-Ribiere+
-  nonlinear conjugate gradients and L-BFGS with the strong Wolfe line search of Nocedal and Wright Algorithms
-  3.5/3.6 (MinimizeUnconstrained()); Newton''s method with a Hessian, globalised by a line search on the
-  Hessian shifted by Algorithm 3.3 or by a Steihaug-Toint trust region (MinimizeNewton()); Gauss-Newton
-  with Armijo backtracking and Levenberg-Marquardt with Nielsen''s damping update for f = ||r||_2^2 /
-  2 (MinimizeLeastSquares()); projected gradients with Barzilai-Borwein steps and Armijo backtracking
-  along the projection arc for bounds l <= x <= u (MinimizeBoundConstrained()); an augmented Lagrangian
-  (Framework 17.3, L-BFGS inner solves) and SQP with a Lagrangian Hessian and an l1 merit function (Algorithm
-  18.3) for equality constraints c(x) = 0 (MinimizeAugmentedLagrangian(), MinimizeSqp()); and derivative-free
-  Nelder-Mead with the coefficients of Lagarias et al. (MinimizeNelderMead()). General inequality constraints,
-  and bounds together with equality constraints, are not solved. Converged (kConverged, Status ok) means,
-  per method, that an accepted iterate has its measure pi <= theta = max(tau_a, tau_r pi(x_0)): pi = ||grad
-  f||_inf (unconstrained, Newton), ||J^T r||_inf (least squares), ||P(x - grad f) - x||_inf (bounds, evaluated
-  as max_i |min(max(-df/dx_i, l_i - x_i), u_i - x_i)| so that a small gradient is not lost to the rounding
-  of x - grad f), and for equality constraints ||grad f + A^T lambda||_inf <= theta together with ||c||_inf
-  <= tau_c; Nelder-Mead converges when its ordered simplex has max_i ||v_i - v_0||_inf <= tau_x and max_i
-  |f_i - f_0| <= tau_f, which does not prove stationarity; no method proves that a stationary point is
-  a minimiser. Every other end has a named outcome with ErrorCode::kNumerical (kIterationLimit, kLineSearchFailure,
-  kTrustRegionFailure, kLinearSolveFailure, kNotFinite, kUnboundedBelow for a finite value of f below
-  the lower limit at any evaluated point (for the equality-constrained methods the limit applies to f,
-  not to the augmented Lagrangian or the merit function), kPenaltyLimit) or is kCallbackFailure with the
-  caller''s failed Status returned unchanged; on every outcome x (and lambda) holds the last accepted
-  iterate (x_0 if none) and the report its value, a point becoming the iterate only once every callback
-  at it has succeeded (least squares and SQP evaluate the Jacobian at a trial point before accepting it);
-  the exception is kNotFinite at x_0, which leaves x unchanged. Close to a minimiser whose value f* is
-  large compared with the decreases the tolerance asks for, sufficient decrease cannot be resolved in
-  double and a run can end with kLineSearchFailure (optimize.h states the limit); the tests use problems
-  with f* near 0. The inputs refused are exactly the rows of table R below (and no other refusal is claimed):
-  each is refused before any callback with the code it names, writing nothing; the options are copied
-  on entry. Every run is sequential: the same inputs give the same bits. The tests check, with expected
-  values from closed forms and hand derivations and with gradients, KKT residuals and violations evaluated
-  by the tests (finite values asserted before comparing): each unconstrained method minimises the quadratic
-  1/2 (x - x*)^T A (x - x*), A = [[4, 1], [1, 3]], to within sqrt(2) 1e-8 / lambda_min(A) + 1e-15 of x*
-  = (1/11, 7/11); conjugate gradients and L-BFGS reach (1, 1) of the Rosenbrock function from (-1.2, 1)
-  with ||grad f||_inf <= 1e-8 and within 1e-7; every accepted step of the line search meets the strong
-  Wolfe conditions as the test evaluates them (unconstrained methods and Newton''s line search); the L-BFGS
-  two-loop recursion equals the dense BFGS inverse update within 1e-14 (memories 2 and 3); pairs with
-  s^T y <= 2^-52 ||s||_2 ||y||_2 are skipped, and a complete solve counts the skipped pair of a hand-derived
-  step; the Polak-Ribiere+ direction, beta = 0, and the restart to -g of a non-descent direction on hand
-  values; Newton''s line search takes the exact Newton step on the quadratic (one iteration, within 1e-14);
-  the shifts of Algorithm 3.3 for diag(-1, 2) and [[1, 2], [2, 1]] exactly; an indefinite Hessian is shifted
-  and counted and the run from (0.1, 1) reaches (1, 0) of x^4/4 - x^2/2 + y^2 within 1e-8; a zero Hessian
-  falls back to steepest descent; the trust-region iterates derived by hand: the radius doubling on boundary
-  steps (9, 7, 3, 0), a rejected boundary step and a rejected interior step (||p|| < Delta) with ratio
-  0 that shrink the radius to ||p||/4, and accepted ratios in [1/4, 3/4] that keep it (observed through
-  the next trial point), kTrustRegionFailure after max_rejections, and negative curvature followed to
-  the boundary until kUnboundedBelow; Gauss-Newton and Levenberg-Marquardt fit exact exponential data
-  (zero residual) with ||x - x*||_2 within the first-order bound ||J^T r||_2 / lambda_min(J^T J) + 1e-14,
-  the gradient measured by the test at the returned x, and reach (0, 3) of a nonzero-residual problem
-  (f* = a^2/2, a = 1e-3) with ||J^T r||_inf <= 1e-8; Gauss-Newton solves a linear fit in one step within
-  1e-14; a rank-deficient Jacobian ends Gauss-Newton with kLinearSolveFailure and not Levenberg-Marquardt;
-  every accepted Gauss-Newton step meets the Armijo condition and every accepted Levenberg-Marquardt step
-  does not increase f, as the test evaluates them (within 2^-50 f); rejected steps end by name after max_rejections;
-  the bound minimiser finds the box minimisers derived from the KKT conditions with active bounds (exactly
-  at the bounds) and an inactive one (within 1e-8), an active upper bound on a coupled quadratic (within
-  tau/4) and a degenerate active bound with zero gradient, reports a measure equal bit for bit to the
-  projected gradient the test computes by the stated formula (and within 2^-52 of ||P(x - g) - x||_inf
-  formed directly), keeps the measure 2^-55 of f = 2^-55 x at x = 1 (where 1 - 2^-55 rounds to 1), projects
-  x_0, and meets Armijo along the arc on every accepted step; the augmented Lagrangian and SQP reach the
-  KKT points (1/2, 1/2), lambda = -1 of x^2 + y^2 on x + y = 1 and (-1, -1), lambda = 1/2 of x + y on
-  x^2 + y^2 = 2, with the test''s stationarity and violation at most 1e-8, equal bit for bit to the reported
-  ones, and within 1e-7 of the KKT point; SQP takes one exact step on the first problem; every accepted
-  SQP step does not increase the l1 merit function with the reported weight (within 2^-50 |phi|); inconsistent
-  constraints end the augmented Lagrangian with kPenaltyLimit and SQP with kLinearSolveFailure; Nelder-Mead
-  evaluates the hand-derived points of expansion, reflection, outside and inside contraction and shrink,
-  judges both tolerances of its criterion at their boundaries, counts values that are not finite as +inf
-  (a NaN and a -inf trial, and a NaN vertex of the initial simplex that changes the order and the spread)
-  and minimises the quadratic and the Rosenbrock function to within 1e-6 of their minimisers; every minimiser
-  ends with kUnboundedBelow or kNotFinite as derived for its tests; least squares ends with kUnboundedBelow
-  when f(x_0) is below the limit (one residual call) and when the first trial is (x_0 kept, both methods);
-  the equality-constrained ones apply the lower limit to f in both directions (f(x_0) below the limit
-  at a KKT point, an augmented Lagrangian below the limit with f above it, f below the limit at an inner
-  trial with L_A above it, and f below the limit at the re-evaluation of the last inner result, which
-  keeps the previous outer iterate and multipliers); with tau_a = 0 the relative tolerance sets theta
-  = tau_r pi(x_0) (pi(x_0) evaluated by the test, equal bit for bit to the reported threshold) for every
-  minimiser with derivatives, and each run stops at the first iterate that meets it: the returned iterate
-  meets it and every earlier one (runs limited to j iterations, j < K) does not (for equality constraints
-  its stationarity exceeds theta or its violation tau_c); the bound test starts at an active bound with
-  a large gradient into it (pi(x_0) = 1/2, ||grad f(x_0)||_inf = 999, so a threshold from the plain gradient
-  norm would already hold at x_0 and end the run with no iteration, where the run takes two) and checks
-  its first iterate completely (x, calls, objective, measure); a failure of each callback in table C at
-  each call position it lists returns its Status unchanged (code, message, provider and native code) with
-  x (and lambda) bit for bit the iterate, and the iteration count, that runs limited to j iterations give
-  for the iterations completed before that call (derived from their call counts, not from the failing
-  run), and the reported objective equal to f at the returned x as the test evaluates it (within 2^-50
-  for least squares), or NaN when the function giving f (objective, residual, Nelder-Mead function) failed
-  at its first call; each report count used by the tests equals a counter kept by the test''s callbacks;
-  two runs give the same x and the same report field by field; and every row of table R, one call each
-  on a fresh fixture, returns its code with x, lambda, the bounds and the report unchanged bit for bit
-  and no callback called.
+statement: 'kernels/optimize (optimize.h, unconstrained.h, newton_optimize.h, least_squares.h,
+  bound_constrained.h, equality_constrained.h, sqp.h, nelder_mead.h) looks for a
+  local minimiser of a smooth f on R^n (double, host memory, x_0 in the caller''s
+  x) with these methods and no others: gradient descent, Polak-Ribiere+ nonlinear
+  conjugate gradients and L-BFGS with the strong Wolfe line search of Nocedal and
+  Wright Algorithms 3.5/3.6 (MinimizeUnconstrained()); Newton''s method with a Hessian,
+  globalised by a line search on the Hessian shifted by Algorithm 3.3 or by a Steihaug-Toint
+  trust region (MinimizeNewton()); Gauss-Newton with Armijo backtracking and Levenberg-Marquardt
+  with Nielsen''s damping update for f = ||r||_2^2 / 2 (MinimizeLeastSquares());
+  projected gradients with Barzilai-Borwein steps and Armijo backtracking along
+  the projection arc for bounds l <= x <= u (MinimizeBoundConstrained()); an augmented
+  Lagrangian (Framework 17.3, L-BFGS inner solves) and SQP with a Lagrangian Hessian
+  and an l1 merit function (Algorithm 18.3) for equality constraints c(x) = 0 (MinimizeAugmentedLagrangian(),
+  MinimizeSqp()); and derivative-free Nelder-Mead with the coefficients of Lagarias
+  et al. (MinimizeNelderMead()). General inequality constraints, and bounds together
+  with equality constraints, are not solved. Converged (kConverged, Status ok) means,
+  per method, that an accepted iterate has its measure pi <= theta = max(tau_a,
+  tau_r pi(x_0)): pi = ||grad f||_inf (unconstrained, Newton), ||J^T r||_inf (least
+  squares), ||P(x - grad f) - x||_inf (bounds, evaluated as max_i |min(max(-df/dx_i,
+  l_i - x_i), u_i - x_i)| so that a small gradient is not lost to the rounding of
+  x - grad f), and for equality constraints ||grad f + A^T lambda||_inf <= theta
+  together with ||c||_inf <= tau_c; Nelder-Mead converges when its ordered simplex
+  has max_i ||v_i - v_0||_inf <= tau_x and max_i |f_i - f_0| <= tau_f, which does
+  not prove stationarity; no method proves that a stationary point is a minimiser.
+  Every other end has a named outcome with ErrorCode::kNumerical (kIterationLimit,
+  kLineSearchFailure, kTrustRegionFailure, kLinearSolveFailure, kNotFinite, kUnboundedBelow
+  for a finite value of f below the lower limit at any evaluated point (for the
+  equality-constrained methods the limit applies to f, not to the augmented Lagrangian
+  or the merit function), kPenaltyLimit) or is kCallbackFailure with the caller''s
+  failed Status returned unchanged; on every outcome x (and lambda) holds the last
+  accepted iterate (x_0 if none) and the report its value, a point becoming the
+  iterate only once every callback at it has succeeded (least squares and SQP evaluate
+  the Jacobian at a trial point before accepting it); the exception is kNotFinite
+  at x_0, which leaves x unchanged. Close to a minimiser whose value f* is large
+  compared with the decreases the tolerance asks for, sufficient decrease cannot
+  be resolved in double and a run can end with kLineSearchFailure (optimize.h states
+  the limit); the tests use problems with f* near 0. The inputs refused are exactly
+  the rows of table R below (and no other refusal is claimed): each is refused before
+  any callback with the code it names, writing nothing; the options are copied on
+  entry. Every run is sequential: the same inputs give the same bits. The tests
+  check, with expected values from closed forms and hand derivations and with gradients,
+  KKT residuals and violations evaluated by the tests (finite values asserted before
+  comparing): each unconstrained method minimises the quadratic 1/2 (x - x*)^T A
+  (x - x*), A = [[4, 1], [1, 3]], to within sqrt(2) 1e-8 / lambda_min(A) + 1e-15
+  of x* = (1/11, 7/11); conjugate gradients and L-BFGS reach (1, 1) of the Rosenbrock
+  function from (-1.2, 1) with ||grad f||_inf <= 1e-8 and within 1e-7; every accepted
+  step of the line search meets the strong Wolfe conditions as the test evaluates
+  them (unconstrained methods and Newton''s line search); the L-BFGS two-loop recursion
+  equals the dense BFGS inverse update within 1e-14 (memories 2 and 3); pairs with
+  s^T y <= 2^-52 ||s||_2 ||y||_2 are skipped, and a complete solve counts the skipped
+  pair of a hand-derived step; the Polak-Ribiere+ direction, beta = 0, and the restart
+  to -g of a non-descent direction on hand values; Newton''s line search takes the
+  exact Newton step on the quadratic (one iteration, within 1e-14); the shifts of
+  Algorithm 3.3 for diag(-1, 2) and [[1, 2], [2, 1]] exactly; an indefinite Hessian
+  is shifted and counted and the run from (0.1, 1) reaches (1, 0) of x^4/4 - x^2/2
+  + y^2 within 1e-8; a zero Hessian falls back to steepest descent; the trust-region
+  iterates derived by hand: the radius doubling on boundary steps (9, 7, 3, 0),
+  a rejected boundary step and a rejected interior step (||p|| < Delta) with ratio
+  0 that shrink the radius to ||p||/4, and accepted ratios in [1/4, 3/4] that keep
+  it (observed through the next trial point), kTrustRegionFailure after max_rejections,
+  and negative curvature followed to the boundary until kUnboundedBelow; Gauss-Newton
+  and Levenberg-Marquardt fit exact exponential data (zero residual) with ||x -
+  x*||_2 within the first-order bound ||J^T r||_2 / lambda_min(J^T J) + 1e-14, the
+  gradient measured by the test at the returned x, and reach (0, 3) of a nonzero-residual
+  problem (f* = a^2/2, a = 1e-3) with ||J^T r||_inf <= 1e-8; Gauss-Newton solves
+  a linear fit in one step within 1e-14; a rank-deficient Jacobian ends Gauss-Newton
+  with kLinearSolveFailure and not Levenberg-Marquardt; every accepted Gauss-Newton
+  step meets the Armijo condition and every accepted Levenberg-Marquardt step does
+  not increase f, as the test evaluates them (within 2^-50 f); rejected steps end
+  by name after max_rejections; the bound minimiser finds the box minimisers derived
+  from the KKT conditions with active bounds (exactly at the bounds) and an inactive
+  one (within 1e-8), an active upper bound on a coupled quadratic (within tau/4)
+  and a degenerate active bound with zero gradient, reports a measure equal bit
+  for bit to the projected gradient the test computes by the stated formula (and
+  within 2^-52 of ||P(x - g) - x||_inf formed directly), keeps the measure 2^-55
+  of f = 2^-55 x at x = 1 (where 1 - 2^-55 rounds to 1), projects x_0, and meets
+  Armijo along the arc on every accepted step; the augmented Lagrangian and SQP
+  reach the KKT points (1/2, 1/2), lambda = -1 of x^2 + y^2 on x + y = 1 and (-1,
+  -1), lambda = 1/2 of x + y on x^2 + y^2 = 2, with the test''s stationarity and
+  violation at most 1e-8, equal bit for bit to the reported ones, and within 1e-7
+  of the KKT point; SQP takes one exact step on the first problem; every accepted
+  SQP step does not increase the l1 merit function with the reported weight (within
+  2^-50 |phi|); inconsistent constraints end the augmented Lagrangian with kPenaltyLimit
+  and SQP with kLinearSolveFailure; Nelder-Mead evaluates the hand-derived points
+  of expansion, reflection, outside and inside contraction and shrink, judges both
+  tolerances of its criterion at their boundaries, counts values that are not finite
+  as +inf (a NaN and a -inf trial, and a NaN vertex of the initial simplex that
+  changes the order and the spread) and minimises the quadratic and the Rosenbrock
+  function to within 1e-6 of their minimisers; every minimiser ends with kUnboundedBelow
+  or kNotFinite as derived for its tests; least squares ends with kUnboundedBelow
+  when f(x_0) is below the limit (one residual call) and when the first trial is
+  (x_0 kept, both methods); the equality-constrained ones apply the lower limit
+  to f in both directions (f(x_0) below the limit at a KKT point, an augmented Lagrangian
+  below the limit with f above it, f below the limit at an inner trial with L_A
+  above it, and f below the limit at the re-evaluation of the last inner result,
+  which keeps the previous outer iterate and multipliers); with tau_a = 0 the relative
+  tolerance sets theta = tau_r pi(x_0) (pi(x_0) evaluated by the test, equal bit
+  for bit to the reported threshold) for every minimiser with derivatives, and each
+  run stops at the first iterate that meets it: the returned iterate meets it and
+  every earlier one (runs limited to j iterations, j < K) does not (for equality
+  constraints its stationarity exceeds theta or its violation tau_c); the bound
+  test starts at an active bound with a large gradient into it (pi(x_0) = 1/2, ||grad
+  f(x_0)||_inf = 999, so a threshold from the plain gradient norm would already
+  hold at x_0 and end the run with no iteration, where the run takes two) and checks
+  its first iterate completely (x, calls, objective, measure); a failure of each
+  callback in table C at each call position it lists returns its Status unchanged
+  (code, message, provider and native code) with x (and lambda) bit for bit the
+  iterate, and the iteration count, that runs limited to j iterations give for the
+  iterations completed before that call (derived from their call counts, not from
+  the failing run), and the reported objective equal to f at the returned x as the
+  test evaluates it (within 2^-50 for least squares), or NaN when the function giving
+  f (objective, residual, Nelder-Mead function) failed at its first call; each report
+  count used by the tests equals a counter kept by the test''s callbacks; two runs
+  give the same x and the same report field by field; and every row of table R,
+  one call each on a fresh fixture, returns its code with x, lambda, the bounds
+  and the report unchanged bit for bit and no callback called.
 
 
-  Table C (callback failures; "mid" is half, rounded down, and "last" the number of calls of that callback
-  in the unfailed run): GD, PR+ CG, L-BFGS: objective at calls 1, 2, mid, last; Newton line search, Newton
-  trust region: objective, Hessian at 1, mid, last; Gauss-Newton, Levenberg-Marquardt: residual, Jacobian
-  at 1, mid, last; bounds: objective at 1, 3, mid, last; augmented Lagrangian: objective, constraints,
-  constraint Jacobian at 1, mid, last; SQP: objective, constraints, constraint Jacobian, Lagrangian Hessian
-  at 1, mid, last; Nelder-Mead: function at 1, 3, mid, last. No other callback failure is claimed.
+  Table C (callback failures; "mid" is half, rounded down, and "last" the number
+  of calls of that callback in the unfailed run): GD, PR+ CG, L-BFGS: objective
+  at calls 1, 2, mid, last; Newton line search, Newton trust region: objective,
+  Hessian at 1, mid, last; Gauss-Newton, Levenberg-Marquardt: residual, Jacobian
+  at 1, mid, last; bounds: objective at 1, 3, mid, last; augmented Lagrangian: objective,
+  constraints, constraint Jacobian at 1, mid, last; SQP: objective, constraints,
+  constraint Jacobian, Lagrangian Hessian at 1, mid, last; Nelder-Mead: function
+  at 1, 3, mid, last. No other callback failure is claimed.
 
 
-  Table R (refusals, as run by refusals_test.cc; kTiny = 2^-501, kHuge = 2^501, kNan a quiet NaN, kInf
-  infinity, kBad... a value outside its enumeration; every other option at its default):
+  Table R (refusals, as run by refusals_test.cc; kTiny = 2^-501, kHuge = 2^501,
+  kNan a quiet NaN, kInf infinity, kBad... a value outside its enumeration; every
+  other option at its default):
 
-  R1 (each of unconstrained, newton, least squares, bounds, augmented, sqp, nelder-mead; x as given):
-  x in device memory -> kMemoryAccess; empty x -> kShape; x over the report -> kInvalidArgument
+  R1 (each of unconstrained, newton, least squares, bounds, augmented, sqp, nelder-mead;
+  x as given): x in device memory -> kMemoryAccess; empty x -> kShape; x over the
+  report -> kInvalidArgument
 
-  R2 (each of unconstrained, newton, least squares, bounds, augmented, augmented inner, sqp; OptimizeCriteria,
-  kInvalidArgument): absolute_tolerance = -1e-8; absolute_tolerance = kTiny; absolute_tolerance = kHuge;
-  absolute_tolerance = kNan; relative_tolerance = -0.5; relative_tolerance = kNan; relative_tolerance
-  = kTiny; relative_tolerance = kHuge; objective_lower_limit = -kTiny; max_iterations = -1; objective_lower_limit
+  R2 (each of unconstrained, newton, least squares, bounds, augmented, augmented
+  inner, sqp; OptimizeCriteria, kInvalidArgument): absolute_tolerance = -1e-8; absolute_tolerance
+  = kTiny; absolute_tolerance = kHuge; absolute_tolerance = kNan; relative_tolerance
+  = -0.5; relative_tolerance = kNan; relative_tolerance = kTiny; relative_tolerance
+  = kHuge; objective_lower_limit = -kTiny; max_iterations = -1; objective_lower_limit
   = -kHuge; objective_lower_limit = -kInf; objective_lower_limit = kNan
 
-  R3 (each of unconstrained, newton, augmented inner; LineSearchOptions, kInvalidArgument): sufficient_decrease
-  = 0.0; sufficient_decrease = kTiny; sufficient_decrease = 1.0; sufficient_decrease = kNan; curvature
-  = sufficient_decrease; curvature = 1.0; curvature = kNan; max_evaluations = 0; max_evaluations = 1001
+  R3 (each of unconstrained, newton, augmented inner; LineSearchOptions, kInvalidArgument):
+  sufficient_decrease = 0.0; sufficient_decrease = kTiny; sufficient_decrease =
+  1.0; sufficient_decrease = kNan; curvature = sufficient_decrease; curvature =
+  1.0; curvature = kNan; max_evaluations = 0; max_evaluations = 1001
 
-  R4 (method options, kInvalidArgument unless named): unconstrained: method = kBadMethod, memory = 0,
-  memory = 1001; newton: globalization = kBadGlobalization, initial_radius = 0.0, initial_radius = kTiny,
-  max_radius = 1.0 and initial_radius = 2.0, max_radius = kHuge, max_radius = kNan, acceptance = 0.25,
-  acceptance = -0.1, acceptance = kTiny, max_rejections = -1, max_rejections = 1001, acceptance = kNan;
-  least squares: method = kBadSquaresMethod, sufficient_decrease = 0.0, sufficient_decrease = 1.0, initial_damping
-  = 0.0, initial_damping = kHuge, acceptance = 0.25, acceptance = kNan, max_rejections = -1, max_rejections
-  = 1001, sufficient_decrease = kTiny, initial_damping = -1.0, initial_damping = kTiny, acceptance = -0.1,
-  m = 0 (kShape), acceptance = kTiny; bounds: sufficient_decrease = kTiny, sufficient_decrease = 0.0,
-  sufficient_decrease = 1.0, max_rejections = -1, max_rejections = 1001; sqp: sufficient_decrease = kTiny,
-  initial_merit_weight = kTiny, constraint_tolerance = -1.0, constraint_tolerance = kNan, sufficient_decrease
-  = 0.0, sufficient_decrease = 1.0, initial_merit_weight = -1.0, initial_merit_weight = kHuge, max_rejections
-  = -1, max_rejections = 1001, constraint_tolerance = kTiny, constraint_tolerance = kHuge; nelder-mead:
-  relative_step = kTiny, point_tolerance = kHuge, objective_lower_limit = -kTiny, relative_step = 0.0,
-  relative_step = kHuge, zero_step = 0.0, zero_step = kTiny, zero_step = kNan, point_tolerance = -1.0,
-  value_tolerance = kNan, max_iterations = -1, objective_lower_limit = -kInf, value_tolerance = -1.0,
-  value_tolerance = kTiny, value_tolerance = kHuge, point_tolerance = kTiny, zero_step = kHuge; augmented:
-  constraint_tolerance = -1.0, constraint_tolerance = kTiny, initial_penalty = 0.0, initial_penalty =
-  kTiny, max_penalty = kHuge, penalty_growth = kHuge, inner.memory = 1001, max_penalty = 5.0, penalty_growth
-  = 1.0, penalty_growth = kNan, inner.method = kBadMethod, inner.memory = 0, constraint_tolerance = kHuge
+  R4 (method options, kInvalidArgument unless named): unconstrained: method = kBadMethod,
+  memory = 0, memory = 1001; newton: globalization = kBadGlobalization, initial_radius
+  = 0.0, initial_radius = kTiny, max_radius = 1.0 and initial_radius = 2.0, max_radius
+  = kHuge, max_radius = kNan, acceptance = 0.25, acceptance = -0.1, acceptance =
+  kTiny, max_rejections = -1, max_rejections = 1001, acceptance = kNan; least squares:
+  method = kBadSquaresMethod, sufficient_decrease = 0.0, sufficient_decrease = 1.0,
+  initial_damping = 0.0, initial_damping = kHuge, acceptance = 0.25, acceptance
+  = kNan, max_rejections = -1, max_rejections = 1001, sufficient_decrease = kTiny,
+  initial_damping = -1.0, initial_damping = kTiny, acceptance = -0.1, m = 0 (kShape),
+  acceptance = kTiny; bounds: sufficient_decrease = kTiny, sufficient_decrease =
+  0.0, sufficient_decrease = 1.0, max_rejections = -1, max_rejections = 1001; sqp:
+  sufficient_decrease = kTiny, initial_merit_weight = kTiny, constraint_tolerance
+  = -1.0, constraint_tolerance = kNan, sufficient_decrease = 0.0, sufficient_decrease
+  = 1.0, initial_merit_weight = -1.0, initial_merit_weight = kHuge, max_rejections
+  = -1, max_rejections = 1001, constraint_tolerance = kTiny, constraint_tolerance
+  = kHuge; nelder-mead: relative_step = kTiny, point_tolerance = kHuge, objective_lower_limit
+  = -kTiny, relative_step = 0.0, relative_step = kHuge, zero_step = 0.0, zero_step
+  = kTiny, zero_step = kNan, point_tolerance = -1.0, value_tolerance = kNan, max_iterations
+  = -1, objective_lower_limit = -kInf, value_tolerance = -1.0, value_tolerance =
+  kTiny, value_tolerance = kHuge, point_tolerance = kTiny, zero_step = kHuge; augmented:
+  constraint_tolerance = -1.0, constraint_tolerance = kTiny, initial_penalty = 0.0,
+  initial_penalty = kTiny, max_penalty = kHuge, penalty_growth = kHuge, inner.memory
+  = 1001, max_penalty = 5.0, penalty_growth = 1.0, penalty_growth = kNan, inner.method
+  = kBadMethod, inner.memory = 0, constraint_tolerance = kHuge
 
-  R5 (bounds): lower in device memory -> kMemoryAccess; upper in device memory -> kMemoryAccess; lower
-  of the wrong size -> kShape; upper of the wrong size -> kShape; lower over x -> kInvalidArgument; upper
-  over x -> kInvalidArgument; lower over the report -> kInvalidArgument; lower and upper the same memory
-  -> kInvalidArgument; upper over the report -> kInvalidArgument; NaN lower -> kInvalidArgument; NaN upper
-  -> kInvalidArgument; lower above upper -> kInvalidArgument; lower +inf -> kInvalidArgument; upper -inf
-  -> kInvalidArgument
+  R5 (bounds): lower in device memory -> kMemoryAccess; upper in device memory ->
+  kMemoryAccess; lower of the wrong size -> kShape; upper of the wrong size -> kShape;
+  lower over x -> kInvalidArgument; upper over x -> kInvalidArgument; lower over
+  the report -> kInvalidArgument; lower and upper the same memory -> kInvalidArgument;
+  upper over the report -> kInvalidArgument; NaN lower -> kInvalidArgument; NaN
+  upper -> kInvalidArgument; lower above upper -> kInvalidArgument; lower +inf ->
+  kInvalidArgument; upper -inf -> kInvalidArgument
 
-  R6 (each of augmented, sqp): lambda in device memory -> kMemoryAccess; p = 0 -> kShape; lambda of the
-  wrong size -> kShape; lambda over x -> kInvalidArgument; lambda over the report -> kInvalidArgument'
-status: proposed
+  R6 (each of augmented, sqp): lambda in device memory -> kMemoryAccess; p = 0 ->
+  kShape; lambda of the wrong size -> kShape; lambda over x -> kInvalidArgument;
+  lambda over the report -> kInvalidArgument'
+status: verified
 inputs:
 - kernels/optimize
-evidence: []
+evidence:
+- EVD-OPTIMIZE-DEBUG-GCC-1
+- EVD-OPTIMIZE-DEBUG-CLANG-1
+- EVD-OPTIMIZE-RELEASE-GCC-1
+- EVD-OPTIMIZE-RELEASE-CLANG-1
+- EVD-OPTIMIZE-REVIEW-4
+input_hashes:
+  claim: a5ecb0a9f8ee935e43862096871874de20c51e5291a28e3bb4f856380ad0413a
+  kernels: 94af799944d7c8b1f9548558f97e1310f376077d77b5103cf3beb1cf3a262141
+  kernels/optimize: 8a627b2f7a915914edef78870236942ff1411001fe73af8d1c0214496d1aff35
+sealed_at: '2026-12-30T21:47:08+00:00'
+sealed_commit: 2bb7c271bfd93c3f4091d04aab02736b9c7f832c

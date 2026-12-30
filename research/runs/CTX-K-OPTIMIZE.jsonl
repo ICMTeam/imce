@@ -7,3 +7,5 @@
 {"commit": "90622614449667ed53dc5515ad10315335761c21", "context": "CTX-K-OPTIMIZE", "event": "evidence:pass", "note": "EVD-OPTIMIZE-DEBUG-CLANG-1 test by claude", "time": "2026-12-30T20:51:07+00:00"}
 {"commit": "e2bea7a14ac40d2fa84d21f5c0a20efb66b33af6", "context": "CTX-K-OPTIMIZE", "event": "evidence:pass", "note": "EVD-OPTIMIZE-RELEASE-GCC-1 test by claude", "time": "2026-12-30T21:18:40+00:00"}
 {"commit": "33e06d9d3627a84daa0130a95ae82b6854282f1e", "context": "CTX-K-OPTIMIZE", "event": "evidence:pass", "note": "EVD-OPTIMIZE-RELEASE-CLANG-1 test by claude", "time": "2026-12-30T21:46:48+00:00"}
+{"commit": "2bb7c271bfd93c3f4091d04aab02736b9c7f832c", "context": "CTX-K-OPTIMIZE", "event": "claim:seal", "note": "CLM-OPTIMIZE-METHODS", "time": "2026-12-30T21:47:08+00:00"}
+{"commit": "2bb7c271bfd93c3f4091d04aab02736b9c7f832c", "context": "CTX-K-OPTIMIZE", "event": "glue", "manifest_hash": "3c51510e04d09d8985f2d314e6b474c511e052fa74cc9895c8a3337fbcd3d688", "time": "2026-12-30T21:47:15+00:00"}
