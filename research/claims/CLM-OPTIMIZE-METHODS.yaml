@@ -83,16 +83,17 @@ statement: 'kernels/optimize (optimize.h, unconstrained.h, newton_optimize.h, le
   meets it and every earlier one (runs limited to j iterations, j < K) does not (for equality constraints
   its stationarity exceeds theta or its violation tau_c); the bound test starts at an active bound with
   a large gradient into it (pi(x_0) = 1/2, ||grad f(x_0)||_inf = 999, so a threshold from the plain gradient
-  would stop one iteration earlier) and checks its first iterate completely (x, calls, objective, measure);
-  a failure of each callback in table C at each call position it lists returns its Status unchanged (code,
-  message, provider and native code) with x (and lambda) bit for bit the iterate, and the iteration count,
-  that runs limited to j iterations give for the iterations completed before that call (derived from their
-  call counts, not from the failing run), and the reported objective equal to f at the returned x as the
-  test evaluates it (within 2^-50 for least squares), or NaN when the function giving f (objective, residual,
-  Nelder-Mead function) failed at its first call; each report count used by the tests equals a counter
-  kept by the test''s callbacks; two runs give the same x and the same report field by field; and every
-  row of table R, one call each on a fresh fixture, returns its code with x, lambda, the bounds and the
-  report unchanged bit for bit and no callback called.
+  norm would already hold at x_0 and end the run with no iteration, where the run takes two) and checks
+  its first iterate completely (x, calls, objective, measure); a failure of each callback in table C at
+  each call position it lists returns its Status unchanged (code, message, provider and native code) with
+  x (and lambda) bit for bit the iterate, and the iteration count, that runs limited to j iterations give
+  for the iterations completed before that call (derived from their call counts, not from the failing
+  run), and the reported objective equal to f at the returned x as the test evaluates it (within 2^-50
+  for least squares), or NaN when the function giving f (objective, residual, Nelder-Mead function) failed
+  at its first call; each report count used by the tests equals a counter kept by the test''s callbacks;
+  two runs give the same x and the same report field by field; and every row of table R, one call each
+  on a fresh fixture, returns its code with x, lambda, the bounds and the report unchanged bit for bit
+  and no callback called.
 
 
   Table C (callback failures; "mid" is half, rounded down, and "last" the number of calls of that callback

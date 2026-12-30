@@ -170,14 +170,22 @@ TEST(BoundConstrained, DegenerateActiveBoundWithZeroGradient) {
 }
 
 // ||P(x - g) - x||_inf as bound_constrained.h evaluates it, by the test:
-// max_i |min(max(-g_i, l_i - x_i), u_i - x_i)|.
+// max_i |min(max(-g_i, l_i - x_i), u_i - x_i)|; NaN when a coordinate, a
+// gradient entry or a displacement is not finite, so that no comparison
+// with a threshold can pass on such a point.
 double Measure(const std::vector<double>& x, const std::vector<double>& g,
                const std::vector<double>& lower,
                const std::vector<double>& upper) {
   double measure = 0.0;
   for (std::size_t i = 0; i < x.size(); ++i) {
+    if (!std::isfinite(x[i]) || !std::isfinite(g[i])) {
+      return std::nan("");
+    }
     const double moved =
         std::min(std::max(-g[i], lower[i] - x[i]), upper[i] - x[i]);
+    if (!std::isfinite(moved)) {
+      return std::nan("");
+    }
     measure = std::max(measure, std::fabs(moved));
   }
   return measure;
@@ -236,16 +244,18 @@ TEST(BoundConstrained, ASmallGradientIsNotLostToRounding) {
 }
 
 TEST(BoundConstrained, TheRelativeToleranceSetsTheThreshold) {
-  // f = 1/2 ||x - c||^2, c = (1000, 1/2), on [0, 1]^2 from x_0 = (1, 0):
-  // g(x_0) = (-999, -1/2) pushes into the active upper bound of x_1, so
-  // the projected measure is pi(x_0) = 1/2 while ||g||_inf = 999. With
-  // tau_a = 0, tau_r = 1e-3: theta = 1e-3 pi(x_0) = 5e-4 (evaluated by the
-  // test). The first step alpha_0 = 1 / ||g||_inf gives exactly
-  // x_1 = (1, (1/999) (1/2)) with pi = 1/2 - x_1[1] > theta (a threshold
-  // from ||g(x_0)||_inf, 0.999, would stop here); the Barzilai-Borwein
-  // step 1 then reaches x_2[1] = 1/2 up to rounding. Every earlier iterate
-  // fails the criterion; the returned one meets it.
-  const BoxQuadratic shape{{{1, 0}, {0, 1}}, {1000.0, 0.5}, {1000.0, 0.5}};
+  // f = 1/2 ||x - b||^2 + const, b = (1000, 1/2), on [0, 1]^2 from
+  // x_0 = (1, 0), written around the constrained minimiser c = (1, 1/2)
+  // so that f* = 0 there: g(x_0) = (-999, -1/2) pushes into the active
+  // upper bound of x_1, so the projected measure is pi(x_0) = 1/2 while
+  // ||g||_inf = 999. With tau_a = 0, tau_r = 1e-3: theta = 1e-3 pi(x_0) =
+  // 5e-4 (evaluated by the test); a threshold from ||g(x_0)||_inf, 0.999,
+  // would already hold at x_0 and end the run with no iteration. The
+  // first step alpha_0 = 1 / ||g||_inf gives exactly
+  // x_1 = (1, (1/999) (1/2)) with pi = 1/2 - x_1[1] > theta; the
+  // Barzilai-Borwein step 1 then reaches x_2[1] = 1/2 up to rounding.
+  // Every earlier iterate fails the criterion; the returned one meets it.
+  const BoxQuadratic shape{{{1, 0}, {0, 1}}, {1000.0, 0.5}, {1.0, 0.5}};
   const std::vector<double> lower = {0.0, 0.0};
   const std::vector<double> upper = {1.0, 1.0};
   const std::vector<double> x0 = {1.0, 0.0};
@@ -261,15 +271,19 @@ TEST(BoundConstrained, TheRelativeToleranceSetsTheThreshold) {
   ASSERT_TRUE(out.status.ok()) << out.status.message();
   EXPECT_TRUE(SameBits(out.report.threshold, theta));
   EXPECT_EQ(out.report.iterations, 2);
-  EXPECT_LE(Measure(out.x, shape.Gradient(out.x), lower, upper), theta);
+  const double measure = Measure(out.x, shape.Gradient(out.x), lower, upper);
+  ASSERT_TRUE(std::isfinite(measure));
+  EXPECT_LE(measure, theta);
   EXPECT_EQ(out.x[0], 1.0);
   for (std::int64_t j = 0; j < out.report.iterations; ++j) {
     options.criteria.max_iterations = j;
     BoxQuadratic p = shape;
     const Outcome before = Solve(p, x0, lower, upper, options);
     EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
-    EXPECT_GT(Measure(before.x, shape.Gradient(before.x), lower, upper), theta)
-        << j;
+    const double earlier =
+        Measure(before.x, shape.Gradient(before.x), lower, upper);
+    ASSERT_TRUE(std::isfinite(earlier)) << j;
+    EXPECT_GT(earlier, theta) << j;
     if (j == 1) {
       // The first iterate, completely.
       const std::vector<double> x1 = {1.0, (1.0 / 999.0) * 0.5};

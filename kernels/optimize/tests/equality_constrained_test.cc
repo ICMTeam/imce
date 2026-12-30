@@ -535,6 +535,9 @@ TEST(EqualityConstrained, TheAugmentedReEvaluationIsHeldToTheLimit) {
   const Outcome prefix = Augmented(q, x0, {0.0}, options);
   EXPECT_TRUE(SameBits(out.x, prefix.x));
   EXPECT_TRUE(SameBits(out.lambda, prefix.lambda));
+  // The report keeps f of the previous outer iterate, as the test
+  // evaluates it.
+  EXPECT_TRUE(SameBits(out.report.objective, Circle().f(prefix.x)));
 }
 
 TEST(EqualityConstrained, TheRelativeToleranceSetsTheThreshold) {
@@ -594,6 +597,9 @@ TEST(EqualityConstrained, AugmentedNotFiniteAtTheInnerResultRestores) {
   const Outcome prefix = Augmented(q, {-1.5, -0.5}, {0.0}, options);
   EXPECT_TRUE(SameBits(out.x, prefix.x));
   EXPECT_TRUE(SameBits(out.lambda, prefix.lambda));
+  // The report keeps f of the previous outer iterate, as the test
+  // evaluates it.
+  EXPECT_TRUE(SameBits(out.report.objective, Circle().f(prefix.x)));
 }
 
 TEST(EqualityConstrained, NotFiniteStartsEndByName) {
