@@ -122,10 +122,12 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   -(1023/1024)^2], [1, -17/128]] (moduli of the eigenvector in the ratio 1023/1024, at the
   sign threshold) returns a value with positive imaginary part first and its exact conjugate
   (value and vector), both passing the call checks; in double, power iteration with no iteration
-  on I_2 from (r, -1) keeps the first element positive for r = 1023/1024 + 2^-20, negates the
-  vector for r = 1023/1024 - 2^-20, and for r = 1023/1024 (normalised to (X, -M) 2^-53 with
-  1023 M - 1024 X = 499, checked in integers, so fl((1 - 2^-10) M) = |x_1| although |x_1| <
-  (1 - 2^-10) M) keeps the first element positive; in double, shift-invert Arnoldi nearest
+  on I_2 from (r, -1) returns x = (r, -1) / sqrt(1 + r^2) for r = 1023/1024 + 2^-20, its negation
+  (-r, 1) / sqrt(1 + r^2) for r = 1023/1024 - 2^-20, and (r, -1) / sqrt(1 + r^2) for r = 1023/1024,
+  each component within 2^-50 of that vector evaluated in long double from r and of the stated
+  sign; for r = 1023/1024 the returned x is (X, -N) 2^-53 with the integers X = 6365939505151013
+  and N = 6372162319916557, 1023 N - 1024 X = 499 checked in integers, so with m = N 2^-53 = |x_2|
+  the largest modulus, fl((1023/1024) m) = X 2^-53 = |x_1| < (1023/1024) m; in double, shift-invert Arnoldi nearest
   0 on [[10, 1, 10, -5], [-1, 0, 0, 0], [0, 0, 0, 1], [1, 0, 1, -1/2]] from e_1 with subspace
   3, count 1, no restart and tau_a = 100 returns a pair with positive imaginary part passing
   the call checks (ordering the pair by mapped Ritz values alone returns the other member);

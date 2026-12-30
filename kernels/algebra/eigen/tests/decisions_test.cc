@@ -468,14 +468,18 @@ TEST(DecisionsArnoldi, TheConjugateOfARoundedVectorIsExact) {
 // Power iteration with no iteration on I_2 from (r, -1) in double: the
 // sign rule for a real vector is the rounded double comparison
 // |x_i| >= fl(M * (1 - 2^-10)). With r = 1023/1024 + 2^-20 the first
-// element is above the threshold (kept positive, the second negative);
-// with r = 1023/1024 - 2^-20 it is below (the vector negated, the second
-// positive); both margins are about 2^32 roundings wide. With r = 1023/1024
-// normalisation gives x = (X, -M) 2^-53, X = 6365939505151013 and
-// M = 6372162319916557 (review 5): 1023 M - 1024 X = 499, so
-// (1 - 2^-10) M 2^53 = X + 499/1024 lies in [2^52, 2^53), where the double
-// spacing is 1, and rounds to X: the first element meets t although it is
-// below (1 - 2^-10) M, and is kept positive.
+// element is above the threshold (kept positive: x = (r, -1) / sqrt(1 +
+// r^2)); with r = 1023/1024 - 2^-20 it is below (the vector negated:
+// x = (-r, 1) / sqrt(1 + r^2)); both margins are about 2^32 roundings wide.
+// With r = 1023/1024 normalisation gives x = (X, -N) 2^-53 with the
+// integers X = 6365939505151013 and N = 6372162319916557 (review 5), so
+// m = N 2^-53 = |x_2| is the largest modulus: 1023 N - 1024 X = 499, so
+// (1023/1024) N = X + 499/1024 lies in [2^52, 2^53), where the double
+// spacing is 1, and rounds to X; that is, fl((1023/1024) m) = X 2^-53 =
+// |x_1| < (1023/1024) m. The first element meets t although it is below
+// (1 - 2^-10) m, and is kept positive: x = (r, -1) / sqrt(1 + r^2).
+// Each returned component is compared with that expected vector, evaluated
+// in long double from r, within 2^-50.
 TEST(DecisionsSign, TheRealRuleIsTheRoundedComparison) {
   Matrix a(2);
   a(0, 0) = 1.0;
@@ -507,14 +511,22 @@ TEST(DecisionsSign, TheRealRuleIsTheRoundedComparison) {
       // The boundary fixture, decided from the integers.
       const auto big_x =
           static_cast<std::int64_t>(std::ldexp(std::fabs(x0), 53));
-      const auto big_m =
+      const auto big_n =
           static_cast<std::int64_t>(std::ldexp(std::fabs(x1), 53));
       ASSERT_EQ(big_x, 6365939505151013);
-      ASSERT_EQ(big_m, 6372162319916557);
-      const std::int64_t d = (1023 * big_m) - (1024 * big_x);
+      ASSERT_EQ(big_n, 6372162319916557);
+      const std::int64_t d = (1023 * big_n) - (1024 * big_x);
       ASSERT_EQ(d, 499);
       ASSERT_GE(big_x, std::int64_t{1} << 52);
     }
+    // The expected vector, oriented by the case, from r alone.
+    const long double r = c.r;
+    const long double norm = std::sqrt(1.0L + (r * r));
+    const long double orient = c.first ? 1.0L : -1.0L;
+    EXPECT_LE(std::fabs(static_cast<long double>(x0) - (orient * r / norm)),
+              0x1p-50L);
+    EXPECT_LE(std::fabs(static_cast<long double>(x1) + (orient / norm)),
+              0x1p-50L);
     EXPECT_EQ(x0 > 0.0, c.first);
     EXPECT_EQ(x1 > 0.0, !c.first);
   }
