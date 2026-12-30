@@ -1,0 +1,44 @@
+kind: Evidence
+id: EVD-EIGEN-RELEASE-GCC-2
+type: test
+by: claude
+verdict: pass
+commit: 2ee70b3c418968768b9fd7c11d7d5f25c2de0e9b
+command: rm -rf build/cpu-release-g++-15 && export CXX=g++-15 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release --timeout 7200 && ctest --test-dir build/cpu-release-g++-15
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]eigen[.]' -V
+recorded_at: '2026-12-30T10:12:43+00:00'
+sources:
+- path: .imce-evidence/CTX-K-EIGEN/release-gcc-2.log
+  sha256: 603f990df18effba47331b04577822520940d6f437e6de2e24621360e6c2df38
+  size: 168399
+  excerpt: "201: [  PASSED  ] 18 tests.\n7/9 Test #201: imce.kernels.algebra.eigen.refusals\
+    \ ........   Passed    0.01 sec\ntest 202\n202: Test command: /usr/bin/cmake\
+    \ \"--build\" \"<remote>/work/build/cpu-release-g++-15\" \"--target\" \"imce_kernels_algebra_eigen_no_exceptions\"\
+    \n202: Test timeout computed to be: 7200\n8/9 Test #202: imce.kernels.algebra.eigen.no_exceptions\
+    \ ...   Passed    0.08 sec\ntest 203\n203: Test command: /usr/bin/cmake \"-DDOXYGEN=/usr/bin/doxygen\"\
+    \ \"-DINPUT=<remote>/work/kernels/algebra/eigen/include\" \"-DSTRIP=<remote>/work\"\
+    \ \"-DBUILD=<remote>/work/build/cpu-release-g++-15\" \"-DWORK=<remote>/work/build/cpu-release-g++-15/ker\n\
+    203: Test timeout computed to be: 7200\n203: doxygen exit: 0\n9/9 Test #203:\
+    \ imce.kernels.algebra.eigen.docs ............   Passed    0.15 sec\nThe following\
+    \ tests passed:\n\timce.kernels.algebra.eigen.failures\n100% tests passed out\
+    \ of 9\nLabel Time Summary:\ndocs       =   0.15 sec*proc (1 test)\nkernels\
+    \    =   1.25 sec*proc (9 tests)\nTotal Test time (real) =   1.27 sec\n== imce-os\
+    \ remote 148be9c2c723aa531e538f60df23021c exit 0\n== imce-os remote: exit status\
+    \ 0, inputs digest 38e78078affb6afa35c6f3cb0edfea663d9a0edd2f0390fe0a8bbee328d6409e\
+    \ on the host before and after"
+tested_inputs:
+  kernels: 01c7aec942e2b9c6ed58e38a2b583af7b9e7459b047c900830b8dfb888888e05
+  kernels/algebra: 3fc8e9125269ba81ff99fcff7608d22d23bc6308363eebac8873f1a6cf13a02c
+  kernels/algebra/eigen: 8e5592f0c0e7582a196fc81076ef44a31d411e6294088a0a4a1ac057495a82da
+supports:
+- CLM-EIGEN-METHODS
+claim_specs:
+  CLM-EIGEN-METHODS: 67a6a70c23a21b665b3b76bf8a517811531f027075db966b79a8ca933f9111d5
+config: gcc-15
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-F-FACTOR: e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: e5a07d168b53a82c5af12675598e6835d8174c2f4855f0f68488ec9c6c6b5436
