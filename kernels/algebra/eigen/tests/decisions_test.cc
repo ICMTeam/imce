@@ -17,7 +17,15 @@
 // - the lower triangular A = [[2, 0, 0], [1, 0, 0], [0, 1, 1]], which
 //   Arnoldi from e_1 reproduces exactly (basis e_1, e_2, e_3): the
 //   eigenvalue 0 has the vector (0, 1, -1)/sqrt(2), whose Ritz vector needs
-//   the row exchange of the LU factorisation of H.
+//   the row exchange of the LU factorisation of H;
+// - conjugate groups in Arnoldi: two identical rotation blocks (+-i twice,
+//   each pair adjacent), the second member of a pair assessed by its own
+//   operator applications (rotation beside 0 from e_1, no restart: 3
+//   Arnoldi steps and 2 applications per member), and a pair whose Ritz
+//   value and assessed eigenvalue have imaginary parts of opposite sign
+//   under shift-invert (the returned member is the one whose assessed
+//   eigenvalue has the positive imaginary part); the grouping by adjacency
+//   and the sort of groups as units directly, on exact ties.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -95,7 +103,7 @@ TYPED_TEST(Decisions, TheCriterionIsDecidedExactly) {
     EXPECT_EQ(run.report.iterations, 0);
     EXPECT_EQ(run.out.values.view()(0), 2.0);
     EXPECT_EQ(run.out.residuals.view()(0), 1.0);
-    // The vector is e_1 (the eigenvector of 3a is (1, 2)/sqrt(5)).
+    // The vector is the start e_1 (no iteration).
     const long double tol = std::same_as<T, float> ? 1e-6L : 1e-12L;
     EXPECT_LE(
         std::fabs(static_cast<long double>(run.out.vectors.view()(0, 0)) - 1),
@@ -335,6 +343,126 @@ TYPED_TEST(Decisions, TheRitzVectorNeedsTheRowExchange) {
   EXPECT_LE(
       std::fabs(static_cast<long double>(run.out.vectors.view()(2, 0)) + h),
       tol);
+}
+
+// +-i twice and -1, -2 by largest real part: the repeated pair comes as
+// two adjacent conjugate pairs, +i first in each.
+TYPED_TEST(Decisions, RepeatedConjugatePairsStayTogether) {
+  using T = TypeParam;
+  const Matrix a = BlockDiagonal(
+      {Block{0.0, 1.0}, Block{0.0, 1.0}, Block{-1.0, 0.0}, Block{-2.0, 0.0}});
+  const Dense<T> op(a);
+  EigenOptions<T> o;
+  o.method = EigenMethod::kArnoldi;
+  o.problem = EigenProblem::kNonsymmetric;
+  o.which = EigenWhich::kLargestReal;
+  o.count = 4;
+  o.relative_tolerance = TauR<T>();
+  const Call<T> run = Solve<T>(op.op, o, true);
+  ASSERT_TRUE(run.status.ok()) << run.status.message();
+  EXPECT_TRUE(CheckAll<T>(
+      a, nullptr, run.out,
+      {Cx(0.0L, 1.0L), Cx(0.0L, -1.0L), Cx(0.0L, 1.0L), Cx(0.0L, -1.0L)},
+      o.which, 0.0, TauR<T>(), 0.0, 1.0L));
+  EXPECT_TRUE(Conjugates<T>(run.out));
+}
+
+// +-i beside 0 from e_1 with no restart: Arnoldi applies A three times;
+// both members of the pair are assessed, each with A applied to the real
+// and the imaginary part of its vector, so A is applied 3 + 2 + 2 times.
+TYPED_TEST(Decisions, TheSecondMemberIsAssessed) {
+  using T = TypeParam;
+  const Matrix a = BlockDiagonal({Block{0.0, 1.0}, Block{0.0, 0.0}});
+  const Dense<T> op(a);
+  const Array<T, 1> e1 = VectorOf<T>({1.0, 0.0, 0.0});
+  const ReadOnlyArrayView<T, 1> view = e1.view();
+  EigenOptions<T> o;
+  o.method = EigenMethod::kArnoldi;
+  o.problem = EigenProblem::kNonsymmetric;
+  o.which = EigenWhich::kLargestReal;
+  o.count = 2;
+  o.start = &view;
+  o.max_iterations = 0;
+  o.relative_tolerance = TauR<T>();
+  o.absolute_tolerance = 1e-6;
+  const Call<T> run = Solve<T>(op.op, o, true);
+  ASSERT_TRUE(run.status.ok()) << run.status.message();
+  EXPECT_EQ(run.report.operator_applications, 7);
+  EXPECT_TRUE(CheckAll<T>(a, nullptr, run.out,
+                          {Cx(0.0L, 1.0L), Cx(0.0L, -1.0L)}, o.which, 0.0,
+                          TauR<T>(), 1e-6, 1.0L));
+  EXPECT_TRUE(Conjugates<T>(run.out));
+}
+
+// Shift-invert Arnoldi nearest 0 with a basis of 3 from e_1 and no
+// restart on a matrix of order 4: the member of the Ritz pair of A^{-1}
+// whose mapped value 1/theta has the positive imaginary part has a
+// Rayleigh quotient with the negative one, so ordering by the mapped
+// values alone would return it for the one slot; the member returned is
+// the one whose assessed eigenvalue has the positive imaginary part.
+TEST(DecisionsArnoldi, TheAssessedSignOrdersAPair) {
+  Matrix a(4);
+  const double rows[4][4] = {{10.0, 1.0, 10.0, -5.0},
+                             {-1.0, 0.0, 0.0, 0.0},
+                             {0.0, 0.0, 0.0, 1.0},
+                             {1.0, 0.0, 1.0, -0.5}};
+  for (index_t i = 0; i < 4; ++i) {
+    for (index_t j = 0; j < 4; ++j) {
+      a(i, j) = rows[i][j];
+    }
+  }
+  const Dense<double> op(a);
+  const Array<double, 1> e1 = VectorOf<double>({1.0, 0.0, 0.0, 0.0});
+  const ReadOnlyArrayView<double, 1> view = e1.view();
+  EigenOptions<double> o;
+  o.method = EigenMethod::kArnoldi;
+  o.problem = EigenProblem::kNonsymmetric;
+  o.which = EigenWhich::kNearestShift;
+  o.shift = 0.0;
+  o.count = 1;
+  o.subspace = 3;
+  o.start = &view;
+  o.max_iterations = 0;
+  o.relative_tolerance = 0.0;
+  o.absolute_tolerance = 100.0;
+  const Call<double> run = Solve<double>(op.op, o, true);
+  ASSERT_TRUE(run.status.ok()) << run.status.message();
+  EXPECT_TRUE(CheckCall<double>(a, nullptr, run.out, run.status, run.report,
+                                0.0, 100.0));
+  EXPECT_GT(run.out.lambda(0).imag(), 0.0L);
+}
+
+// Conjugate groups from the eigenvalues as GeneralEigenvalues() returns
+// them: +-i twice (an exact tie) is two pairs, not +i, +i, -i, -i; a real
+// value and a pair; a positive imaginary part without its conjugate next.
+TEST(DecisionsGroups, PairsAreFoundByAdjacency) {
+  using internal_eigen::ConjugateGroups;
+  EXPECT_EQ(ConjugateGroups({0.0, 0.0, 0.0, 0.0}, {1.0, -1.0, 1.0, -1.0}),
+            (std::vector<index_t>{2, 2}));
+  EXPECT_EQ(ConjugateGroups({3.0, 1.0, 1.0}, {0.0, 2.0, -2.0}),
+            (std::vector<index_t>{1, 2}));
+  EXPECT_EQ(ConjugateGroups({1.0, 1.0}, {1.0, -0.5}),
+            (std::vector<index_t>{1, 1}));
+  EXPECT_EQ(ConjugateGroups({1.0, 2.0}, {1.0, -1.0}),
+            (std::vector<index_t>{1, 1}));
+}
+
+// Runs sort as units by their first item: two identical pairs +i, -i stay
+// +i, -i, +i, -i (sorting the items would give +i, +i, -i, -i), and a
+// pair moves past a single value as a whole.
+TEST(DecisionsGroups, RunsSortAsUnits) {
+  const auto before = [](const Cx& x, const Cx& y) {
+    return Before(EigenWhich::kLargestReal, 0.0L, x, y);
+  };
+  std::vector<Cx> items{Cx(0.0L, 1.0L), Cx(0.0L, -1.0L), Cx(0.0L, 1.0L),
+                        Cx(0.0L, -1.0L)};
+  internal_eigen::SortRuns(items, {2, 2}, before);
+  EXPECT_EQ(items, (std::vector<Cx>{Cx(0.0L, 1.0L), Cx(0.0L, -1.0L),
+                                    Cx(0.0L, 1.0L), Cx(0.0L, -1.0L)}));
+  std::vector<Cx> mixed{Cx(-1.0L, 0.0L), Cx(2.0L, 1.0L), Cx(2.0L, -1.0L)};
+  internal_eigen::SortRuns(mixed, {1, 2}, before);
+  EXPECT_EQ(mixed, (std::vector<Cx>{Cx(2.0L, 1.0L), Cx(2.0L, -1.0L),
+                                    Cx(-1.0L, 0.0L)}));
 }
 
 // The LU solve of the Ritz vectors on M = [[2, 0, 0], [1, 0, 1], [0, 1, 1]]

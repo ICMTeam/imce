@@ -90,10 +90,13 @@
  *    @f[ \rho \le \max(\tau_a, \tau_r |\lambda| \|B x\|_2) @f]
  *    (@f$\|x\|_2@f$ without @f$B@f$), @f$\tau_r@f$ and @f$\tau_a@f$ the
  *    relative and absolute tolerances of EigenOptions.
- * The second member of a conjugate pair (Arnoldi) is the conjugate of the
- * assessed first one, already normalised and rotated, and is assessed by
- * steps 3 and 4. The returned values, vectors and residuals are those of
- * this assessment.
+ * Arnoldi works with conjugate groups: a single real Ritz value, or a
+ * complex conjugate pair of Ritz values as GeneralEigenvalues() returns
+ * them (adjacent, positive imaginary part first). Both members of a
+ * selected pair are assessed: the member listed first (positive imaginary
+ * part of the Ritz value) by steps 1 to 4, the other as its conjugate
+ * vector (already normalised and rotated) by steps 3 and 4. The returned
+ * values, vectors and residuals are those of this assessment.
  * Only it reports convergence: estimates a method carries only decide when
  * to assess.
  *
@@ -105,8 +108,12 @@
  * (kNearestShift and kSmallestReal: increasing), then decreasing
  * @f$|\mathrm{Im}\,\lambda|@f$, then decreasing imaginary part, so a
  * conjugate pair (equal key and real part) is adjacent with the positive
- * imaginary part first. When the last returned slot falls inside a
- * conjugate pair only its first member is returned.
+ * imaginary part first. Arnoldi sorts its assessed conjugate groups as
+ * units by the first member (the one with the positive assessed imaginary
+ * part), so both members of a pair stay adjacent, that member first, even
+ * when rounding gives them different keys; only then is the list cut to
+ * @f$k@f$, so when the last returned slot falls inside a conjugate pair
+ * only its first member is returned.
  *
  * **Restarts, invariant subspaces and deflation.**
  * - Lanczos and Arnoldi build a basis of @f$m@f$ vectors
@@ -115,10 +122,12 @@
  *   count), assess the @f$k@f$ most wanted Ritz pairs, and restart when
  *   they have not all converged: Lanczos keeps the @f$k + \lfloor (m -
  *   k)/2 \rfloor@f$ most wanted Ritz vectors (at most @f$m - 1@f$) and
- *   the last basis vector; Arnoldi applies the @f$m - k@f$ unwanted Ritz
- *   values as shifts (@f$m - k - 1@f$ when the @f$k@f$-th wanted value is
- *   the first of a conjugate pair, which is then kept whole) and keeps
- *   @f$k@f$ (or @f$k + 1@f$) vectors. EigenOptions::max_iterations is the
+ *   the last basis vector; Arnoldi orders its conjugate groups by the
+ *   mapped eigenvalue of their first member, selects the most wanted
+ *   groups that cover @f$k@f$ slots (@f$k + 1@f$ values when the last is
+ *   a pair), assesses all of them, applies the values of the other
+ *   groups as shifts (one per pair) and keeps as many vectors as it
+ *   selected values. EigenOptions::max_iterations is the
  *   most restarts. kMaxEigenSubspace bounds an explicit
  *   EigenOptions::subspace; the default can exceed it for @f$k > 511@f$.
  * - A new basis vector whose @f$B@f$-norm after orthogonalisation is at
@@ -227,10 +236,13 @@
  * **Accuracy.** A converged pair has a small residual; how close
  * @f$\lambda@f$ is to an eigenvalue follows from it and the problem: for a
  * symmetric standard problem some eigenvalue lies within @f$\rho@f$ of
- * @f$\lambda@f$, for a generalised one within
- * @f$\rho / \sqrt{\lambda_{\min}(B)}@f$, for a diagonalisable
- * non-symmetric @f$A = V D V^{-1}@f$ within @f$\kappa_2(V) \rho@f$
- * (Bauer–Fike). Nothing is claimed about the number of iterations.
+ * @f$\lambda@f$, for a symmetric generalised one (symmetric @f$A@f$,
+ * symmetric positive definite @f$B@f$) within
+ * @f$\rho / \sqrt{\lambda_{\min}(B)}@f$, for a non-symmetric one whose
+ * @f$B^{-1} A = V D V^{-1}@f$ is diagonalisable within
+ * @f$\kappa_2(V) \|B^{-1}\|_2 \rho / \|x\|_2@f$ (Bauer–Fike;
+ * @f$B = I@f$ for a standard problem). Nothing is claimed for a defective
+ * pencil, nor about the number of iterations.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_ALGEBRA_EIGEN_H_
@@ -520,6 +532,61 @@ class Shifted final : public LinearOperator<T> {
 };
 
 /**
+ * @brief The conjugate groups of the eigenvalues @f$w_r + i w_i@f$ of a
+ *   real matrix as GeneralEigenvalues() returns them: entry i with
+ *   @f$w_i > 0@f$ followed by its exact conjugate forms a pair (size 2),
+ *   every other entry a group of its own (size 1).
+ * @param[in] wr The real parts (m entries).
+ * @param[in] wi The imaginary parts (m entries).
+ * @return The sizes of the groups, in order; they sum to m.
+ * @ingroup imce_kernels
+ */
+inline std::vector<index_t> ConjugateGroups(const std::vector<double>& wr,
+                                            const std::vector<double>& wi) {
+  std::vector<index_t> sizes;
+  const std::size_t m = wr.size();
+  for (std::size_t i = 0; i < m;) {
+    const bool pair =
+        wi[i] > 0.0 && i + 1 < m && wr[i + 1] == wr[i] && wi[i + 1] == -wi[i];
+    sizes.push_back(pair ? 2 : 1);
+    i += pair ? 2U : 1U;
+  }
+  return sizes;
+}
+
+/**
+ * @brief Stable sort of consecutive runs of `items` as units, each run
+ *   placed by its first item.
+ * @param[in,out] items The items, runs of the given sizes in order.
+ * @param[in] sizes The run sizes (summing to the number of items).
+ * @param[in] before The strict weak order of first items.
+ * @ingroup imce_kernels
+ */
+template <class U, class Less>
+void SortRuns(std::vector<U>& items, const std::vector<index_t>& sizes,
+              Less before) {
+  std::vector<std::pair<std::size_t, std::size_t>> runs;  // first, size
+  runs.reserve(sizes.size());
+  std::size_t first = 0;
+  for (const index_t size : sizes) {
+    runs.emplace_back(first, static_cast<std::size_t>(size));
+    first += static_cast<std::size_t>(size);
+  }
+  std::stable_sort(runs.begin(), runs.end(),
+                   [&items, &before](const auto& x, const auto& y) {
+                     return before(items[x.first], items[y.first]);
+                   });
+  std::vector<U> sorted;
+  sorted.reserve(items.size());
+  for (const auto& [start, size] : runs) {
+    for (std::size_t i = start; i < start + size; ++i) {
+      sorted.push_back(std::move(items[i]));
+    }
+  }
+  items = std::move(sorted);
+}
+
+/**
  * @brief LU factorisation with partial pivoting of a complex m x m matrix
  *   stored by columns, in place: whole rows are exchanged (the stored
  *   multipliers too), and a pivot of modulus below `tiny` is replaced by
@@ -615,6 +682,9 @@ struct Pair {
   double scale = std::numeric_limits<double>::quiet_NaN();
   /// Whether @f$\rho@f$ met the criterion.
   bool converged = false;
+  /// The conjugate pair this pair belongs to (the same value for both
+  /// members, adjacent, the first returned first); -1 for none.
+  index_t group = -1;
 };
 
 /**
@@ -703,7 +773,7 @@ class Solver {
       out.values(j) = have ? pairs[Z(j)].lambda.real() : nan;
       out.residuals(j) = have ? pairs[Z(j)].residual : nan;
       if (values_imag) {
-        out.values_imag(j) = have ? pairs[Z(j)].lambda.imag() : nan;
+        out.values_imag(j) = have ? pairs[Z(j)].lambda.imag() : 0.0;
       }
       for (index_t i = 0; i < n_; ++i) {
         out.vectors(i, j) =
@@ -1181,13 +1251,27 @@ class Solver {
     return C(o_->shift, 0.0) + (C(1.0, 0.0) / theta);
   }
 
+  // Sorts the pairs in the order of eigen.h, a conjugate pair as a unit
+  // by its first member (positive imaginary part), and keeps the first
+  // count of them (dropping the second member of a pair the last slot
+  // falls inside).
   void Sort(std::vector<Pair<T>>& pairs) const noexcept {
+    std::vector<index_t> sizes;
+    for (std::size_t i = 0; i < pairs.size();) {
+      const bool two = pairs[i].group >= 0 && i + 1 < pairs.size() &&
+                       pairs[i + 1].group == pairs[i].group;
+      sizes.push_back(two ? 2 : 1);
+      i += two ? 2U : 1U;
+    }
     const EigenWhich which = o_->which;
     const double sigma = o_->shift;
-    std::stable_sort(pairs.begin(), pairs.end(),
-                     [which, sigma](const Pair<T>& x, const Pair<T>& y) {
-                       return Before(which, sigma, x.lambda, y.lambda);
-                     });
+    internal_eigen::SortRuns(
+        pairs, sizes, [which, sigma](const Pair<T>& x, const Pair<T>& y) {
+          return Before(which, sigma, x.lambda, y.lambda);
+        });
+    if (pairs.size() > Z(o_->count)) {
+      pairs.resize(Z(o_->count));
+    }
   }
 
   // ------------------------------------------------------------ assessment
@@ -1524,15 +1608,16 @@ class Solver {
   [[nodiscard]] Result<bool> NewVector(const Basis& locked, index_t nl,
                                        Basis& v, index_t j,
                                        bool first) noexcept {
-    for (index_t attempt = 0; attempt < 3 + n_; ++attempt) {
+    const index_t randoms = first ? 4 : 3;  // the start, then three
+    for (index_t attempt = 0; attempt < randoms + n_; ++attempt) {
       T* w = v.Col(j);
       if (first && attempt == 0) {
         Start(w);
-      } else if (attempt < 3) {
+      } else if (attempt < randoms) {
         Random(w);
       } else {
         std::fill(w, w + n_, T{0});
-        w[attempt - 3] = T{1};
+        w[attempt - randoms] = T{1};
       }
       Result<double> before = BNorm(w, v.BCol(j));
       if (!before.ok()) {
@@ -1877,10 +1962,13 @@ class Solver {
     }
   };
 
-  // A Ritz value theta of the operator and the eigenvalue it stands for.
+  // A Ritz value theta of the operator and the eigenvalue it stands for;
+  // `second` marks the second member of a conjugate pair, which follows
+  // its first.
   struct Value {
     C theta;
     C lambda;
+    bool second = false;
   };
 
   [[nodiscard]] Status ExtendArnoldi(Arnoldi& a, index_t j0) noexcept {
@@ -1905,8 +1993,10 @@ class Solver {
     return Status::Ok();
   }
 
-  // The eigenvalues of H[0:m, 0:m], most wanted first by the eigenvalues
-  // they stand for (conjugate pairs adjacent).
+  // The eigenvalues of H[0:m, 0:m] in conjugate groups (a pair as found
+  // by GeneralEigenvalues(), positive imaginary part first; its members
+  // stand for eigenvalues of equal key and real part), the groups most
+  // wanted first by the eigenvalues their first members stand for.
   [[nodiscard]] Status HessenbergValues(Arnoldi& a,
                                         std::vector<Value>& theta) noexcept {
     const index_t m = a.used;
@@ -1930,17 +2020,23 @@ class Solver {
     if (!solved.ok()) {
       return solved;
     }
-    theta.resize(Z(m));
-    for (index_t i = 0; i < m; ++i) {
-      const C t(wr[Z(i)], wi[Z(i)]);
-      theta[Z(i)] = Value{t, Mapped(t)};
+    const std::vector<index_t> sizes = internal_eigen::ConjugateGroups(wr, wi);
+    theta.clear();
+    std::size_t i = 0;
+    for (const index_t size : sizes) {
+      const C t(wr[i], wi[i]);
+      theta.push_back(Value{t, Mapped(t)});
+      if (size == 2) {
+        theta.push_back(Value{std::conj(t), Mapped(std::conj(t)), true});
+      }
+      i += static_cast<std::size_t>(size);
     }
     const EigenWhich which = o_->which;
     const double sigma = o_->shift;
-    std::stable_sort(theta.begin(), theta.end(),
-                     [which, sigma](const Value& x, const Value& y) {
-                       return Before(which, sigma, x.lambda, y.lambda);
-                     });
+    internal_eigen::SortRuns(theta, sizes,
+                             [which, sigma](const Value& x, const Value& y) {
+                               return Before(which, sigma, x.lambda, y.lambda);
+                             });
     return Status::Ok();
   }
 
@@ -1990,25 +2086,17 @@ class Solver {
     return AssessComplex(q, false);
   }
 
-  // The `count` most wanted Ritz pairs of the Arnoldi factorisation; the
-  // second member of a conjugate pair is the conjugate of the first.
+  // The Ritz pairs of the most wanted groups that cover count slots
+  // (count + 1 when the last group is a conjugate pair), each assessed:
+  // the second member of a pair is the conjugate of the first, assessed
+  // by applying the operators to it, and the member whose assessed
+  // eigenvalue has the positive imaginary part comes first.
   [[nodiscard]] Status ArnoldiPairs(Arnoldi& a, const std::vector<Value>& theta,
                                     std::vector<Pair<T>>& pairs) noexcept {
     pairs.clear();
-    const index_t k = std::min(o_->count, a.used);
-    for (index_t i = 0; i < k; ++i) {
+    const index_t kk = Kept(theta);
+    for (index_t i = 0; i < kk; ++i) {
       const Value& t = theta[Z(i)];
-      if (i > 0 && t.lambda.imag() < 0.0 &&
-          theta[Z(i - 1)].theta == std::conj(t.theta) &&
-          !pairs.back().xi.empty()) {
-        Pair<T> partner;
-        Status assessed = Conjugate(pairs.back(), partner);
-        if (!assessed.ok()) {
-          return assessed;
-        }
-        pairs.push_back(std::move(partner));
-        continue;
-      }
       const std::vector<C> y = HessenbergVector(a, t.theta);
       Pair<T> p;
       p.xr.resize(Z(n_));
@@ -2027,7 +2115,24 @@ class Solver {
       if (!assessed.ok()) {
         return assessed;
       }
+      const bool pair = !p.xi.empty() && i + 1 < kk && theta[Z(i + 1)].second;
+      if (!pair) {
+        pairs.push_back(std::move(p));
+        continue;
+      }
+      Pair<T> partner;
+      Status conjugate = Conjugate(p, partner);
+      if (!conjugate.ok()) {
+        return conjugate;
+      }
+      p.group = i;
+      partner.group = i;
+      if (p.lambda.imag() < 0.0) {
+        std::swap(p, partner);
+      }
       pairs.push_back(std::move(p));
+      pairs.push_back(std::move(partner));
+      ++i;
     }
     return Status::Ok();
   }
@@ -2236,15 +2341,15 @@ class Solver {
     return Status::Ok();
   }
 
-  // How many vectors to keep: count, or count + 1 to keep a pair whole.
+  // How many values the most wanted groups covering count slots hold:
+  // count, or count + 1 to keep a conjugate pair whole.
   [[nodiscard]] index_t Kept(const std::vector<Value>& theta) const noexcept {
-    const index_t k = o_->count;
     const auto m = static_cast<index_t>(theta.size());
-    if (k < m && theta[Z(k - 1)].lambda.imag() > 0.0 &&
-        theta[Z(k)].theta == std::conj(theta[Z(k - 1)].theta)) {
-      return k + 1;
+    index_t i = 0;
+    while (i < m && i < o_->count) {
+      i += (i + 1 < m && theta[Z(i + 1)].second) ? 2 : 1;
     }
-    return k;
+    return i;
   }
 
   [[nodiscard]] Status RunArnoldi(std::vector<Pair<T>>& pairs) noexcept {
@@ -2278,6 +2383,7 @@ class Solver {
       if (!assessed.ok()) {
         return assessed;
       }
+      Sort(pairs);
       const index_t kk = Kept(theta);
       if (Complete(pairs) || restart == o_->max_iterations || a.exhausted ||
           kk >= a.used) {

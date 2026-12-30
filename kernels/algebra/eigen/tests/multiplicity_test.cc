@@ -17,10 +17,14 @@
 
 #include "eigen_test_support.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/linalg/blas_options.h"
+#include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/algebra/eigen.h"
+#include "imce/kernels/algebra/matrix_operators.h"
 
 namespace imce::internal_eigen_test {
 namespace {
@@ -329,6 +333,7 @@ TYPED_TEST(Multiplicity, StartVectorsAndDeterminism) {
     const Call<T> second = Solve<T>(op.op, p, false);
     ASSERT_TRUE(first.status.ok());
     ASSERT_TRUE(second.status.ok());
+    EXPECT_TRUE(CheckPair<T>(a, nullptr, first.out, 0, TauR<T>(), 0.0));
     // Bit for bit: the bit patterns of every output.
     EXPECT_EQ(Bits(first.out.values.view()(0)),
               Bits(second.out.values.view()(0)));
@@ -368,8 +373,65 @@ TYPED_TEST(Multiplicity, ABadlyScaledBStillCompletesTheBasis) {
   EXPECT_EQ(run.report.converged, 2);
   EXPECT_TRUE(CheckAll<T>(a, &b, run.out, {Cx(1.0L, 0.0L), Cx(0.0L, 0.0L)},
                           o.which, 0.0, TauR<T>(), 0.0, 1.0L));
+  EXPECT_EQ(run.out.vectors.view()(0, 0), T{0});
   EXPECT_EQ(run.out.vectors.view()(1, 0), T{1});
   EXPECT_EQ(run.out.vectors.view()(0, 1), static_cast<T>(0x1p-30));
+  EXPECT_EQ(run.out.vectors.view()(1, 1), T{0});
+}
+
+// B x = (s, s + eps x_2), s = x_1 + x_2 (B = [[1, 1], [1, 1 + eps]],
+// symmetric positive definite, eps = 2^-400), A = 0, from e_1 (double):
+// B^{-1} A e_1 = 0 ends the Krylov space. A replacement w keeps
+// sqrt(eps) |w_2| / sqrt((w_1 + w_2)^2 + eps w_2^2) of its B-norm after
+// B-orthogonalisation against e_1: for e_1 nothing, for e_2 2^-200, for
+// the pseudo-random vectors less than n u = 2^-52 unless |w_1 + w_2| <
+// 2^-148 |w_2|. So the basis cannot be completed: the one pair found is
+// (0, e_1) with rho = 0 exactly, and the second slot is empty (NaN,
+// imaginary parts 0). (In float no eps of the numeric domain, at least
+// 2^-60, keeps every pseudo-random vector below n u = 2^-23.)
+struct Nearly {
+  double eps;
+  Status operator()(Transpose /*t*/, const ReadOnlyArrayView<double, 1>& x,
+                    const ArrayView<double, 1>& y) const noexcept {
+    const double s = x(0) + x(1);
+    y(0) = s;
+    y(1) = s + (eps * x(1));
+    return Status::Ok();
+  }
+};
+
+TEST(MultiplicityIncomplete, AnIncompleteBasisLeavesItsSlotsEmpty) {
+  const Matrix a = Diagonal({0.0, 0.0});
+  const Dense<double> da(a);
+  const auto b =
+      *MakeCallbackOperator<double>(2, 2, MemorySpace::kHost, Nearly{0x1p-400});
+  const Array<double, 1> e1 = VectorOf<double>({1.0, 0.0});
+  const ReadOnlyArrayView<double, 1> view = e1.view();
+  EigenOptions<double> o;
+  o.method = EigenMethod::kLanczos;
+  o.which = EigenWhich::kLargestReal;
+  o.count = 2;
+  o.b = &b;
+  o.start = &view;
+  o.relative_tolerance = 1e-10;
+  const Call<double> run = Solve<double>(da.op, o, true);
+  EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(run.report.outcome, EigenOutcome::kNotConverged);
+  EXPECT_EQ(run.report.converged, 1);
+  EXPECT_EQ(run.out.values.view()(0), 0.0);
+  EXPECT_EQ(run.out.residuals.view()(0), 0.0);
+  EXPECT_EQ(run.out.vectors.view()(0, 0), 1.0);
+  EXPECT_EQ(run.out.vectors.view()(1, 0), 0.0);
+  EXPECT_TRUE(std::isnan(run.out.values.view()(1)));
+  EXPECT_TRUE(std::isnan(run.out.residuals.view()(1)));
+  for (index_t j = 0; j < 2; ++j) {
+    EXPECT_EQ(run.out.values_imag.view()(j), 0.0) << j;
+  }
+  for (index_t i = 0; i < 2; ++i) {
+    EXPECT_TRUE(std::isnan(run.out.vectors.view()(i, 1))) << i;
+    EXPECT_EQ(run.out.vectors_imag.view()(i, 0), 0.0) << i;
+    EXPECT_EQ(run.out.vectors_imag.view()(i, 1), 0.0) << i;
+  }
 }
 
 }  // namespace
