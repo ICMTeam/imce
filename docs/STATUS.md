@@ -6,18 +6,18 @@ Updated 2026-12-30 · target IMCE v1.0 by 2027-07-11 (193 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 140.5 of 394 node-days (36 %) |
-| Nodes glued | 61 of 145 |
+| Work glued | 144.5 of 394 node-days (37 %) |
+| Nodes glued | 62 of 145 |
 | Remaining critical path | 64 node-days |
-| Remaining work over 3 parallel lanes | 84.5 days |
-| Forecast | on track (84.5 of 193 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 83.2 days |
+| Forecast | on track (83.2 of 193 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
-| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 14/18 | no |
+| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 15/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
@@ -107,7 +107,7 @@ Updated 2026-12-30 · target IMCE v1.0 by 2027-07-11 (193 calendar days left)
 | CTX-K-NONLINEAR | M1 | 3.5 | ✅ glued | kernels.algebra: nonlinear solvers |
 | CTX-K-OPTIMIZE | M1 | 3.5 | · planned | kernels.optimize: optimisation |
 | CTX-K-PRECOND | M1 | 3 | ✅ glued | kernels.algebra: preconditioners |
-| CTX-K-MULTIGRID | M1 | 4 | · planned | kernels.algebra: geometric and algebraic multigrid |
+| CTX-K-MULTIGRID | M1 | 4 | ✅ glued | kernels.algebra: geometric and algebraic multigrid |
 | CTX-K-DD | M1 | 3.5 | · planned | kernels.algebra: domain decomposition |
 | CTX-K-QUAD-2 | M1 | 3 | ✅ glued | kernels.quadrature: the full rule set |
 | CTX-GATE-M1 | M1 | 2 | · planned | Gate M1 campaign and report |
@@ -185,9 +185,9 @@ CTX-K-BASIS → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → 
 - start CTX-K-BASIS (M2): kernels.space: function bases, projection and filters
 - start CTX-K-FVM (M2): kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes
 - start CTX-K-TIME-RK (M3): kernels.time: tableau-driven explicit and implicit Runge-Kutta
-- start CTX-K-MULTIGRID (M1): kernels.algebra: geometric and algebraic multigrid
 - start CTX-K-FDM (M2): kernels.space: finite differences in 1D to 3D
 - start CTX-K-AP-COMPOSITIONS (M3): Explicit, IMEX and diffusion-AP compositions
+- start CTX-K-DD (M1): kernels.algebra: domain decomposition
 - start CTX-K-OPTIMIZE (M1): kernels.optimize: optimisation
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 
@@ -195,18 +195,18 @@ CTX-K-BASIS → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-30T15:05:00+00:00 | glue | CTX-K-MULTIGRID | fe2646e25ca7c6211139713b4bcf7e4f17259500b68d317c5b1f7ea8f53e0d21 |
+| 2026-12-30T15:04:52+00:00 | claim:seal | CTX-K-MULTIGRID | CLM-MULTIGRID-METHODS |
+| 2026-12-30T14:55:27+00:00 | evidence:pass | CTX-K-MULTIGRID | EVD-MULTIGRID-RELEASE-CLANG-1 test by claude |
+| 2026-12-30T14:29:57+00:00 | evidence:pass | CTX-K-MULTIGRID | EVD-MULTIGRID-RELEASE-GCC-1 test by claude |
+| 2026-12-30T14:04:35+00:00 | evidence:pass | CTX-K-MULTIGRID | EVD-MULTIGRID-DEBUG-CLANG-1 test by claude |
+| 2026-12-30T13:18:52+00:00 | evidence:pass | CTX-K-MULTIGRID | EVD-MULTIGRID-DEBUG-GCC-1 test by claude |
+| 2026-12-30T12:33:19+00:00 | evidence:pass | CTX-K-MULTIGRID | EVD-MULTIGRID-REVIEW-3 review by codex |
+| 2026-12-30T12:26:29+00:00 | evidence:fail | CTX-K-MULTIGRID | EVD-MULTIGRID-REVIEW-2 review by codex |
+| 2026-12-30T12:00:32+00:00 | evidence:fail | CTX-K-MULTIGRID | EVD-MULTIGRID-REVIEW-1 review by codex |
+| 2026-12-30T11:06:20+00:00 | status:active | CTX-K-MULTIGRID |  |
 | 2026-12-30T10:38:11+00:00 | glue | CTX-K-EIGEN | f28f2e5bebc042ef479d92d7ed73159e410e44de05c936e98059384dbbe4ef0c |
 | 2026-12-30T10:38:08+00:00 | status:active | CTX-K-EIGEN |  |
 | 2026-12-30T10:37:57+00:00 | claim:seal | CTX-K-EIGEN | CLM-EIGEN-METHODS |
 | 2026-12-30T10:37:42+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-CLANG-2 test by claude |
 | 2026-12-30T10:12:43+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-GCC-2 test by claude |
-| 2026-12-30T09:23:01+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-CLANG-2 test by claude |
-| 2026-12-30T08:38:58+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-GCC-2 test by claude |
-| 2026-12-30T07:54:18+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-REVIEW-8 review by codex |
-| 2026-12-30T07:17:27+00:00 | glue | CTX-K-EIGEN | 6d9bd43413f546dcccea900be404b650d26bf39a16d692f9e4a97e9c9f70b62f |
-| 2026-12-30T07:17:20+00:00 | claim:seal | CTX-K-EIGEN | CLM-EIGEN-METHODS |
-| 2026-12-30T07:17:06+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-CLANG-1 test by claude |
-| 2026-12-30T06:51:21+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-GCC-1 test by claude |
-| 2026-12-30T06:26:16+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-CLANG-1 test by claude |
-| 2026-12-30T05:41:44+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-GCC-1 test by claude |
-| 2026-12-30T04:57:19+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-REVIEW-7 review by codex |
