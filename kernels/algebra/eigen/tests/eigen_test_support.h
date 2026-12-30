@@ -396,6 +396,9 @@ inline bool Before(EigenWhich which, long double sigma, Cx a, Cx b) {
   if (a.real() != b.real()) {
     return real_up ? a.real() < b.real() : a.real() > b.real();
   }
+  if (std::fabs(a.imag()) != std::fabs(b.imag())) {
+    return std::fabs(a.imag()) > std::fabs(b.imag());
+  }
   return a.imag() > b.imag();
 }
 
@@ -670,6 +673,53 @@ template <class T>
       }
       break;
     }
+  }
+  return ::testing::AssertionSuccess();
+}
+
+// A whole call: every pair passes CheckPair() but the residual bound (the
+// reported residual rho_j within its allowance of R_j), the pairs that
+// converged are those with rho_j <= theta_j, theta_j = max(tau_a, tau_r
+// |lambda_j| ||B x_j||_2) evaluated here in long double from the exact
+// matrices, EigenReport::converged is their number, and the status is OK
+// exactly when all k converged. A rho_j within (k + 2) u + n 2^-52 of
+// theta_j (relative), where the rounding of ||B x_j||_2 could decide, is
+// reported as a failure, so no test relies on such a case.
+template <class T>
+::testing::AssertionResult CheckCall(const Matrix& a, const Matrix* b,
+                                     const Outputs<T>& out,
+                                     const Status& status,
+                                     const EigenReport& report, double tau_r,
+                                     double tau_a) {
+  index_t converged = 0;
+  const long double k = static_cast<long double>(
+      std::max(a.RowNonzeros(), b == nullptr ? 1 : b->RowNonzeros()));
+  for (index_t j = 0; j < out.k(); ++j) {
+    Checked c;
+    ::testing::AssertionResult pair =
+        CheckPair<T>(a, b, out, j, tau_r, tau_a, &c, false);
+    if (!pair) {
+      return pair;
+    }
+    const auto rho = static_cast<long double>(out.residuals.view()(j));
+    const long double theta = std::max(
+        static_cast<long double>(tau_a),
+        static_cast<long double>(tau_r) * std::abs(out.lambda(j)) * c.scale);
+    const long double slack =
+        ((k + 2.0L) * Unit<T>() + (static_cast<long double>(a.n) * 0x1p-52L)) *
+        theta;
+    if (theta > 0.0L && std::fabs(rho - theta) <= slack) {
+      return ::testing::AssertionFailure()
+             << "pair " << j << ": rho is within rounding of theta";
+    }
+    converged += rho <= theta ? 1 : 0;
+  }
+  if (report.converged != converged) {
+    return ::testing::AssertionFailure()
+           << "converged " << report.converged << ", expected " << converged;
+  }
+  if (status.ok() != (converged == out.k())) {
+    return ::testing::AssertionFailure() << "status " << status.message();
   }
   return ::testing::AssertionSuccess();
 }

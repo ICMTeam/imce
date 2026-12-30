@@ -9,6 +9,7 @@
 // vector).
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
@@ -27,6 +28,16 @@ namespace {
 template <class T>
 class Multiplicity : public ::testing::Test {};
 TYPED_TEST_SUITE(Multiplicity, ScalarTypes);
+
+// The bit pattern of a float or double.
+template <class U>
+auto Bits(U x) {
+  if constexpr (sizeof(U) == 4) {
+    return std::bit_cast<std::uint32_t>(x);
+  } else {
+    return std::bit_cast<std::uint64_t>(x);
+  }
+}
 
 template <class T>
 constexpr index_t Order() {
@@ -109,6 +120,9 @@ TYPED_TEST(Multiplicity, DeflationCheckFindsEveryCopy) {
     fives += std::fabs(plain.out.values.view()(j) - 5.0) < 0.5 ? 1 : 0;
   }
   EXPECT_EQ(fives, 1);
+  for (index_t j = 0; j < 4; ++j) {
+    EXPECT_TRUE(CheckPair<T>(a, nullptr, plain.out, j, TauR<T>(), 0.0));
+  }
 }
 
 TYPED_TEST(Multiplicity, LobpcgFindsEveryCopy) {
@@ -202,10 +216,8 @@ TYPED_TEST(Multiplicity, RestartsAreNeeded) {
       EXPECT_EQ(run.report.outcome, EigenOutcome::kNotConverged);
       EXPECT_EQ(run.report.restarts, 0);
       EXPECT_LT(run.report.converged, 4);
-      for (index_t j = 0; j < 4; ++j) {
-        EXPECT_TRUE(CheckPair<T>(lap, nullptr, run.out, j, TauR<T>(), 0.0,
-                                 nullptr, false));
-      }
+      EXPECT_TRUE(CheckCall<T>(lap, nullptr, run.out, run.status, run.report,
+                               TauR<T>(), 0.0));
     }
   }
   std::vector<Block> blocks{{2.0, 3.0}, {7.0, 0.0}, {-6.0, 0.0}};
@@ -234,10 +246,8 @@ TYPED_TEST(Multiplicity, RestartsAreNeeded) {
     } else {
       EXPECT_EQ(run.report.outcome, EigenOutcome::kNotConverged);
       EXPECT_LT(run.report.converged, 2);
-      for (index_t j = 0; j < 2; ++j) {
-        EXPECT_TRUE(CheckPair<T>(sim, nullptr, run.out, j, TauR<T>(), 0.0,
-                                 nullptr, false));
-      }
+      EXPECT_TRUE(CheckCall<T>(sim, nullptr, run.out, run.status, run.report,
+                               TauR<T>(), 0.0));
     }
   }
 }
@@ -302,7 +312,11 @@ TYPED_TEST(Multiplicity, StartVectorsAndDeterminism) {
   ExpectConverged(run, 1);
   EXPECT_EQ(run.report.iterations, 0);
   EXPECT_EQ(run.out.values.view()(0), 9.0);
-  EXPECT_EQ(run.out.vectors.view()(3, 0), T{1});
+  EXPECT_EQ(run.out.residuals.view()(0), 0.0);
+  for (index_t i = 0; i < n; ++i) {
+    EXPECT_EQ(run.out.vectors.view()(i, 0), i == 3 ? T{1} : T{0}) << i;
+    EXPECT_FALSE(std::signbit(run.out.vectors.view()(i, 0))) << i;
+  }
   // Two identical calls give identical results, bit for bit.
   for (EigenMethod method :
        {EigenMethod::kPower, EigenMethod::kLanczos, EigenMethod::kLobpcg}) {
@@ -315,14 +329,47 @@ TYPED_TEST(Multiplicity, StartVectorsAndDeterminism) {
     const Call<T> second = Solve<T>(op.op, p, false);
     ASSERT_TRUE(first.status.ok());
     ASSERT_TRUE(second.status.ok());
-    EXPECT_EQ(first.out.values.view()(0), second.out.values.view()(0));
-    EXPECT_EQ(first.out.residuals.view()(0), second.out.residuals.view()(0));
+    // Bit for bit: the bit patterns of every output.
+    EXPECT_EQ(Bits(first.out.values.view()(0)),
+              Bits(second.out.values.view()(0)));
+    EXPECT_EQ(Bits(first.out.residuals.view()(0)),
+              Bits(second.out.residuals.view()(0)));
     for (index_t i = 0; i < n; ++i) {
-      EXPECT_EQ(first.out.vectors.view()(i, 0),
-                second.out.vectors.view()(i, 0));
+      EXPECT_EQ(Bits(first.out.vectors.view()(i, 0)),
+                Bits(second.out.vectors.view()(i, 0)))
+          << i;
     }
     EXPECT_EQ(first.report.iterations, second.report.iterations);
   }
+}
+
+// A = diag(0, 1), B = diag(2^60, 1) from e_1: B^{-1} A e_1 = 0 ends the
+// Krylov space at once, and every pseudo-random replacement keeps less
+// than the invariance threshold of its B-norm (the B-norm of e_1 is
+// 2^30); the coordinate vector e_2 completes the basis, so both pairs
+// (1, e_2) and (0, 2^-30 e_1) are found exactly.
+TYPED_TEST(Multiplicity, ABadlyScaledBStillCompletesTheBasis) {
+  using T = TypeParam;
+  const Matrix a = Diagonal({0.0, 1.0});
+  const Matrix b = Diagonal({0x1p60, 1.0});
+  const Dense<T> da(a);
+  const Dense<T> db(b);
+  const Array<T, 1> e1 = VectorOf<T>({1.0, 0.0});
+  const ReadOnlyArrayView<T, 1> view = e1.view();
+  EigenOptions<T> o;
+  o.method = EigenMethod::kLanczos;
+  o.which = EigenWhich::kLargestReal;
+  o.count = 2;
+  o.b = &db.op;
+  o.start = &view;
+  o.relative_tolerance = TauR<T>();
+  const Call<T> run = Solve<T>(da.op, o, false);
+  ASSERT_TRUE(run.status.ok()) << run.status.message();
+  EXPECT_EQ(run.report.converged, 2);
+  EXPECT_TRUE(CheckAll<T>(a, &b, run.out, {Cx(1.0L, 0.0L), Cx(0.0L, 0.0L)},
+                          o.which, 0.0, TauR<T>(), 0.0, 1.0L));
+  EXPECT_EQ(run.out.vectors.view()(1, 0), T{1});
+  EXPECT_EQ(run.out.vectors.view()(0, 1), static_cast<T>(0x1p-30));
 }
 
 }  // namespace

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "eigen_test_support.h"
+#include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/core/status.h"
@@ -43,13 +44,17 @@ template <class T>
 struct Counted {
   const Dense<T>* inner = nullptr;
   std::int64_t* calls = nullptr;
-  int mode = 0;  // 0 apply, 1 NaN, 2 fail
+  int mode = 0;              // 0 apply, 1 NaN, 2 fail, 3 fail with kNumerical
+  std::int64_t fail_at = 1;  // mode 3: from this call on
 
   Status operator()(Transpose t, const ReadOnlyArrayView<T, 1>& x,
                     const ArrayView<T, 1>& y) const noexcept {
     ++*calls;
     if (mode == 2) {
       return Status(ErrorCode::kProvider, "the callback failed");
+    }
+    if (mode == 3 && *calls >= fail_at) {
+      return Status(ErrorCode::kNumerical, "operator failed");
     }
     Status applied = inner->op.Apply(t, T{1}, x, T{0}, y);
     if (mode == 1) {
@@ -63,9 +68,9 @@ template <class T>
 auto MakeCounted(
     const Dense<T>& d,
     std::int64_t* calls,  // NOLINT(readability-non-const-parameter)
-    int mode) {
+    int mode, std::int64_t fail_at = 1) {
   return *MakeCallbackOperator<T>(d.op.rows(), d.op.cols(), MemorySpace::kHost,
-                                  Counted<T>{&d, calls, mode});
+                                  Counted<T>{&d, calls, mode, fail_at});
 }
 
 std::vector<double> Ladder(index_t n) {
@@ -97,8 +102,8 @@ TYPED_TEST(Failures, ALimitReturnsTheBestPairsWithTheirResiduals) {
   EXPECT_EQ(run.report.outcome, EigenOutcome::kNotConverged);
   EXPECT_EQ(run.report.converged, 0);
   EXPECT_EQ(run.report.iterations, 40);
-  Checked c;
-  EXPECT_TRUE(CheckPair<T>(a, nullptr, run.out, 0, TauR<T>(), 0.0, &c, false));
+  EXPECT_TRUE(CheckCall<T>(a, nullptr, run.out, run.status, run.report,
+                           TauR<T>(), 0.0));
   EXPECT_GT(run.out.residuals.view()(0), 0.0);
   // LOBPCG with no iteration returns the Rayleigh-Ritz pairs of the start.
   EigenOptions<T> l;
@@ -110,12 +115,12 @@ TYPED_TEST(Failures, ALimitReturnsTheBestPairsWithTheirResiduals) {
   const Matrix lap = Laplacian(n);
   const Dense<T> lop(lap);
   const Call<T> lrun = Solve<T>(lop.op, l, false);
+  EXPECT_EQ(lrun.status.code(), ErrorCode::kNumerical);
   EXPECT_EQ(lrun.report.outcome, EigenOutcome::kNotConverged);
   EXPECT_EQ(lrun.report.iterations, 0);
-  for (index_t j = 0; j < 2; ++j) {
-    EXPECT_TRUE(CheckPair<T>(lap, nullptr, lrun.out, j, TauR<T>(), 0.0, nullptr,
-                             false));
-  }
+  EXPECT_LT(lrun.report.converged, 2);
+  EXPECT_TRUE(CheckCall<T>(lap, nullptr, lrun.out, lrun.status, lrun.report,
+                           TauR<T>(), 0.0));
 }
 
 TYPED_TEST(Failures, AShiftAtAnEigenvalueFailsTheInnerSolve) {
@@ -258,9 +263,79 @@ TYPED_TEST(Failures, TheReportCountsEveryApplication) {
     EXPECT_EQ(run.report.operator_applications, na);
     EXPECT_EQ(run.report.b_applications, nb);
     EXPECT_EQ(run.report.preconditioner_applications, nt);
+    EXPECT_TRUE(CheckCall<T>(a, c.generalised ? &b : nullptr, run.out,
+                             run.status, run.report, o.relative_tolerance,
+                             0.0));
     EXPECT_GT(na, 0);
     EXPECT_EQ(nb > 0, c.generalised);
     EXPECT_EQ(nt > 0, c.preconditioned);
+  }
+}
+
+// An operator failing with ErrorCode::kNumerical inside an inner solve
+// is returned unchanged, not as an inner-solve failure: A from its first
+// call, which Lanczos with shift and invert makes inside a shifted solve,
+// and B from its third call, the first inside the PCG solve of power
+// iteration with B (the first two normalise the start vector).
+TYPED_TEST(Failures, ANumericalOperatorFailureInsideAnInnerSolve) {
+  using T = TypeParam;
+  const index_t n = 16;
+  const Matrix a = Laplacian(n);
+  const Matrix b = Mass(n);
+  const Dense<T> da(a);
+  const Dense<T> db(b);
+  for (const bool b_fails : {false, true}) {
+    std::int64_t na = 0;
+    std::int64_t nb = 0;
+    const auto ca = MakeCounted<T>(da, &na, b_fails ? 0 : 3);
+    const auto cb = MakeCounted<T>(db, &nb, b_fails ? 3 : 0, 3);
+    EigenOptions<T> o;
+    o.method = b_fails ? EigenMethod::kPower : EigenMethod::kLanczos;
+    o.which =
+        b_fails ? EigenWhich::kLargestMagnitude : EigenWhich::kNearestShift;
+    o.shift = 0.5;
+    o.b = b_fails ? &cb : nullptr;
+    const Call<T> run = Solve<T>(ca, o, false);
+    SCOPED_TRACE(::testing::Message() << "B fails " << b_fails);
+    EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(run.status.message(), "operator failed");
+    EXPECT_NE(run.report.outcome, EigenOutcome::kInnerSolve);
+    EXPECT_EQ(run.report.inner_solves, 1);
+    EXPECT_EQ(b_fails ? nb : na, b_fails ? 3 : 1);
+  }
+}
+
+// A zero iterate: a zero start vector of power iteration, and inverse
+// iteration whose inner solve accepts x = 0 (inner tolerance 1 on
+// diag(1, 2) from (1, 1) with sigma = 0).
+TYPED_TEST(Failures, AZeroIterateIsReported) {
+  using T = TypeParam;
+  const Matrix a = Diagonal({1.0, 2.0});
+  const Dense<T> op(a);
+  {
+    const Array<T, 1> zero = VectorOf<T>({0.0, 0.0});
+    const ReadOnlyArrayView<T, 1> view = zero.view();
+    EigenOptions<T> o;
+    o.method = EigenMethod::kPower;
+    o.which = EigenWhich::kLargestMagnitude;
+    o.start = &view;
+    const Call<T> run = Solve<T>(op.op, o, false);
+    EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(run.report.outcome, EigenOutcome::kZeroVector);
+  }
+  {
+    const Array<T, 1> ones = VectorOf<T>({1.0, 1.0});
+    const ReadOnlyArrayView<T, 1> view = ones.view();
+    EigenOptions<T> o;
+    o.method = EigenMethod::kInverse;
+    o.which = EigenWhich::kNearestShift;
+    o.shift = 0.0;
+    o.start = &view;
+    o.inner_tolerance = 1.0;
+    const Call<T> run = Solve<T>(op.op, o, false);
+    EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(run.report.outcome, EigenOutcome::kZeroVector);
+    EXPECT_EQ(run.report.inner_solves, 1);
   }
 }
 

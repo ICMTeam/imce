@@ -37,23 +37,37 @@ constexpr index_t kN = 8;
 constexpr index_t kK = 2;
 
 // Counts the calls of every operator of a fixture.
+// A fixture's dense operator with the given shape and space label,
+// counting every Apply() and Diagonal() and reporting the memory the dense
+// operator reads as its own (so overlap checks see it).
 template <class T>
-struct Calls {
-  const Dense<T>* inner = nullptr;
-  std::int64_t* calls = nullptr;
-  Status operator()(Transpose t, const ReadOnlyArrayView<T, 1>& x,
-                    const ArrayView<T, 1>& y) const noexcept {
-    ++*calls;
-    return inner->op.Apply(t, T{1}, x, T{0}, y);
-  }
-};
+class Counting final : public LinearOperator<T> {
+ public:
+  Counting(const Dense<T>& d, std::int64_t* calls, index_t rows, index_t cols,
+           MemorySpace space)
+      : LinearOperator<T>(rows, cols, space), inner_(&d.op), calls_(calls) {}
 
-template <class T>
-auto Counting(const Dense<T>& d,
-              std::int64_t* calls,  // NOLINT(readability-non-const-parameter)
-              index_t rows, index_t cols, MemorySpace space) {
-  return *MakeCallbackOperator<T>(rows, cols, space, Calls<T>{&d, calls});
-}
+ private:
+  [[nodiscard]] Status ApplyChecked(
+      bool transpose, T alpha, const ReadOnlyArrayView<T, 1>& x, T beta,
+      const ArrayView<T, 1>& y) const noexcept override {
+    ++*calls_;
+    return inner_->Apply(transpose ? Transpose::kTranspose : Transpose::kNo,
+                         alpha, x, beta, y);
+  }
+  [[nodiscard]] Status DiagonalChecked(
+      const ArrayView<T, 1>& d) const noexcept override {
+    ++*calls_;
+    return inner_->Diagonal(d);
+  }
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return inner_->SharesMemoryWith(v);
+  }
+
+  const DenseOperator<T>* inner_;
+  std::int64_t* calls_;
+};
 
 template <class T>
 ArrayView<T, 1> Labelled(T* data, index_t n, MemorySpace space) {
@@ -78,9 +92,9 @@ class Refusals : public ::testing::Test {
         da_(lap_),
         db_(mass_),
         dt_(diag_),
-        a_(Counting<T>(da_, &calls_, kN, kN, MemorySpace::kHost)),
-        b_(Counting<T>(db_, &calls_, kN, kN, MemorySpace::kHost)),
-        t_(Counting<T>(dt_, &calls_, kN, kN, MemorySpace::kHost)),
+        a_(da_, &calls_, kN, kN, MemorySpace::kHost),
+        b_(db_, &calls_, kN, kN, MemorySpace::kHost),
+        t_(dt_, &calls_, kN, kN, MemorySpace::kHost),
         start_(VectorOf<T>(std::vector<double>(Z(kN), 1.0))),
         start_view_(start_.view()),
         sym_(kN, kK, false),
@@ -98,13 +112,27 @@ class Refusals : public ::testing::Test {
     return o;
   }
 
-  // Every byte a call could write or that the arguments view.
-  [[nodiscard]] std::vector<std::vector<unsigned char>> Snapshot() const {
+  // Every byte a call could write or that the arguments view: the memory
+  // of the outputs and the start vector actually passed (their required
+  // spans), and every fixture array.
+  [[nodiscard]] std::vector<std::vector<unsigned char>> Snapshot(
+      const EigenOutputs<T>& out, const EigenOptions<T>& o) const {
     std::vector<std::vector<unsigned char>> s;
     auto add = [&s](const void* p, std::size_t bytes) {
       const auto* c = static_cast<const unsigned char*>(p);
       s.emplace_back(c, c + bytes);
     };
+    auto span = [&add](const auto& v) {
+      add(v.data(), sizeof(*v.data()) * Z(v.layout().required_span()));
+    };
+    span(out.values);
+    span(out.values_imag);
+    span(out.vectors);
+    span(out.vectors_imag);
+    span(out.residuals);
+    if (o.start != nullptr) {
+      span(*o.start);
+    }
     for (const Outputs<T>* o : {&sym_, &nonsym_, &scratch_}) {
       add(o->values.view().data(),
           sizeof(double) * Z(o->values.extents().extent(0)));
@@ -146,12 +174,12 @@ class Refusals : public ::testing::Test {
     report.inner_outcome = KrylovOutcome::kStagnation;
     report.inner_breakdown = KrylovBreakdown::kPivot;
     const EigenReport before = report;
-    const std::vector<std::vector<unsigned char>> snapshot = Snapshot();
+    const std::vector<std::vector<unsigned char>> snapshot = Snapshot(out, o);
     calls_ = 0;
     const Status status = SolveEigen<T>(a, o, out, report);
     EXPECT_EQ(status.code(), code) << status.message();
     EXPECT_EQ(calls_, 0);
-    EXPECT_TRUE(Snapshot() == snapshot);
+    EXPECT_TRUE(Snapshot(out, o) == snapshot);
     EXPECT_EQ(report.outcome, before.outcome);
     EXPECT_EQ(report.converged, before.converged);
     EXPECT_EQ(report.iterations, before.iterations);
@@ -191,10 +219,9 @@ class Refusals : public ::testing::Test {
   Dense<T> db_;
   Dense<T> dt_;
   std::int64_t calls_ = 0;
-  decltype(Counting<T>(std::declval<const Dense<T>&>(), nullptr, 0, 0,
-                       MemorySpace::kHost)) a_;
-  decltype(a_) b_;
-  decltype(a_) t_;
+  Counting<T> a_;
+  Counting<T> b_;
+  Counting<T> t_;
   Array<T, 1> start_;
   ReadOnlyArrayView<T, 1> start_view_;
   Outputs<T> sym_;
@@ -395,26 +422,31 @@ TYPED_TEST(Refusals, CombinationsTheListDoesNotHave) {
     const Outputs<T> out(kN, c.count, c.problem == ns);
     this->Expect(this->a_, o, out.views(), ErrorCode::kInvalidArgument, c.what);
   }
-  EigenOptions<T> o = this->Valid(true);
-  o.method = EigenMethod::kPower;
-  o.which = EigenWhich::kLargestMagnitude;
-  o.count = 1;
-  o.b = &this->b_;
-  const Outputs<T> out(kN, 1, true);
-  this->Expect(this->a_, o, out.views(), ErrorCode::kUnsupported,
-               "B with a non-symmetric problem");
+  // B with a non-symmetric problem is accepted for power and inverse
+  // iteration and Arnoldi (generalised non-symmetric problems).
+  for (EigenMethod method :
+       {EigenMethod::kPower, EigenMethod::kInverse, EigenMethod::kArnoldi}) {
+    EigenOptions<T> o = this->Valid(true);
+    o.method = method;
+    o.which = WhichFor(method, EigenWhich::kLargestReal);
+    o.count = method == EigenMethod::kArnoldi ? kK : 1;
+    o.shift = 0.25;
+    o.b = &this->b_;
+    o.max_iterations = 1;
+    this->Accepted(o, "B with a non-symmetric problem");
+  }
 }
 
 TYPED_TEST(Refusals, OperatorsAndStartVector) {
   using T = TypeParam;
-  const auto wide =
-      Counting<T>(this->da_, &this->calls_, kN, kN + 1, MemorySpace::kHost);
+  const Counting<T> wide(this->da_, &this->calls_, kN, kN + 1,
+                         MemorySpace::kHost);
   this->Expect(wide, this->Valid(false), this->sym_.views(), ErrorCode::kShape,
                "A not square");
-  const auto small =
-      Counting<T>(this->da_, &this->calls_, kN - 1, kN - 1, MemorySpace::kHost);
-  const auto device =
-      Counting<T>(this->da_, &this->calls_, kN, kN, MemorySpace::kDevice);
+  const Counting<T> small(this->da_, &this->calls_, kN - 1, kN - 1,
+                          MemorySpace::kHost);
+  const Counting<T> device(this->da_, &this->calls_, kN, kN,
+                           MemorySpace::kDevice);
   EigenOptions<T> o = this->Valid(false);
   o.b = &small;
   this->ExpectOption(o, ErrorCode::kShape, "B of another order");
@@ -566,6 +598,11 @@ TYPED_TEST(Refusals, OverlappingMemory) {
   {
     Array<T, 2> both =
         *CreateArray<T, 2>(MemorySpace::kHost, *MakeExtents(kN, kK));
+    for (index_t j = 0; j < kK; ++j) {
+      for (index_t i = 0; i < kN; ++i) {
+        both.view()(i, j) = static_cast<T>(0.5);
+      }
+    }
     const ReadOnlyArrayView<T, 1> column =
         Labelled<T>(both.view().data(), kN, MemorySpace::kHost);
     EigenOptions<T> o = no;
@@ -596,9 +633,9 @@ TYPED_TEST(Refusals, OverlappingMemory) {
     EigenOptions<T> o = this->Valid(false);
     o.method = EigenMethod::kLobpcg;
     o.which = EigenWhich::kSmallestReal;
-    o.b = &this->db_.op;
-    o.preconditioner = &this->dt_.op;
-    this->Expect(this->da_.op, o,
+    o.b = &this->b_;
+    o.preconditioner = &this->t_;
+    this->Expect(this->a_, o,
                  with(this->sym_.views(),
                       [&](auto& v) {
                         v.vectors =
@@ -607,7 +644,7 @@ TYPED_TEST(Refusals, OverlappingMemory) {
                  ErrorCode::kInvalidArgument,
                  "vectors over an operator's matrix " + std::to_string(which));
     if constexpr (std::same_as<T, double>) {
-      this->Expect(this->da_.op, o,
+      this->Expect(this->a_, o,
                    with(this->sym_.views(),
                         [&](auto& v) {
                           v.values =
@@ -634,6 +671,17 @@ TYPED_TEST(Refusals, SymmetricOutputsMayOmitTheImaginaryParts) {
   }
   const Outputs<T> empty(kN, kK, false);
   EXPECT_TRUE(SolveEigen<T>(this->a_, o, empty.views(), report).ok());
+  // vectors_imag with no elements in either orientation (n x 0, 0 x k).
+  for (const auto& [rows, cols] : {std::pair<index_t, index_t>{kN, 0},
+                                   std::pair<index_t, index_t>{0, kK}}) {
+    SCOPED_TRACE(::testing::Message() << rows << " x " << cols);
+    Array<T, 2> none =
+        *CreateArray<T, 2>(MemorySpace::kHost, *MakeExtents(rows, cols));
+    EigenOutputs<T> views = empty.views();
+    views.vectors_imag = none.view();
+    const Status accepted = SolveEigen<T>(this->a_, o, views, report);
+    EXPECT_TRUE(accepted.ok()) << accepted.message();
+  }
 }
 
 }  // namespace

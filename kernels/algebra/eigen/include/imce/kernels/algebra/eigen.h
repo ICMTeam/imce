@@ -14,10 +14,11 @@
  *   @f$B@f$ (EigenOptions::b) symmetric positive definite; the
  *   eigenvalues are real;
  * - EigenProblem::kNonsymmetric: @f$A x = \lambda x@f$ with @f$A@f$
- *   general real; eigenvalues are real or come in complex conjugate pairs.
+ *   general real, or @f$A x = \lambda B x@f$ with @f$B@f$ symmetric
+ *   positive definite; eigenvalues are real or come in complex conjugate
+ *   pairs.
  * Symmetry and definiteness are a precondition and are not checked.
- * Generalised non-symmetric problems are refused with
- * ErrorCode::kUnsupported. The scalars are real (`float` or `double`):
+ * The scalars are real (`float` or `double`):
  * complex Hermitian operators are not supported. The operators and every
  * vector are in host memory; any other space is refused with
  * ErrorCode::kMemoryAccess.
@@ -32,10 +33,11 @@
  * - kLanczos: thick-restart Lanczos (Wu and Simon, 2000) with full
  *   reorthogonalisation in the @f$B@f$ inner product, for
  *   EigenProblem::kSymmetric, every EigenWhich;
- * - kArnoldi: implicitly restarted Arnoldi (Sorensen, 1992) with exact
- *   shifts applied by implicit single- and double-shift QR steps, full
- *   reorthogonalisation, for EigenProblem::kNonsymmetric without @f$B@f$,
- *   every EigenWhich;
+ * - kArnoldi: implicitly restarted Arnoldi (Sorensen, 1992) on
+ *   @f$A@f$ (on @f$B^{-1}A@f$ with @f$B@f$) with exact shifts applied by
+ *   implicit single- and double-shift QR steps, full reorthogonalisation
+ *   in the @f$B@f$ inner product, for EigenProblem::kNonsymmetric, every
+ *   EigenWhich;
  * - kLobpcg: the locally optimal block preconditioned conjugate gradient
  *   method (Knyazev, 2001) on a block of EigenOptions::count vectors, with
  *   an optional symmetric positive definite preconditioner
@@ -44,8 +46,11 @@
  * EigenWhich::kNearestShift makes Lanczos and Arnoldi work on the
  * shift-and-invert operator @f$(A - \sigma B)^{-1} B@f$, whose eigenvalues
  * @f$1 / (\lambda - \sigma)@f$ of largest magnitude are those nearest
- * @f$\sigma@f$. Any other combination is refused with
- * ErrorCode::kInvalidArgument.
+ * @f$\sigma@f$. Lanczos and Arnoldi choose the wanted Ritz values
+ * @f$\theta@f$ of the operator in the order below of the eigenvalues
+ * they stand for: @f$\theta@f$ itself, or @f$\sigma + 1/\theta@f$ for
+ * shift and invert (@f$\theta = 0@f$ the least wanted). Any other
+ * combination is refused with ErrorCode::kInvalidArgument.
  *
  * **Inner solves.** Where an operator must be inverted, each application
  * is a solve by SolveKrylov() (krylov.h) from @f$x = 0@f$: PCG with
@@ -56,7 +61,10 @@
  * EigenOptions::inner_max_iterations iterations; @f$\sigma@f$ is rounded to
  * `T`. An inner solve that SolveKrylov() reports with
  * ErrorCode::kNumerical ends the call with EigenOutcome::kInnerSolve and
- * EigenReport::inner_outcome and inner_breakdown naming why. This is how a
+ * EigenReport::inner_outcome and inner_breakdown naming why; a failure
+ * of @f$A@f$ or @f$B@f$ inside an inner solve is returned unchanged
+ * instead (the first one, kept by the wrapper the inner solve applies),
+ * whatever its code. This is how a
  * shift at or numerically at an eigenvalue (a singular or numerically
  * singular @f$A - \sigma B@f$) and a @f$B@f$ that PCG finds not positive
  * definite are reported. A shift near an eigenvalue whose shifted solves
@@ -67,8 +75,8 @@
  * the method:
  * 1. its vector is normalised: @f$x^T B x = 1@f$ with @f$B@f$, otherwise
  *    @f$\|x\|_2 = 1@f$ (for a complex vector @f$x = x_r + i x_i@f$,
- *    @f$\|x_r\|_2^2 + \|x_i\|_2^2 = 1@f$), the scale formed in `double`
- *    and the vector rounded to `T`;
+ *    @f$x^H B x = x_r^T B x_r + x_i^T B x_i = 1@f$), the scale formed in
+ *    `double` and the vector rounded to `T`;
  * 2. its sign is fixed: with @f$M = \max_i |x_i|@f$, the first element
  *    with @f$|x_i| \ge (1 - 2^{-10}) M@f$ (the modulus for a complex
  *    vector) is made positive (a complex vector is multiplied by the unit
@@ -82,7 +90,10 @@
  *    @f[ \rho \le \max(\tau_a, \tau_r |\lambda| \|B x\|_2) @f]
  *    (@f$\|x\|_2@f$ without @f$B@f$), @f$\tau_r@f$ and @f$\tau_a@f$ the
  *    relative and absolute tolerances of EigenOptions.
- * The returned values, vectors and residuals are those of this assessment.
+ * The second member of a conjugate pair (Arnoldi) is the conjugate of the
+ * assessed first one, already normalised and rotated, and is assessed by
+ * steps 3 and 4. The returned values, vectors and residuals are those of
+ * this assessment.
  * Only it reports convergence: estimates a method carries only decide when
  * to assess.
  *
@@ -91,10 +102,11 @@
  * decreasing @f$\mathrm{Re}\,\lambda@f$, kSmallestReal by increasing
  * @f$\mathrm{Re}\,\lambda@f$, kNearestShift by increasing
  * @f$|\lambda - \sigma|@f$; equal keys by decreasing real part
- * (kNearestShift and kSmallestReal: increasing), then decreasing imaginary
- * part, so a conjugate pair is adjacent with the positive imaginary part
- * first. When the last returned slot falls inside a conjugate pair only
- * its first member is returned.
+ * (kNearestShift and kSmallestReal: increasing), then decreasing
+ * @f$|\mathrm{Im}\,\lambda|@f$, then decreasing imaginary part, so a
+ * conjugate pair (equal key and real part) is adjacent with the positive
+ * imaginary part first. When the last returned slot falls inside a
+ * conjugate pair only its first member is returned.
  *
  * **Restarts, invariant subspaces and deflation.**
  * - Lanczos and Arnoldi build a basis of @f$m@f$ vectors
@@ -107,14 +119,19 @@
  *   values as shifts (@f$m - k - 1@f$ when the @f$k@f$-th wanted value is
  *   the first of a conjugate pair, which is then kept whole) and keeps
  *   @f$k@f$ (or @f$k + 1@f$) vectors. EigenOptions::max_iterations is the
- *   most restarts.
- * - A new basis vector whose norm after orthogonalisation is at most
- *   @f$n u\@f$ (@f$u@f$ the unit roundoff of `T`) times its norm before
- *   (an invariant subspace) is not a failure: it is replaced by a new
- *   deterministic vector orthogonalised against the basis, with coupling
- *   0, so the process continues; when the basis already spans the whole
- *   space (or its complement of the deflated vectors) the process stops
- *   there and its Ritz pairs are assessed.
+ *   most restarts. kMaxEigenSubspace bounds an explicit
+ *   EigenOptions::subspace; the default can exceed it for @f$k > 511@f$.
+ * - A new basis vector whose @f$B@f$-norm after orthogonalisation is at
+ *   most @f$\min(n u, 1/16)@f$ (@f$u@f$ the unit roundoff of `T`) times
+ *   its norm before (an invariant subspace) is not a failure: it is
+ *   replaced, with coupling 0, by the first of three deterministic
+ *   pseudo-random vectors and then the coordinate vectors @f$e_0, e_1,
+ *   \dots@f$ that passes the same test after orthogonalisation against the
+ *   basis, so the process continues (a start vector that fails it, a zero
+ *   one included, is replaced the same way); when the basis already spans
+ *   the whole space (or its complement of the deflated vectors), or none
+ *   of these vectors passes, the process stops there and its Ritz pairs
+ *   are assessed.
  * - Lanczos with EigenOptions::deflation_check (the default) verifies the
  *   result against missed copies of multiple eigenvalues, which a single
  *   start vector cannot see: once the @f$k@f$ pairs have converged it runs
@@ -144,17 +161,21 @@
  * converged (EigenOutcome::kConverged). Otherwise it returns
  * ErrorCode::kNumerical with EigenReport::outcome
  * - EigenOutcome::kNotConverged: the iteration or restart limit was
- *   reached (or a Lanczos or Arnoldi basis spanned the space without every
- *   pair meeting its criterion): the outputs hold the most wanted pairs
- *   found, each assessed as above, and EigenReport::converged counts those
- *   that met their criterion;
+ *   reached, or a Lanczos or Arnoldi basis spanned the space (or no new
+ *   vector was found) without every pair meeting its criterion, or fewer
+ *   than @f$k@f$ pairs were found: the outputs hold the most wanted pairs
+ *   found, each assessed as above (slots without a pair hold NaN, their
+ *   imaginary parts 0), and EigenReport::converged counts those that met
+ *   their criterion;
  * - EigenOutcome::kInnerSolve: an inner solve failed (above);
  * - EigenOutcome::kNotFinite: a scalar the method formed (a norm, an inner
  *   product, a Rayleigh quotient, a projected matrix, a residual) is not
  *   finite;
  * - EigenOutcome::kIndefinite: @f$x^T B x \le 0@f$ was found for a vector
- *   @f$x \ne 0@f$.
- * For the last three the outputs are unspecified. A failure of an operator
+ *   @f$x \ne 0@f$;
+ * - EigenOutcome::kZeroVector: an iterate of power or inverse iteration
+ *   (the start vector, or the result of an inner solve) is exactly zero.
+ * For the last four the outputs are unspecified. A failure of an operator
  * (its Status), of a dense routine of foundation.linalg or of an inner
  * solve other than ErrorCode::kNumerical is returned unchanged; the outputs
  * and the report are then unspecified.
@@ -175,15 +196,15 @@
  *   outputs whose memory spans overlap each other, the start vector, the
  *   report, or memory an operator reads
  *   (LinearOperator::SharesMemoryWith());
- * - with ErrorCode::kUnsupported: @f$B@f$ with EigenProblem::kNonsymmetric;
  * - with ErrorCode::kShape: an @f$A@f$, @f$B@f$ or preconditioner that is
  *   not square of order @f$n@f$; a start vector of another extent; a
  *   EigenOutputs::values or residuals of other than @f$k@f$ elements or
  *   vectors other than @f$n \times k@f$; for EigenProblem::kNonsymmetric
  *   values_imag of other than @f$k@f$ elements or vectors_imag other than
  *   @f$n \times k@f$; for EigenProblem::kSymmetric values_imag or
- *   vectors_imag that are neither empty nor of those extents (then they
- *   are set to 0);
+ *   vectors_imag that neither have no elements (extent 0, or
+ *   @f$n \times 0@f$, @f$0 \times k@f$ and @f$0 \times 0@f$ for
+ *   vectors_imag) nor are of those extents (then they are set to 0);
  * - with ErrorCode::kMemoryAccess: an operator, the start vector or an
  *   output outside host memory.
  *
@@ -260,7 +281,7 @@ enum class EigenMethod : std::uint8_t {
  */
 enum class EigenProblem : std::uint8_t {
   kSymmetric,     ///< Symmetric @f$A@f$, optionally SPD @f$B@f$.
-  kNonsymmetric,  ///< General real @f$A@f$, no @f$B@f$.
+  kNonsymmetric,  ///< General real @f$A@f$, optionally SPD @f$B@f$.
 };
 
 /**
@@ -285,6 +306,7 @@ enum class EigenOutcome : std::uint8_t {
   kInnerSolve,    ///< An inner solve failed.
   kNotFinite,     ///< A scalar the method formed is not finite.
   kIndefinite,    ///< @f$x^T B x \le 0@f$ for some @f$x \ne 0@f$.
+  kZeroVector,    ///< An iterate of power or inverse iteration is zero.
 };
 
 /// The largest subspace of Lanczos and Arnoldi.
@@ -388,8 +410,8 @@ namespace internal_eigen {
 
 /**
  * @brief The operator @f$A - \sigma B@f$ (@f$B = I@f$ when null) of the
- *   inner solves, counting the applications of @f$A@f$ and @f$B@f$ in a
- *   report.
+ *   inner solves, counting the applications of @f$A@f$ and @f$B@f$ and
+ *   keeping the first failure of either, so that it is returned unchanged.
  * @tparam T An OperatorScalar.
  * @ingroup imce_kernels
  */
@@ -401,26 +423,38 @@ class Shifted final : public LinearOperator<T> {
    * @param[in] a @f$A@f$, square, in host memory.
    * @param[in] b @f$B@f$ of the same order, or null.
    * @param[in] sigma @f$\sigma@f$.
-   * @param[in,out] report Where the applications are counted.
+   * @param[in,out] a_count Counts the applications of @f$A@f$.
+   * @param[in,out] b_count Counts the applications of @f$B@f$.
+   * @param[out] failure Receives the first failure of @f$A@f$ or @f$B@f$.
    * @ingroup imce_kernels
    */
   Shifted(const LinearOperator<T>& a, const LinearOperator<T>* b, T sigma,
-          EigenReport* report) noexcept
+          std::int64_t* a_count, std::int64_t* b_count,
+          Status* failure) noexcept
       : LinearOperator<T>(a.rows(), a.cols(), MemorySpace::kHost),
         a_(&a),
         b_(b),
         sigma_(sigma),
-        report_(report) {}
+        a_count_(a_count),
+        b_count_(b_count),
+        failure_(failure) {}
 
  private:
+  [[nodiscard]] Status Keep(Status status) const noexcept {
+    if (!status.ok() && failure_->ok()) {
+      *failure_ = status;
+    }
+    return status;
+  }
+
   [[nodiscard]] Status ApplyChecked(
       bool transpose, T alpha, const ReadOnlyArrayView<T, 1>& x, T beta,
       const ArrayView<T, 1>& y) const noexcept override {
     const Transpose op = transpose ? Transpose::kTranspose : Transpose::kNo;
-    ++report_->operator_applications;
+    ++*a_count_;
     Status applied = a_->Apply(op, alpha, x, beta, y);
     if (!applied.ok() || sigma_ == T{0}) {
-      return applied;
+      return Keep(applied);
     }
     const T scale = -(alpha * sigma_);
     if (b_ == nullptr) {
@@ -429,15 +463,15 @@ class Shifted final : public LinearOperator<T> {
       }
       return Status::Ok();
     }
-    ++report_->b_applications;
-    return b_->Apply(op, scale, x, T{1}, y);
+    ++*b_count_;
+    return Keep(b_->Apply(op, scale, x, T{1}, y));
   }
 
   [[nodiscard]] Status DiagonalChecked(
       const ArrayView<T, 1>& d) const noexcept override {
     Status own = a_->Diagonal(d);
     if (!own.ok()) {
-      return own;
+      return Keep(own);
     }
     std::vector<T> bd(static_cast<std::size_t>(d.extent(0)), T{1});
     if (b_ != nullptr) {
@@ -447,7 +481,7 @@ class Shifted final : public LinearOperator<T> {
           View<T>(bd.data(), d.extent(0), MemorySpace::kHost), *layout);
       Status diagonal = b_->Diagonal(*view);
       if (!diagonal.ok()) {
-        return diagonal;
+        return Keep(diagonal);
       }
     }
     for (index_t i = 0; i < d.extent(0); ++i) {
@@ -480,8 +514,83 @@ class Shifted final : public LinearOperator<T> {
   const LinearOperator<T>* a_;
   const LinearOperator<T>* b_;
   T sigma_;
-  EigenReport* report_;
+  std::int64_t* a_count_;
+  std::int64_t* b_count_;
+  Status* failure_;
 };
+
+/**
+ * @brief LU factorisation with partial pivoting of a complex m x m matrix
+ *   stored by columns, in place: whole rows are exchanged (the stored
+ *   multipliers too), and a pivot of modulus below `tiny` is replaced by
+ *   `tiny`.
+ * @param[in,out] lu The matrix; on return L (unit, below the diagonal)
+ *   and U.
+ * @param[in] m The order.
+ * @param[out] piv The row exchanged with row k at step k.
+ * @param[in] tiny The smallest pivot modulus.
+ * @ingroup imce_kernels
+ */
+inline void LuFactor(std::vector<std::complex<double>>& lu, index_t m,
+                     std::vector<index_t>& piv, double tiny) noexcept {
+  using C = std::complex<double>;
+  const auto z = [](index_t i) { return static_cast<std::size_t>(i); };
+  for (index_t k = 0; k < m; ++k) {
+    index_t p = k;
+    for (index_t i = k + 1; i < m; ++i) {
+      if (std::abs(lu[z(i + (k * m))]) > std::abs(lu[z(p + (k * m))])) {
+        p = i;
+      }
+    }
+    piv[z(k)] = p;
+    if (p != k) {
+      for (index_t j = 0; j < m; ++j) {
+        std::swap(lu[z(k + (j * m))], lu[z(p + (j * m))]);
+      }
+    }
+    if (std::abs(lu[z(k + (k * m))]) < tiny) {
+      lu[z(k + (k * m))] = C(tiny, 0.0);
+    }
+    const C pivot = lu[z(k + (k * m))];
+    for (index_t i = k + 1; i < m; ++i) {
+      const C f = lu[z(i + (k * m))] / pivot;
+      lu[z(i + (k * m))] = f;
+      for (index_t j = k + 1; j < m; ++j) {
+        lu[z(i + (j * m))] -= f * lu[z(k + (j * m))];
+      }
+    }
+  }
+}
+
+/**
+ * @brief Solves with the factors of LuFactor() in place: the row
+ *   exchanges are applied in full first (LuFactor() exchanges whole rows),
+ *   then the forward substitution with L and the back substitution with U.
+ * @param[in] lu The factors.
+ * @param[in] m The order.
+ * @param[in] piv The row exchanges.
+ * @param[in,out] y The right-hand side; on return the solution.
+ * @ingroup imce_kernels
+ */
+inline void LuSolve(const std::vector<std::complex<double>>& lu, index_t m,
+                    const std::vector<index_t>& piv,
+                    std::vector<std::complex<double>>& y) noexcept {
+  const auto z = [](index_t i) { return static_cast<std::size_t>(i); };
+  for (index_t k = 0; k < m; ++k) {
+    std::swap(y[z(k)], y[z(piv[z(k)])]);
+  }
+  for (index_t k = 0; k < m; ++k) {
+    for (index_t i = k + 1; i < m; ++i) {
+      y[z(i)] -= lu[z(i + (k * m))] * y[z(k)];
+    }
+  }
+  for (index_t k = m - 1; k >= 0; --k) {
+    for (index_t j = k + 1; j < m; ++j) {
+      y[z(k)] -= lu[z(k + (j * m))] * y[z(j)];
+    }
+    y[z(k)] /= lu[z(k + (k * m))];
+  }
+}
 
 /**
  * @brief One eigenpair candidate and its assessment.
@@ -585,19 +694,21 @@ class Solver {
   void Write(const std::vector<Pair<T>>& pairs,
              const EigenOutputs<T>& out) const noexcept {
     const index_t k = o_->count;
+    const bool values_imag = out.values_imag.extent(0) != 0;
+    const bool vectors_imag = !Empty(out.vectors_imag);
     r_->converged = 0;
     for (index_t j = 0; j < k; ++j) {
       const bool have = Z(j) < pairs.size();
       const double nan = std::numeric_limits<double>::quiet_NaN();
       out.values(j) = have ? pairs[Z(j)].lambda.real() : nan;
       out.residuals(j) = have ? pairs[Z(j)].residual : nan;
-      if (out.values_imag.extent(0) != 0) {
+      if (values_imag) {
         out.values_imag(j) = have ? pairs[Z(j)].lambda.imag() : nan;
       }
       for (index_t i = 0; i < n_; ++i) {
         out.vectors(i, j) =
             have ? pairs[Z(j)].xr[Z(i)] : std::numeric_limits<T>::quiet_NaN();
-        if (out.vectors_imag.extent(0) != 0) {
+        if (vectors_imag) {
           const bool complex = have && !pairs[Z(j)].xi.empty();
           out.vectors_imag(i, j) = complex ? pairs[Z(j)].xi[Z(i)] : T{0};
         }
@@ -689,8 +800,11 @@ class Solver {
     if (o.count < 1) {
       return Invalid("count is below 1");
     }
+    // count > kMaxEigenSubspace leaves no valid explicit subspace (and the
+    // sum below cannot overflow).
+    const std::int64_t extra = o.method == EigenMethod::kArnoldi ? 2 : 1;
     const std::int64_t least =
-        o.method == EigenMethod::kArnoldi ? o.count + 2 : o.count + 1;
+        o.count > kMaxEigenSubspace ? kMaxEigenSubspace + 1 : o.count + extra;
     const bool basis =
         o.method == EigenMethod::kLanczos || o.method == EigenMethod::kArnoldi;
     if (o.subspace < 0 || o.subspace > kMaxEigenSubspace ||
@@ -699,10 +813,6 @@ class Solver {
     }
     if (Status method = CheckMethod(o); !method.ok()) {
       return method;
-    }
-    if (o.b != nullptr && o.problem == EigenProblem::kNonsymmetric) {
-      return Status(ErrorCode::kUnsupported,
-                    "generalised non-symmetric problems are not supported");
     }
     return Status::Ok();
   }
@@ -748,6 +858,11 @@ class Solver {
     return Status::Ok();
   }
 
+  // No elements (n x 0, 0 x k or 0 x 0).
+  [[nodiscard]] static bool Empty(const ArrayView<T, 2>& v) noexcept {
+    return v.extent(0) == 0 || v.extent(1) == 0;
+  }
+
   [[nodiscard]] static bool ByColumns(const ArrayView<T, 2>& v) noexcept {
     return (v.extent(0) <= 1 || v.layout().stride(0) == 1) &&
            (v.extent(1) <= 1 || v.layout().stride(1) >= v.extent(0));
@@ -759,8 +874,7 @@ class Solver {
     const index_t k = o.count;
     const bool symmetric = o.problem == EigenProblem::kSymmetric;
     const bool imag_empty = out.values_imag.extent(0) == 0;
-    const bool vimag_empty =
-        out.vectors_imag.extent(0) == 0 && out.vectors_imag.extent(1) == 0;
+    const bool vimag_empty = Empty(out.vectors_imag);
     if (out.values.extent(0) != k || out.residuals.extent(0) != k ||
         out.vectors.extent(0) != n || out.vectors.extent(1) != k ||
         ((!symmetric || !imag_empty) && out.values_imag.extent(0) != k) ||
@@ -902,8 +1016,9 @@ class Solver {
   [[nodiscard]] static double Unit() noexcept {
     return std::numeric_limits<T>::epsilon() / 2.0;
   }
+  // The invariance threshold min(n u, 1/16) of eigen.h.
   [[nodiscard]] double Invariance() const noexcept {
-    return static_cast<double>(n_) * Unit();
+    return std::min(static_cast<double>(n_) * Unit(), 0x1p-4);
   }
 
   [[nodiscard]] Status Fail(EigenOutcome outcome, const char* what) noexcept {
@@ -930,9 +1045,11 @@ class Solver {
                         Host(y, n_));
   }
 
-  // y = M^{-1} rhs by SolveKrylov(); counts B's applications when M = B.
+  // y = M^{-1} rhs by SolveKrylov(), M wrapped in a Shifted that keeps
+  // the first failure of an operator, which is returned unchanged.
   [[nodiscard]] Status Inner(const LinearOperator<T>& m, KrylovMethod method,
-                             bool is_b, const T* rhs, T* y) noexcept {
+                             const Status& failure, const T* rhs,
+                             T* y) noexcept {
     KrylovOptions<T> ko;
     ko.method = method;
     ko.relative_tolerance = o_->inner_tolerance;
@@ -944,12 +1061,12 @@ class Solver {
     Status solved = SolveKrylov(m, AsReadOnly(Host(const_cast<T*>(rhs), n_)),
                                 Host(y, n_), ko, kr);
     ++r_->inner_solves;
+    if (!failure.ok()) {
+      return failure;
+    }
     r_->inner_iterations += kr.iterations;
     r_->inner_outcome = kr.outcome;
     r_->inner_breakdown = kr.breakdown;
-    if (is_b) {
-      r_->b_applications += kr.operator_applications;
-    }
     if (solved.code() == ErrorCode::kNumerical) {
       return Fail(EigenOutcome::kInnerSolve, "an inner solve failed");
     }
@@ -958,11 +1075,22 @@ class Solver {
 
   // y = (A - sigma B)^{-1} rhs.
   [[nodiscard]] Status SolveShifted(const T* rhs, T* y) noexcept {
-    const Shifted<T> shifted(*a_, o_->b, static_cast<T>(o_->shift), r_);
+    Status failure = Status::Ok();
+    const Shifted<T> shifted(*a_, o_->b, static_cast<T>(o_->shift),
+                             &r_->operator_applications, &r_->b_applications,
+                             &failure);
     const KrylovMethod method = o_->problem == EigenProblem::kSymmetric
                                     ? KrylovMethod::kMinres
                                     : KrylovMethod::kGmres;
-    return Inner(shifted, method, false, rhs, y);
+    return Inner(shifted, method, failure, rhs, y);
+  }
+
+  // y = B^{-1} rhs by PCG.
+  [[nodiscard]] Status SolveB(const T* rhs, T* y) noexcept {
+    Status failure = Status::Ok();
+    const Shifted<T> b(*o_->b, nullptr, T{0}, &r_->b_applications, nullptr,
+                       &failure);
+    return Inner(b, KrylovMethod::kPcg, failure, rhs, y);
   }
 
   // y = op(x): A x, B^{-1} A x or (A - sigma B)^{-1} B x.
@@ -979,8 +1107,7 @@ class Solver {
       return ApplyA(x, y);
     }
     Status ax = ApplyA(x, scratch_.data());
-    return ax.ok() ? Inner(*o_->b, KrylovMethod::kPcg, true, scratch_.data(), y)
-                   : ax;
+    return ax.ok() ? SolveB(scratch_.data(), y) : ax;
   }
 
   // ------------------------------------------------------------ order
@@ -1017,6 +1144,9 @@ class Solver {
     if (a.real() != b.real()) {
       return real_up ? a.real() < b.real() : a.real() > b.real();
     }
+    if (std::fabs(a.imag()) != std::fabs(b.imag())) {
+      return std::fabs(a.imag()) > std::fabs(b.imag());
+    }
     return a.imag() > b.imag();
   }
 
@@ -1035,9 +1165,20 @@ class Solver {
     return 0.0;
   }
 
-  // The order of the transformed values theta inside Lanczos and Arnoldi.
-  [[nodiscard]] EigenWhich ThetaWhich() const noexcept {
-    return ShiftInvert() ? EigenWhich::kLargestMagnitude : o_->which;
+  // The eigenvalue lambda = sigma + 1/theta (shift and invert; infinite
+  // for theta = 0) or lambda = theta a Ritz value theta of the operator
+  // stands for; exact conjugates for conjugate values.
+  [[nodiscard]] C Mapped(C theta) const noexcept {
+    if (!ShiftInvert()) {
+      return theta;
+    }
+    if (theta == C(0.0, 0.0)) {
+      return {std::numeric_limits<double>::infinity(), 0.0};
+    }
+    if (theta.imag() < 0.0) {
+      return std::conj(Mapped(std::conj(theta)));
+    }
+    return C(o_->shift, 0.0) + (C(1.0, 0.0) / theta);
   }
 
   void Sort(std::vector<Pair<T>>& pairs) const noexcept {
@@ -1090,7 +1231,10 @@ class Solver {
       return NotFinite();
     }
     if (!(s > 0.0)) {
-      return Fail(EigenOutcome::kIndefinite, "x^T B x <= 0");
+      const bool zero =
+          std::all_of(p.xr.begin(), p.xr.end(), [](T e) { return e == T{0}; });
+      return zero ? Fail(EigenOutcome::kZeroVector, "an iterate is zero")
+                  : Fail(EigenOutcome::kIndefinite, "x^T B x <= 0");
     }
     const double scale = 1.0 / std::sqrt(s);
     for (T& e : p.xr) {
@@ -1137,14 +1281,42 @@ class Solver {
     return Status::Ok();
   }
 
-  // Normalises a complex vector and rotates it (eigen.h, steps 1 and 2).
-  [[nodiscard]] Status NormaliseComplex(Pair<T>& p) const noexcept {
-    const double s =
-        Dot(p.xr.data(), p.xr.data(), n_) + Dot(p.xi.data(), p.xi.data(), n_);
-    if (!std::isfinite(s) || !(s > 0.0)) {
-      return Status(ErrorCode::kNumerical, "a complex vector is zero");
+  // x^H B x = x_r^T B x_r + x_i^T B x_i (B symmetric) of a complex vector,
+  // leaving B x_r and B x_i in br and bi.
+  [[nodiscard]] Result<double> ComplexBNorm2(const Pair<T>& p,
+                                             std::vector<T>& br,
+                                             std::vector<T>& bi) noexcept {
+    br.resize(Z(n_));
+    bi.resize(Z(n_));
+    Status applied = ApplyB(p.xr.data(), br.data());
+    if (applied.ok()) {
+      applied = ApplyB(p.xi.data(), bi.data());
     }
-    const double scale = 1.0 / std::sqrt(s);
+    if (!applied.ok()) {
+      return applied;
+    }
+    return Dot(p.xr.data(), br.data(), n_) + Dot(p.xi.data(), bi.data(), n_);
+  }
+
+  // Normalises a complex vector and rotates it (eigen.h, steps 1 and 2).
+  [[nodiscard]] Status NormaliseComplex(Pair<T>& p) noexcept {
+    std::vector<T> br;
+    std::vector<T> bi;
+    Result<double> s = ComplexBNorm2(p, br, bi);
+    if (!s.ok()) {
+      return s.status();
+    }
+    if (!std::isfinite(*s)) {
+      return NotFinite();
+    }
+    if (!(*s > 0.0)) {
+      const auto zero = [](T e) { return e == T{0}; };
+      return std::all_of(p.xr.begin(), p.xr.end(), zero) &&
+                     std::all_of(p.xi.begin(), p.xi.end(), zero)
+                 ? Fail(EigenOutcome::kZeroVector, "a vector is zero")
+                 : Fail(EigenOutcome::kIndefinite, "x^H B x <= 0");
+    }
+    const double scale = 1.0 / std::sqrt(*s);
     for (index_t i = 0; i < n_; ++i) {
       p.xr[Z(i)] = static_cast<T>(static_cast<double>(p.xr[Z(i)]) * scale);
       p.xi[Z(i)] = static_cast<T>(static_cast<double>(p.xi[Z(i)]) * scale);
@@ -1164,10 +1336,13 @@ class Solver {
     return Status::Ok();
   }
 
-  // The assessment of eigen.h for a complex vector (B = I).
-  [[nodiscard]] Status AssessComplex(Pair<T>& p) noexcept {
-    if (Status normalised = NormaliseComplex(p); !normalised.ok()) {
-      return NotFinite();
+  // The assessment of eigen.h for a complex vector; `normalise` false for
+  // the conjugate of an assessed vector, which is normalised already.
+  [[nodiscard]] Status AssessComplex(Pair<T>& p, bool normalise) noexcept {
+    if (normalise) {
+      if (Status normalised = NormaliseComplex(p); !normalised.ok()) {
+        return normalised;
+      }
     }
     std::vector<T> ar(Z(n_));
     std::vector<T> ai(Z(n_));
@@ -1178,25 +1353,31 @@ class Solver {
     if (!applied.ok()) {
       return applied;
     }
-    const double xx =
-        Dot(p.xr.data(), p.xr.data(), n_) + Dot(p.xi.data(), p.xi.data(), n_);
+    std::vector<T> br;
+    std::vector<T> bi;
+    Result<double> xbx = ComplexBNorm2(p, br, bi);
+    if (!xbx.ok()) {
+      return xbx.status();
+    }
     const double re =
         (Dot(p.xr.data(), ar.data(), n_) + Dot(p.xi.data(), ai.data(), n_)) /
-        xx;
+        *xbx;
     const double im =
         (Dot(p.xr.data(), ai.data(), n_) - Dot(p.xi.data(), ar.data(), n_)) /
-        xx;
+        *xbx;
     double rr = 0.0;
+    double bb = 0.0;
     for (index_t i = 0; i < n_; ++i) {
-      const double xr = static_cast<double>(p.xr[Z(i)]);
-      const double xi = static_cast<double>(p.xi[Z(i)]);
+      const double xr = static_cast<double>(br[Z(i)]);
+      const double xi = static_cast<double>(bi[Z(i)]);
       const double r1 = static_cast<double>(ar[Z(i)]) - ((re * xr) - (im * xi));
       const double r2 = static_cast<double>(ai[Z(i)]) - ((re * xi) + (im * xr));
       rr += (r1 * r1) + (r2 * r2);
+      bb += (xr * xr) + (xi * xi);
     }
     p.lambda = C(re, im);
     p.residual = std::sqrt(rr);
-    p.scale = std::sqrt(xx);
+    p.scale = std::sqrt(bb);
     if (!std::isfinite(re) || !std::isfinite(im) ||
         !std::isfinite(p.residual) || !std::isfinite(p.scale)) {
       return NotFinite();
@@ -1206,7 +1387,7 @@ class Solver {
   }
 
   [[nodiscard]] Status Assess(Pair<T>& p) noexcept {
-    return p.xi.empty() ? AssessReal(p) : AssessComplex(p);
+    return p.xi.empty() ? AssessReal(p) : AssessComplex(p, true);
   }
 
   [[nodiscard]] static bool AllConverged(
@@ -1215,9 +1396,15 @@ class Solver {
                        [](const Pair<T>& p) { return p.converged; });
   }
 
+  // Every one of the count pairs found and converged.
+  [[nodiscard]] bool Complete(
+      const std::vector<Pair<T>>& pairs) const noexcept {
+    return pairs.size() == Z(o_->count) && AllConverged(pairs);
+  }
+
   [[nodiscard]] Status Done(std::vector<Pair<T>>& pairs) noexcept {
     Sort(pairs);
-    if (AllConverged(pairs)) {
+    if (Complete(pairs)) {
       r_->outcome = EigenOutcome::kConverged;
       return Status::Ok();
     }
@@ -1245,8 +1432,7 @@ class Solver {
       if (o_->method == EigenMethod::kInverse) {
         stepped = SolveShifted(p.bx.data(), y.data());
       } else if (Generalised()) {
-        stepped =
-            Inner(*o_->b, KrylovMethod::kPcg, true, p.ax.data(), y.data());
+        stepped = SolveB(p.ax.data(), y.data());
       } else {
         y = p.ax;
       }
@@ -1332,16 +1518,21 @@ class Solver {
 
   // Makes column j of `v` a new vector orthogonal to `locked` and columns
   // [0, j) of `v`, of unit B-norm: `first` takes the start vector, then
-  // pseudo-random ones. Returns false when the space is exhausted.
+  // three pseudo-random ones, then the coordinate vectors e_0, e_1, ...
+  // Returns false when none of them leaves more than the invariance
+  // threshold of its norm (the space is exhausted).
   [[nodiscard]] Result<bool> NewVector(const Basis& locked, index_t nl,
                                        Basis& v, index_t j,
                                        bool first) noexcept {
-    for (int attempt = 0; attempt < 3; ++attempt) {
+    for (index_t attempt = 0; attempt < 3 + n_; ++attempt) {
       T* w = v.Col(j);
       if (first && attempt == 0) {
         Start(w);
-      } else {
+      } else if (attempt < 3) {
         Random(w);
+      } else {
+        std::fill(w, w + n_, T{0});
+        w[attempt - 3] = T{1};
       }
       Result<double> before = BNorm(w, v.BCol(j));
       if (!before.ok()) {
@@ -1512,12 +1703,15 @@ class Solver {
     for (index_t i = 0; i < m; ++i) {
       order[Z(i)] = i;
     }
-    const EigenWhich which = ThetaWhich();
+    std::vector<C> lambda(Z(m));
+    for (index_t i = 0; i < m; ++i) {
+      lambda[Z(i)] = Mapped(C(theta[Z(i)], 0.0));
+    }
+    const EigenWhich which = o_->which;
     const double sigma = o_->shift;
     std::stable_sort(order.begin(), order.end(),
-                     [&theta, which, sigma](index_t x, index_t y) {
-                       return Before(which, sigma, C(theta[Z(x)], 0.0),
-                                     C(theta[Z(y)], 0.0));
+                     [&lambda, which, sigma](index_t x, index_t y) {
+                       return Before(which, sigma, lambda[Z(x)], lambda[Z(y)]);
                      });
     return Status::Ok();
   }
@@ -1600,7 +1794,8 @@ class Solver {
       if (!assessed.ok()) {
         return assessed;
       }
-      if (AllConverged(pairs) || restart == o_->max_iterations || l.exhausted) {
+      if ((pairs.size() == Z(k) && AllConverged(pairs)) ||
+          restart == o_->max_iterations || l.exhausted) {
         return Status::Ok();
       }
       const index_t keep = std::min(l.used - 1, k + ((l.used - k) / 2));
@@ -1660,7 +1855,7 @@ class Solver {
     if (!run.ok()) {
       return run;
     }
-    if (AllConverged(pairs) && o_->deflation_check) {
+    if (Complete(pairs) && o_->deflation_check) {
       Status checked = Deflate(pairs);
       if (!checked.ok()) {
         return checked;
@@ -1680,6 +1875,12 @@ class Solver {
     [[nodiscard]] double& H(index_t i, index_t j) noexcept {
       return h[static_cast<std::size_t>(i + (j * (m + 1)))];
     }
+  };
+
+  // A Ritz value theta of the operator and the eigenvalue it stands for.
+  struct Value {
+    C theta;
+    C lambda;
   };
 
   [[nodiscard]] Status ExtendArnoldi(Arnoldi& a, index_t j0) noexcept {
@@ -1704,9 +1905,10 @@ class Solver {
     return Status::Ok();
   }
 
-  // The eigenvalues of H[0:m, 0:m] in the order of the transformed key.
+  // The eigenvalues of H[0:m, 0:m], most wanted first by the eigenvalues
+  // they stand for (conjugate pairs adjacent).
   [[nodiscard]] Status HessenbergValues(Arnoldi& a,
-                                        std::vector<C>& theta) noexcept {
+                                        std::vector<Value>& theta) noexcept {
     const index_t m = a.used;
     std::vector<double> copy(Z(m * m));
     for (index_t j = 0; j < m; ++j) {
@@ -1730,19 +1932,22 @@ class Solver {
     }
     theta.resize(Z(m));
     for (index_t i = 0; i < m; ++i) {
-      theta[Z(i)] = C(wr[Z(i)], wi[Z(i)]);
+      const C t(wr[Z(i)], wi[Z(i)]);
+      theta[Z(i)] = Value{t, Mapped(t)};
     }
-    const EigenWhich which = ThetaWhich();
+    const EigenWhich which = o_->which;
     const double sigma = o_->shift;
-    std::stable_sort(theta.begin(), theta.end(), [which, sigma](C x, C y) {
-      return Before(which, sigma, x, y);
-    });
+    std::stable_sort(theta.begin(), theta.end(),
+                     [which, sigma](const Value& x, const Value& y) {
+                       return Before(which, sigma, x.lambda, y.lambda);
+                     });
     return Status::Ok();
   }
 
   // A unit eigenvector of H[0:m, 0:m] for theta: two steps of inverse
   // iteration with LU (partial pivoting) of H - theta I in complex
-  // arithmetic, a pivot below u ||H||_F replaced by it.
+  // arithmetic, a pivot below u max(||H||_F, |theta|) replaced by it (by 1
+  // for H = 0 and theta = 0).
   [[nodiscard]] std::vector<C> HessenbergVector(Arnoldi& a,
                                                 C theta) const noexcept {
     const index_t m = a.used;
@@ -1754,12 +1959,13 @@ class Solver {
         norm += a.H(i, j) * a.H(i, j);
       }
     }
-    const double tiny = std::max(std::sqrt(norm), 1.0) * 0x1p-52;
+    const double size = std::max(std::sqrt(norm), std::abs(theta));
+    const double tiny = size > 0.0 ? size * 0x1p-53 : 1.0;
     std::vector<index_t> piv(Z(m));
-    Factor(lu, m, piv, tiny);
+    LuFactor(lu, m, piv, tiny);
     std::vector<C> y(Z(m), C(1.0, 0.0));
     for (int step = 0; step < 2; ++step) {
-      Substitute(lu, m, piv, y);
+      LuSolve(lu, m, piv, y);
       double s = 0.0;
       for (const C& e : y) {
         s += std::norm(e);
@@ -1772,70 +1978,38 @@ class Solver {
     return y;
   }
 
-  static void Factor(std::vector<C>& lu, index_t m, std::vector<index_t>& piv,
-                     double tiny) noexcept {
-    for (index_t k = 0; k < m; ++k) {
-      index_t p = k;
-      for (index_t i = k + 1; i < m; ++i) {
-        if (std::abs(lu[Z(i + (k * m))]) > std::abs(lu[Z(p + (k * m))])) {
-          p = i;
-        }
-      }
-      piv[Z(k)] = p;
-      if (p != k) {
-        for (index_t j = 0; j < m; ++j) {
-          std::swap(lu[Z(k + (j * m))], lu[Z(p + (j * m))]);
-        }
-      }
-      if (std::abs(lu[Z(k + (k * m))]) < tiny) {
-        lu[Z(k + (k * m))] = C(tiny, 0.0);
-      }
-      const C pivot = lu[Z(k + (k * m))];
-      for (index_t i = k + 1; i < m; ++i) {
-        const C f = lu[Z(i + (k * m))] / pivot;
-        lu[Z(i + (k * m))] = f;
-        for (index_t j = k + 1; j < m; ++j) {
-          lu[Z(i + (j * m))] -= f * lu[Z(k + (j * m))];
-        }
-      }
+  // The conjugate of an assessed complex pair, assessed (its vector is
+  // already normalised and rotated).
+  [[nodiscard]] Status Conjugate(const Pair<T>& p, Pair<T>& q) noexcept {
+    q.xr = p.xr;
+    q.xi = p.xi;
+    for (T& e : q.xi) {
+      e = -e;
     }
+    q.xi[Z(SignIndex(q))] = T{0};
+    return AssessComplex(q, false);
   }
 
-  static void Substitute(const std::vector<C>& lu, index_t m,
-                         const std::vector<index_t>& piv,
-                         std::vector<C>& y) noexcept {
-    for (index_t k = 0; k < m; ++k) {
-      std::swap(y[Z(k)], y[Z(piv[Z(k)])]);
-      for (index_t i = k + 1; i < m; ++i) {
-        y[Z(i)] -= lu[Z(i + (k * m))] * y[Z(k)];
-      }
-    }
-    for (index_t k = m - 1; k >= 0; --k) {
-      for (index_t j = k + 1; j < m; ++j) {
-        y[Z(k)] -= lu[Z(k + (j * m))] * y[Z(j)];
-      }
-      y[Z(k)] /= lu[Z(k + (k * m))];
-    }
-  }
-
-  // The `count` most wanted Ritz pairs of the Arnoldi factorisation.
-  [[nodiscard]] Status ArnoldiPairs(Arnoldi& a, const std::vector<C>& theta,
+  // The `count` most wanted Ritz pairs of the Arnoldi factorisation; the
+  // second member of a conjugate pair is the conjugate of the first.
+  [[nodiscard]] Status ArnoldiPairs(Arnoldi& a, const std::vector<Value>& theta,
                                     std::vector<Pair<T>>& pairs) noexcept {
     pairs.clear();
     const index_t k = std::min(o_->count, a.used);
     for (index_t i = 0; i < k; ++i) {
-      const C t = theta[Z(i)];
-      if (t.imag() < 0.0 && !pairs.empty() && !pairs.back().xi.empty()) {
-        Pair<T> partner = pairs.back();
-        partner.lambda = std::conj(partner.lambda);
-        for (T& e : partner.xi) {
-          e = -e;
+      const Value& t = theta[Z(i)];
+      if (i > 0 && t.lambda.imag() < 0.0 &&
+          theta[Z(i - 1)].theta == std::conj(t.theta) &&
+          !pairs.back().xi.empty()) {
+        Pair<T> partner;
+        Status assessed = Conjugate(pairs.back(), partner);
+        if (!assessed.ok()) {
+          return assessed;
         }
-        partner.xi[Z(SignIndex(partner))] = T{0};
         pairs.push_back(std::move(partner));
         continue;
       }
-      const std::vector<C> y = HessenbergVector(a, t);
+      const std::vector<C> y = HessenbergVector(a, t.theta);
       Pair<T> p;
       p.xr.resize(Z(n_));
       std::vector<double> yr(Z(a.used));
@@ -1845,7 +2019,7 @@ class Solver {
         yi[Z(j)] = y[Z(j)].imag();
       }
       Combine(a.v, a.used, yr.data(), p.xr.data());
-      if (t.imag() != 0.0) {
+      if (t.theta.imag() != 0.0) {
         p.xi.resize(Z(n_));
         Combine(a.v, a.used, yi.data(), p.xi.data());
       }
@@ -1989,8 +2163,8 @@ class Solver {
 
   // Applies the unwanted values theta[kk..m) as shifts and restarts with
   // kk vectors (eigen.h).
-  [[nodiscard]] Status ImplicitRestart(Arnoldi& a, index_t kk,
-                                       const std::vector<C>& theta) noexcept {
+  [[nodiscard]] Status ImplicitRestart(
+      Arnoldi& a, index_t kk, const std::vector<Value>& theta) noexcept {
     const index_t m = a.used;
     const double beta = a.H(m, m - 1);
     std::vector<double> q(Z(m * m), 0.0);
@@ -1998,8 +2172,8 @@ class Solver {
       q[Z(i + (i * m))] = 1.0;
     }
     for (index_t i = kk; i < m; ++i) {
-      if (theta[Z(i)].imag() >= 0.0) {
-        Shift(a, m, theta[Z(i)], q);
+      if (theta[Z(i)].theta.imag() >= 0.0) {
+        Shift(a, m, theta[Z(i)].theta, q);
       }
     }
     for (index_t j = 0; j < m; ++j) {
@@ -2010,14 +2184,19 @@ class Solver {
     return Compress(a, kk, beta, q);
   }
 
-  // V <- V Q[:, 0:kk]; the new residual vector f and H[kk, kk - 1].
+  // V <- V Q[:, 0:kk] (and B V); the new residual vector f and
+  // H[kk, kk - 1]. Marks the factorisation exhausted when no new vector is
+  // found after an invariant subspace.
   [[nodiscard]] Status Compress(Arnoldi& a, index_t kk, double beta,
                                 const std::vector<double>& q) noexcept {
     const index_t m = a.used;
     Basis fresh;
-    fresh.Resize(n_, a.m + 1, false);
+    fresh.Resize(n_, a.m + 1, a.v.generalised);
     for (index_t j = 0; j < kk; ++j) {
       Combine(a.v, m, q.data() + (j * m), fresh.Col(j));
+      if (fresh.generalised) {
+        CombineB(a.v, m, q.data() + (j * m), fresh.BCol(j));
+      }
     }
     const double hk = a.H(kk, kk - 1);
     const double sk = beta * q[Z((m - 1) + ((kk - 1) * m))];
@@ -2036,28 +2215,33 @@ class Solver {
       }
     }
     a.v = std::move(fresh);
-    const Basis none;
+    a.used = kk;
     Orthogonalise(a.v, kk, f, nullptr);
-    const double norm = std::sqrt(Dot(f, f, n_));
-    if (!std::isfinite(norm)) {
-      return NotFinite();
+    Result<double> norm = BNorm(f, a.v.BCol(kk));
+    if (!norm.ok()) {
+      return norm.status();
     }
-    if (norm > Invariance() * (std::fabs(hk) + std::fabs(sk))) {
-      a.H(kk, kk - 1) = norm;
-      Scale(a.v, kk, 1.0 / norm);
+    if (*norm > Invariance() * (std::fabs(hk) + std::fabs(sk))) {
+      a.H(kk, kk - 1) = *norm;
+      Scale(a.v, kk, 1.0 / *norm);
       return Status::Ok();
     }
     a.H(kk, kk - 1) = 0.0;
+    const Basis none;
     Result<bool> fresh_vector = NewVector(none, 0, a.v, kk, false);
-    return fresh_vector.ok() ? Status::Ok() : fresh_vector.status();
+    if (!fresh_vector.ok()) {
+      return fresh_vector.status();
+    }
+    a.exhausted = !*fresh_vector;
+    return Status::Ok();
   }
 
   // How many vectors to keep: count, or count + 1 to keep a pair whole.
-  [[nodiscard]] index_t Kept(const std::vector<C>& theta) const noexcept {
+  [[nodiscard]] index_t Kept(const std::vector<Value>& theta) const noexcept {
     const index_t k = o_->count;
     const auto m = static_cast<index_t>(theta.size());
-    if (k < m && theta[Z(k - 1)].imag() > 0.0 &&
-        theta[Z(k)] == std::conj(theta[Z(k - 1)])) {
+    if (k < m && theta[Z(k - 1)].lambda.imag() > 0.0 &&
+        theta[Z(k)].theta == std::conj(theta[Z(k - 1)].theta)) {
       return k + 1;
     }
     return k;
@@ -2066,19 +2250,25 @@ class Solver {
   [[nodiscard]] Status RunArnoldi(std::vector<Pair<T>>& pairs) noexcept {
     Arnoldi a;
     a.m = Subspace(o_->count, n_, 2, 20);
-    a.v.Resize(n_, a.m + 1, false);
+    a.v.Resize(n_, a.m + 1, Generalised());
     a.h.assign(Z((a.m + 1) * a.m), 0.0);
     const Basis none;
     Result<bool> started = NewVector(none, 0, a.v, 0, true);
     if (!started.ok()) {
       return started.status();
     }
+    if (!*started) {
+      pairs.clear();
+      return Done(pairs);
+    }
     index_t j0 = 0;
-    std::vector<C> theta;
+    std::vector<Value> theta;
     for (std::int64_t restart = 0;; ++restart) {
-      Status extended = ExtendArnoldi(a, j0);
-      if (!extended.ok()) {
-        return extended;
+      if (!a.exhausted) {
+        Status extended = ExtendArnoldi(a, j0);
+        if (!extended.ok()) {
+          return extended;
+        }
       }
       Status values = HessenbergValues(a, theta);
       if (!values.ok()) {
@@ -2089,7 +2279,7 @@ class Solver {
         return assessed;
       }
       const index_t kk = Kept(theta);
-      if (AllConverged(pairs) || restart == o_->max_iterations || a.exhausted ||
+      if (Complete(pairs) || restart == o_->max_iterations || a.exhausted ||
           kk >= a.used) {
         return Done(pairs);
       }
@@ -2232,22 +2422,40 @@ class Solver {
     s.Resize(n_, 3 * k, Generalised());
     index_t d = 0;
     std::vector<T> w(Z(n_));
-    for (int attempt = 0; d < k && attempt < (3 * k) + 3; ++attempt) {
-      Start(w.data());
+    // The start, pseudo-random vectors, then the coordinate vectors.
+    const index_t randoms = (3 * k) + 3;
+    for (index_t attempt = 0; d < k && attempt < randoms + n_; ++attempt) {
+      if (attempt < randoms) {
+        Start(w.data());
+      } else {
+        std::fill(w.begin(), w.end(), T{0});
+        w[Z(attempt - randoms)] = T{1};
+      }
       Result<bool> added = Append(s, d, w.data());
       if (!added.ok()) {
         return added.status();
       }
     }
-    pairs.assign(Z(k), Pair<T>{});
+    // Fewer than k independent start vectors: the d pairs found are
+    // returned, not converged as a whole.
+    pairs.assign(Z(d), Pair<T>{});
     for (Pair<T>& p : pairs) {
       p.xr.resize(Z(n_));
     }
     Basis p;
     index_t np = 0;
-    Status rr = RayleighRitz(s, d, std::min(k, d), sgn, pairs, p, np);
+    Status rr = RayleighRitz(s, d, d, sgn, pairs, p, np);
     if (!rr.ok()) {
       return rr;
+    }
+    if (d < k) {
+      for (Pair<T>& x : pairs) {
+        Status assessed = AssessReal(x);
+        if (!assessed.ok()) {
+          return assessed;
+        }
+      }
+      return Done(pairs);
     }
     np = 0;
     for (std::int64_t it = 0;; ++it) {
@@ -2297,10 +2505,9 @@ class Solver {
  * @param[out] report What the call did; unchanged on a refusal.
  * @retval ErrorCode::kOk Every returned pair met its criterion.
  * @retval ErrorCode::kNumerical The limit was reached, an inner solve
- *   failed, a scalar was not finite or @f$B@f$ was found indefinite
- *   (EigenReport::outcome).
+ *   failed, a scalar was not finite, @f$B@f$ was found indefinite or an
+ *   iterate was zero (EigenReport::outcome).
  * @retval ErrorCode::kInvalidArgument A refused option or memory overlap.
- * @retval ErrorCode::kUnsupported @f$B@f$ for a non-symmetric problem.
  * @retval ErrorCode::kShape Operators, start vector or outputs of other
  *   extents.
  * @retval ErrorCode::kMemoryAccess An operand outside host memory.

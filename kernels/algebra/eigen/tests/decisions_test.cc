@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: Apache-2.0
+// The convergence decision, the order of tied and conjugate eigenvalues and
+// the Ritz vectors of small projected matrices (CTX-K-EIGEN), on fixtures
+// whose answers follow by hand:
+// - A = [[2, 1], [1, 2]] from x = e_1 with no iteration: lambda = 2,
+//   A x - lambda x = (0, 1), so rho = 1 and ||x||_2 = 1 exactly; the pair
+//   converges exactly when 1 <= max(tau_a, 2 tau_r);
+// - a block of Ritz pairs some of which converge: the count of the report
+//   against the count decided here;
+// - ties: diag(1, -1) nearest 0 (-1 first, increasing real part), the
+//   rotation [[0, -1], [1, 0]] nearest 0 (+i first), +-i beside 0 by
+//   largest real part (the conjugates adjacent) and 1 +- 3i, 1 +- 2i by
+//   largest real part (larger |Im| first);
+// - A = [[a, a], [0, 3a]] (eigenvalues a and 3a, eigenvectors (1, 0) and
+//   (1, 2)/sqrt(5)) at a = 2^-54, 1/4 and 2^40: the smallest is a with the
+//   vector e_1, whatever the scale;
+// - the lower triangular A = [[2, 0, 0], [1, 0, 0], [0, 1, 1]], which
+//   Arnoldi from e_1 reproduces exactly (basis e_1, e_2, e_3): the
+//   eigenvalue 0 has the vector (0, 1, -1)/sqrt(2), whose Ritz vector needs
+//   the row exchange of the LU factorisation of H.
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <complex>
+#include <concepts>
+#include <cstddef>
+#include <vector>
+
+#include "eigen_test_support.h"
+#include "imce/foundation/array/array.h"
+#include "imce/foundation/array/scalars/read_only_view.h"
+#include "imce/foundation/core/status.h"
+#include "imce/foundation/core/types.h"
+#include "imce/kernels/algebra/eigen.h"
+
+namespace imce::internal_eigen_test {
+namespace {
+
+template <class T>
+class Decisions : public ::testing::Test {};
+TYPED_TEST_SUITE(Decisions, ScalarTypes);
+
+template <class T>
+constexpr double TauR() {
+  return std::same_as<T, float> ? 1e-3 : 1e-10;
+}
+
+Matrix TwoByTwo() {
+  Matrix a(2);
+  a(0, 0) = 2.0;
+  a(0, 1) = 1.0;
+  a(1, 0) = 1.0;
+  a(1, 1) = 2.0;
+  return a;
+}
+
+// Power iteration with no iteration from e_1 on [[2, 1], [1, 2]].
+template <class T>
+Call<T> FromE1(const Dense<T>& op, double tau_r, double tau_a) {
+  const Array<T, 1> e1 = VectorOf<T>({1.0, 0.0});
+  const ReadOnlyArrayView<T, 1> view = e1.view();
+  EigenOptions<T> o;
+  o.method = EigenMethod::kPower;
+  o.which = EigenWhich::kLargestMagnitude;
+  o.start = &view;
+  o.max_iterations = 0;
+  o.relative_tolerance = tau_r;
+  o.absolute_tolerance = tau_a;
+  return Solve<T>(op.op, o, false);
+}
+
+TYPED_TEST(Decisions, TheCriterionIsDecidedExactly) {
+  using T = TypeParam;
+  const Matrix a = TwoByTwo();
+  const Dense<T> op(a);
+  struct Case {
+    double tau_r;
+    double tau_a;
+    bool converged;
+  };
+  const double below_half = std::nextafter(0.5, 0.0);
+  const double below_one = std::nextafter(1.0, 0.0);
+  for (const Case& c :
+       {Case{0.5, 0.0, true}, Case{below_half, 0.0, false},
+        Case{0.0, 1.0, true}, Case{0.0, below_one, false},
+        Case{below_half, 1.0, true}, Case{below_half, below_one, false}}) {
+    SCOPED_TRACE(::testing::Message()
+                 << "tau_r " << c.tau_r << " tau_a " << c.tau_a);
+    const Call<T> run = FromE1<T>(op, c.tau_r, c.tau_a);
+    EXPECT_EQ(run.status.ok(), c.converged) << run.status.message();
+    EXPECT_EQ(run.report.outcome, c.converged ? EigenOutcome::kConverged
+                                              : EigenOutcome::kNotConverged);
+    EXPECT_EQ(run.report.converged, c.converged ? 1 : 0);
+    EXPECT_EQ(run.report.iterations, 0);
+    EXPECT_EQ(run.out.values.view()(0), 2.0);
+    EXPECT_EQ(run.out.residuals.view()(0), 1.0);
+    // The vector is e_1 (the eigenvector of 3a is (1, 2)/sqrt(5)).
+    const long double tol = std::same_as<T, float> ? 1e-6L : 1e-12L;
+    EXPECT_LE(
+        std::fabs(static_cast<long double>(run.out.vectors.view()(0, 0)) - 1),
+        tol);
+    EXPECT_LE(std::fabs(static_cast<long double>(run.out.vectors.view()(1, 0))),
+              tol);
+  }
+}
+
+// LOBPCG with no iteration on diag(1, ..., 16) from the eigenvector e_16
+// (the rest of the block pseudo-random): the Rayleigh-Ritz pair of 16 is
+// exact up to rounding, the other is not, and tau_a between their
+// residuals makes exactly one converge.
+TYPED_TEST(Decisions, AMixedBlockCountsItsConvergedPairs) {
+  using T = TypeParam;
+  const index_t n = 16;
+  std::vector<double> d;
+  d.reserve(Z(n));
+  for (index_t i = 0; i < n; ++i) {
+    d.push_back(static_cast<double>(i + 1));
+  }
+  const Matrix a = Diagonal(d);
+  const Dense<T> op(a);
+  std::vector<double> e(Z(n), 0.0);
+  e[Z(n - 1)] = 1.0;
+  const Array<T, 1> start = VectorOf<T>(e);
+  const ReadOnlyArrayView<T, 1> view = start.view();
+  EigenOptions<T> o;
+  o.method = EigenMethod::kLobpcg;
+  o.which = EigenWhich::kLargestReal;
+  o.count = 2;
+  o.start = &view;
+  o.max_iterations = 0;
+  o.relative_tolerance = 0.0;
+  o.absolute_tolerance = 0.0;
+  const Call<T> probe = Solve<T>(op.op, o, false);
+  ASSERT_EQ(probe.report.outcome, EigenOutcome::kNotConverged);
+  const double small =
+      std::min(probe.out.residuals.view()(0), probe.out.residuals.view()(1));
+  const double large =
+      std::max(probe.out.residuals.view()(0), probe.out.residuals.view()(1));
+  ASSERT_GE(large, 16.0 * small);
+  ASSERT_GT(large, 0.0);
+  o.absolute_tolerance = small > 0.0 ? std::sqrt(small * large) : large / 4.0;
+  const Call<T> run = Solve<T>(op.op, o, false);
+  EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(run.report.outcome, EigenOutcome::kNotConverged);
+  EXPECT_EQ(run.report.converged, 1);
+  EXPECT_TRUE(CheckCall<T>(a, nullptr, run.out, run.status, run.report, 0.0,
+                           o.absolute_tolerance));
+}
+
+TYPED_TEST(Decisions, NearestShiftTiesFollowTheOrder) {
+  using T = TypeParam;
+  // diag(1, -1), sigma = 0: |1 - 0| = |-1 - 0|, increasing real part.
+  {
+    const Matrix a = Diagonal({1.0, -1.0});
+    const Dense<T> op(a);
+    EigenOptions<T> o;
+    o.method = EigenMethod::kLanczos;
+    o.which = EigenWhich::kNearestShift;
+    o.shift = 0.0;
+    o.relative_tolerance = TauR<T>();
+    const Call<T> run = Solve<T>(op.op, o, false);
+    ASSERT_TRUE(run.status.ok()) << run.status.message();
+    EXPECT_TRUE(CheckAll<T>(a, nullptr, run.out, {Cx(-1.0L, 0.0L)}, o.which,
+                            0.0, TauR<T>(), 0.0, 1.0L));
+  }
+  // The rotation, sigma = 0: +i before -i.
+  {
+    const Matrix a = BlockDiagonal({Block{0.0, 1.0}});
+    const Dense<T> op(a);
+    for (EigenWhich which :
+         {EigenWhich::kNearestShift, EigenWhich::kLargestReal}) {
+      EigenOptions<T> o;
+      o.method = EigenMethod::kArnoldi;
+      o.problem = EigenProblem::kNonsymmetric;
+      o.which = which;
+      o.relative_tolerance = TauR<T>();
+      const Call<T> run = Solve<T>(op.op, o, true);
+      ASSERT_TRUE(run.status.ok()) << run.status.message();
+      EXPECT_TRUE(CheckAll<T>(a, nullptr, run.out, {Cx(0.0L, 1.0L)}, which, 0.0,
+                              TauR<T>(), 0.0, 1.0L));
+    }
+  }
+}
+
+// The second member of a conjugate pair is the exact conjugate of the
+// first (value and vector), and pairs come out in the order of eigen.h.
+template <class T>
+::testing::AssertionResult Conjugates(const Outputs<T>& out) {
+  for (index_t j = 0; j + 1 < out.k(); ++j) {
+    if (out.lambda(j).imag() > 0.0L) {
+      if (out.lambda(j + 1) != std::conj(out.lambda(j))) {
+        return ::testing::AssertionFailure()
+               << "pair " << j + 1 << " is not the conjugate";
+      }
+      const std::vector<Cx> x = out.vector(j);
+      const std::vector<Cx> y = out.vector(j + 1);
+      for (std::size_t i = 0; i < x.size(); ++i) {
+        if (y[i] != std::conj(x[i])) {
+          return ::testing::AssertionFailure()
+                 << "vector " << j + 1 << " is not the conjugate";
+        }
+      }
+      ++j;
+    }
+  }
+  return ::testing::AssertionSuccess();
+}
+
+TYPED_TEST(Decisions, ConjugatePairsStayTogether) {
+  using T = TypeParam;
+  // +-i beside 0 (order 3) from e_1: the Krylov space of e_1 is that of
+  // the rotation, the replacement vector is e_3 exactly, so H = A and the
+  // real parts tie exactly at 0; by largest real part +i, -i, 0.
+  {
+    const Matrix a = BlockDiagonal({Block{0.0, 1.0}, Block{0.0, 0.0}});
+    const Dense<T> op(a);
+    const Array<T, 1> e1 = VectorOf<T>({1.0, 0.0, 0.0});
+    const ReadOnlyArrayView<T, 1> view = e1.view();
+    for (index_t count : {index_t{2}, index_t{3}}) {
+      SCOPED_TRACE(::testing::Message() << "count " << count);
+      EigenOptions<T> o;
+      o.method = EigenMethod::kArnoldi;
+      o.problem = EigenProblem::kNonsymmetric;
+      o.which = EigenWhich::kLargestReal;
+      o.count = count;
+      o.start = &view;
+      o.relative_tolerance = TauR<T>();
+      o.absolute_tolerance = 1e-6;
+      const Call<T> run = Solve<T>(op.op, o, true);
+      ASSERT_TRUE(run.status.ok()) << run.status.message();
+      const std::vector<Cx> wanted{Cx(0.0L, 1.0L), Cx(0.0L, -1.0L),
+                                   Cx(0.0L, 0.0L)};
+      EXPECT_TRUE(
+          CheckAll<T>(a, nullptr, run.out,
+                      std::vector<Cx>(wanted.begin(), wanted.begin() + count),
+                      o.which, 0.0, TauR<T>(), 1e-6, 1.0L));
+      EXPECT_TRUE(Conjugates<T>(run.out));
+    }
+  }
+  // 1 +- 3i and 1 +- 2i (equal real parts), then -1 - i/8.
+  {
+    std::vector<Block> blocks{{1.0, 2.0}, {1.0, 3.0}};
+    for (int i = 0; i < 6; ++i) {
+      blocks.push_back(Block{-1.0 - (static_cast<double>(i) / 8.0), 0.0});
+    }
+    const Matrix a = BlockDiagonal(blocks);
+    const Dense<T> op(a);
+    EigenOptions<T> o;
+    o.method = EigenMethod::kArnoldi;
+    o.problem = EigenProblem::kNonsymmetric;
+    o.which = EigenWhich::kLargestReal;
+    o.count = 4;
+    o.relative_tolerance = TauR<T>();
+    const Call<T> run = Solve<T>(op.op, o, true);
+    ASSERT_TRUE(run.status.ok()) << run.status.message();
+    // The computed real parts tie only up to rounding, so the two pairs
+    // may come in either order: each pair is checked against its exact
+    // value, the conjugates adjacent, the order that of the returned
+    // values.
+    const bool three_first = std::fabs(run.out.lambda(0).imag()) > 2.5L;
+    const std::vector<Cx> wanted =
+        three_first ? std::vector<Cx>{Cx(1.0L, 3.0L), Cx(1.0L, -3.0L),
+                                      Cx(1.0L, 2.0L), Cx(1.0L, -2.0L)}
+                    : std::vector<Cx>{Cx(1.0L, 2.0L), Cx(1.0L, -2.0L),
+                                      Cx(1.0L, 3.0L), Cx(1.0L, -3.0L)};
+    EXPECT_TRUE(CheckAll<T>(a, nullptr, run.out, wanted, o.which, 0.0,
+                            TauR<T>(), 0.0, 1.0L));
+    EXPECT_TRUE(Conjugates<T>(run.out));
+  }
+}
+
+TYPED_TEST(Decisions, ARitzVectorDoesNotDependOnTheScale) {
+  using T = TypeParam;
+  for (double scale : {0x1p-54, 0.25, 0x1p40}) {
+    SCOPED_TRACE(::testing::Message() << "a " << scale);
+    Matrix a(2);
+    a(0, 0) = scale;
+    a(0, 1) = scale;
+    a(1, 1) = 3.0 * scale;
+    const Dense<T> op(a);
+    const Array<T, 1> e1 = VectorOf<T>({1.0, 0.0});
+    const ReadOnlyArrayView<T, 1> view = e1.view();
+    EigenOptions<T> o;
+    o.method = EigenMethod::kArnoldi;
+    o.problem = EigenProblem::kNonsymmetric;
+    o.which = EigenWhich::kSmallestReal;
+    o.start = &view;
+    o.relative_tolerance = TauR<T>();
+    const Call<T> run = Solve<T>(op.op, o, true);
+    ASSERT_TRUE(run.status.ok()) << run.status.message();
+    // kappa_F of the eigenvectors [[1, 1], [0, 2]] is 3.
+    EXPECT_TRUE(CheckAll<T>(a, nullptr, run.out, {Cx(scale, 0.0L)}, o.which,
+                            0.0, TauR<T>(), 0.0, 3.0L));
+    // The vector is e_1 (the eigenvector of 3a is (1, 2)/sqrt(5)).
+    const long double tol = std::same_as<T, float> ? 1e-6L : 1e-12L;
+    EXPECT_LE(
+        std::fabs(static_cast<long double>(run.out.vectors.view()(0, 0)) - 1),
+        tol);
+    EXPECT_LE(std::fabs(static_cast<long double>(run.out.vectors.view()(1, 0))),
+              tol);
+  }
+}
+
+TYPED_TEST(Decisions, TheRitzVectorNeedsTheRowExchange) {
+  using T = TypeParam;
+  Matrix a(3);
+  a(0, 0) = 2.0;
+  a(1, 0) = 1.0;
+  a(2, 1) = 1.0;
+  a(2, 2) = 1.0;
+  const Dense<T> op(a);
+  const Array<T, 1> e1 = VectorOf<T>({1.0, 0.0, 0.0});
+  const ReadOnlyArrayView<T, 1> view = e1.view();
+  EigenOptions<T> o;
+  o.method = EigenMethod::kArnoldi;
+  o.problem = EigenProblem::kNonsymmetric;
+  o.which = EigenWhich::kSmallestReal;
+  o.start = &view;
+  o.max_iterations = 0;
+  o.absolute_tolerance = std::same_as<T, float> ? 1e-5 : 1e-12;
+  const Call<T> run = Solve<T>(op.op, o, true);
+  ASSERT_TRUE(run.status.ok()) << run.status.message();
+  EXPECT_EQ(run.report.restarts, 0);
+  // The pair and its vector (0, 1, -1)/sqrt(2) directly.
+  EXPECT_TRUE(CheckPair<T>(a, nullptr, run.out, 0, 0.0, o.absolute_tolerance));
+  const long double h = std::sqrt(0.5L);
+  const long double tol = std::same_as<T, float> ? 1e-4L : 1e-10L;
+  EXPECT_LE(std::abs(run.out.lambda(0)), tol);
+  EXPECT_LE(std::fabs(static_cast<long double>(run.out.vectors.view()(0, 0))),
+            tol);
+  EXPECT_LE(
+      std::fabs(static_cast<long double>(run.out.vectors.view()(1, 0)) - h),
+      tol);
+  EXPECT_LE(
+      std::fabs(static_cast<long double>(run.out.vectors.view()(2, 0)) + h),
+      tol);
+}
+
+// The LU solve of the Ritz vectors on M = [[2, 0, 0], [1, 0, 1], [0, 1, 1]]
+// (stored by columns), whose second step exchanges rows 2 and 3 after the
+// first step stored the multiplier 1/2 in row 2: M y = (2, 2, 3) has the
+// solution (1, 2, 1) exactly; applying the exchange between the forward
+// eliminations instead gives (1, 0, 2).
+TEST(DecisionsLu, TheRowExchangesComeBeforeTheForwardSubstitution) {
+  using C = std::complex<double>;
+  std::vector<C> lu{C(2.0), C(1.0), C(0.0), C(0.0), C(0.0),
+                    C(1.0), C(0.0), C(1.0), C(1.0)};
+  std::vector<index_t> piv(3);
+  internal_eigen::LuFactor(lu, 3, piv, 0x1p-60);
+  EXPECT_EQ(piv, (std::vector<index_t>{0, 2, 2}));
+  std::vector<C> y{C(2.0), C(2.0), C(3.0)};
+  internal_eigen::LuSolve(lu, 3, piv, y);
+  EXPECT_EQ(y, (std::vector<C>{C(1.0), C(2.0), C(1.0)}));
+}
+
+}  // namespace
+}  // namespace imce::internal_eigen_test

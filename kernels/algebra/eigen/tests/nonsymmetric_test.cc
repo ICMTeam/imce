@@ -216,5 +216,72 @@ TYPED_TEST(Nonsymmetric, ArnoldiOnAJordanBlock) {
   }
 }
 
+// A x = lambda B x with B = diag(b), b_i in {1, 2, 4}, and A = B S D S^{-1}
+// (the Similarity fixture): B^{-1} A = S D S^{-1}, so the eigenvalues are
+// those of D. For a pair with B-normalised x and R = ||A x - lambda B x||_2,
+// lambda is an eigenvalue of B^{-1} A + E with ||E||_2 = ||B^{-1} r|| /
+// ||x||_2 <= R sqrt(b_max) / b_min (x^T B x = 1 gives ||x||_2 >=
+// 1 / sqrt(b_max)), so by Bauer-Fike some eigenvalue lies within
+// kappa_F(S) * 2 R of lambda.
+struct GeneralisedSimilarity {
+  Matrix a;
+  Matrix b;
+  std::vector<Cx> spectrum;
+  long double factor = 0.0L;
+  explicit GeneralisedSimilarity(index_t n) {
+    const Similarity s(n);
+    std::vector<double> d;
+    d.reserve(Z(n));
+    for (index_t i = 0; i < n; ++i) {
+      d.push_back(static_cast<double>(1 << (i % 3)));
+    }
+    b = Diagonal(d);
+    a = Product(b, s.a);
+    spectrum = s.spectrum;
+    factor = s.kappa * 2.0L;
+  }
+};
+
+TYPED_TEST(Nonsymmetric, GeneralisedArnoldiPowerAndInverse) {
+  using T = TypeParam;
+  const index_t n = 32;
+  const GeneralisedSimilarity g(n);
+  const Dense<T> a(g.a);
+  const Dense<T> b(g.b);
+  struct Case {
+    EigenMethod method;
+    EigenWhich which;
+    double sigma;
+    index_t count;
+  };
+  for (const Case& c :
+       {Case{EigenMethod::kArnoldi, EigenWhich::kLargestMagnitude, 0.0, 3},
+        Case{EigenMethod::kArnoldi, EigenWhich::kLargestReal, 0.0, 3},
+        Case{EigenMethod::kArnoldi, EigenWhich::kNearestShift, 3.0, 3},
+        Case{EigenMethod::kPower, EigenWhich::kLargestMagnitude, 0.0, 1},
+        Case{EigenMethod::kInverse, EigenWhich::kNearestShift, -5.5, 1}}) {
+    SCOPED_TRACE(::testing::Message()
+                 << "method " << static_cast<int>(c.method) << " which "
+                 << static_cast<int>(c.which));
+    EigenOptions<T> o;
+    o.method = c.method;
+    o.problem = EigenProblem::kNonsymmetric;
+    o.which = c.which;
+    o.shift = c.sigma;
+    o.count = c.count;
+    o.b = &b.op;
+    o.relative_tolerance = TauR<T>();
+    const Call<T> run = Solve<T>(a.op, o, true);
+    ExpectConverged(run, c.count);
+    const std::vector<Cx> wanted =
+        Wanted(g.spectrum, c.which, static_cast<long double>(c.sigma), c.count);
+    EXPECT_TRUE(CheckAll<T>(g.a, &g.b, run.out, wanted, c.which, c.sigma,
+                            TauR<T>(), 0.0, g.factor));
+    EXPECT_TRUE(CheckConjugates<T>(run.out));
+    EXPECT_GT(run.report.b_applications, 0);
+    EXPECT_GT(run.report.inner_solves, 0);
+  }
+}
+
 }  // namespace
 }  // namespace imce::internal_eigen_test
