@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: Apache-2.0
+// The algebraic hierarchies (CTX-K-MULTIGRID): smoothed aggregation and
+// classical coarsening on matrices whose coarsening is derived by hand,
+// the Galerkin products, and the determinism of every setup.
+//
+// Hand derivations (the comments at each case give the steps):
+// - classical coarsening of tridiag(-1, 2, -1) of order 7 selects the
+//   C-points 1, 3, 5 (the ties of lambda go to the smaller index) and its
+//   direct interpolation is linear interpolation (weights 1/2), with the
+//   Galerkin matrix tridiag(-1/2, 1, -1/2): all exact;
+// - classical coarsening of a 4 x 4 matrix with a weak negative and a
+//   positive off-diagonal entry: C-points 1 and 3, weights 1/2 and
+//   17/32 (exact binary fractions);
+// - smoothed aggregation: the aggregates {0, 1}, {2, 3, 4}, {5, 6} of
+//   tridiag(-1, 2, -1) and {0, 1, 3, 6}, {2, 4, 5, 7, 8} of the 3 x 3
+//   five-point Laplacian, with and without a weak coupling and with an
+//   isolated point; P is compared with (I - (omega / rho) D^-1 A) T formed
+//   here in long double from those aggregates (T_ia = 1 / sqrt(|a|), rho
+//   the Gershgorin bound computed here), within 2^-40 (double) or 2^-16
+//   (float) times its largest entry.
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/types.h"
+#include "imce/foundation/sparse/sparse_formats.h"
+#include "imce/kernels/algebra/algebraic_multigrid.h"
+#include "imce/kernels/algebra/multigrid.h"
+#include "multigrid_test_support.h"
+
+namespace imce {
+namespace {
+
+using multigrid_test::Csr;
+using multigrid_test::Dense;
+using multigrid_test::EntriesOf;
+using multigrid_test::Entry;
+using multigrid_test::MaxAbs;
+using multigrid_test::ModelProblem;
+using multigrid_test::Product;
+using multigrid_test::SameBits;
+
+template <class T>
+class AmgTest : public ::testing::Test {};
+using Scalars = ::testing::Types<float, double>;
+TYPED_TEST_SUITE(AmgTest, Scalars);
+
+template <class T>
+constexpr long double Tolerance() {
+  return sizeof(T) == 8 ? 0x1p-40L : 0x1p-16L;
+}
+
+MultigridOptions TwoLevels() {
+  MultigridOptions o;
+  o.max_levels = 2;
+  o.max_coarse_order = 1;
+  return o;
+}
+
+AlgebraicMultigridOptions Method(AlgebraicCoarsening c) {
+  AlgebraicMultigridOptions o;
+  o.coarsening = c;
+  return o;
+}
+
+std::vector<double> Tridiagonal(std::size_t n) {
+  std::vector<double> a(n * n, 0.0);
+  for (std::size_t i = 0; i < n; ++i) {
+    a[(i * n) + i] = 2.0;
+    if (i + 1 < n) {
+      a[(i * n) + i + 1] = -1.0;
+      a[((i + 1) * n) + i] = -1.0;
+    }
+  }
+  return a;
+}
+
+// (I - (omega / rho) D^-1 A) T for aggregates `agg` (-1: none), rho the
+// Gershgorin bound max_i sum_j |a_ij| / a_ii.
+std::vector<long double> SmoothedAggregation(const std::vector<double>& a,
+                                             std::size_t n,
+                                             const std::vector<int>& agg,
+                                             std::size_t count,
+                                             long double omega) {
+  std::vector<long double> t(n * count, 0.0L);
+  std::vector<int> sizes(count, 0);
+  for (const int g : agg) {
+    if (g >= 0) {
+      ++sizes[static_cast<std::size_t>(g)];
+    }
+  }
+  for (std::size_t i = 0; i < n; ++i) {
+    if (agg[i] >= 0) {
+      const auto g = static_cast<std::size_t>(agg[i]);
+      t[(i * count) + g] = 1.0L / std::sqrt(static_cast<long double>(sizes[g]));
+    }
+  }
+  long double rho = 0.0L;
+  for (std::size_t i = 0; i < n; ++i) {
+    long double s = 0.0L;
+    for (std::size_t j = 0; j < n; ++j) {
+      s += std::fabs(static_cast<long double>(a[(i * n) + j]));
+    }
+    rho = std::max(rho, s / static_cast<long double>(a[(i * n) + i]));
+  }
+  std::vector<long double> s(n * n, 0.0L);
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = 0; j < n; ++j) {
+      s[(i * n) + j] = (i == j ? 1.0L : 0.0L) -
+                       ((omega / rho) * static_cast<long double>(a[(i * n) + j]) /
+                        static_cast<long double>(a[(i * n) + i]));
+    }
+  }
+  return Product(s, t, n, n, count);
+}
+
+template <class T>
+void ExpectNear(const std::vector<long double>& got,
+                const std::vector<long double>& expected) {
+  ASSERT_EQ(got.size(), expected.size());
+  const long double bound = Tolerance<T>() * MaxAbs(expected);
+  for (std::size_t i = 0; i < got.size(); ++i) {
+    ASSERT_TRUE(std::isfinite(got[i]));
+    EXPECT_LE(std::fabs(got[i] - expected[i]), bound) << "entry " << i;
+  }
+}
+
+TYPED_TEST(AmgTest, ClassicalOnTheLaplacianIsLinearInterpolation) {
+  using T = TypeParam;
+  // lambda = |S_i^T| = 1, 2, 2, 2, 2, 2, 1. Point 1 (largest, smallest
+  // index) becomes C, 0 and 2 F, lambda_3 rises to 3; then 3 is C, 4 F,
+  // lambda_5 = 3; then 5 is C and 6 F. An F-point i with C-neighbours j:
+  // alpha_i = (sum of its negative entries) / (sum over j) = 1,
+  // w_ij = -a_ij / a_ii = 1/2.
+  const CsrMatrix<T> a = Csr<T>(7, 7, EntriesOf(7, 7, Tridiagonal(7)));
+  Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(
+      a, Method(AlgebraicCoarsening::kClassical), TwoLevels(), nullptr);
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  ASSERT_EQ(m->levels(), 2);
+  std::vector<long double> p(21, 0.0L);
+  for (std::size_t c = 0; c < 3; ++c) {
+    p[(((2 * c) + 1) * 3) + c] = 1.0L;
+    p[((2 * c) * 3) + c] = 0.5L;
+    p[(((2 * c) + 2) * 3) + c] = 0.5L;
+  }
+  EXPECT_EQ(Dense(m->prolongation(0)), p);
+  std::vector<long double> r(21, 0.0L);
+  for (std::size_t i = 0; i < 7; ++i) {
+    for (std::size_t c = 0; c < 3; ++c) {
+      r[(c * 7) + i] = p[(i * 3) + c];
+    }
+  }
+  EXPECT_EQ(Dense(m->restriction(0)), r);
+  const std::vector<long double> coarse = {1.0L,  -0.5L, 0.0L, -0.5L, 1.0L,
+                                           -0.5L, 0.0L,  -0.5L, 1.0L};
+  EXPECT_EQ(Dense(m->matrix(1)), coarse);
+}
+
+TYPED_TEST(AmgTest, ClassicalWeakAndPositiveEntries) {
+  using T = TypeParam;
+  // theta = 1/4: in rows 0 and 2 the entry -1/4 is below 1/4 of the
+  // largest negative magnitude 2, so S_0 = {1}, S_1 = {0, 2},
+  // S_2 = {1, 3}, S_3 = {2}; lambda = 1, 2, 2, 1. Point 1 becomes C, 0 and
+  // 2 F (lambda_3 rises to 2), then 3 is C. Row 0: a~ = 4 + 1/2,
+  // alpha = (-2 - 1/4) / (-2) = 9/8, w = -(9/8)(-2) / (9/2) = 1/2.
+  // Row 2: a~ = 4, alpha = (-1/4 - 2 - 2) / (-4) = 17/16,
+  // w = -(17/16)(-2) / 4 = 17/32 for both C-points.
+  const std::vector<double> dense = {4.0,   -2.0, -0.25, 0.5,  -2.0, 4.0,
+                                     -2.0,  0.0,  -0.25, -2.0, 4.0,  -2.0,
+                                     0.5,   0.0,  -2.0,  4.0};
+  const CsrMatrix<T> a = Csr<T>(4, 4, EntriesOf(4, 4, dense));
+  Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(
+      a, Method(AlgebraicCoarsening::kClassical), TwoLevels(), nullptr);
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  const std::vector<long double> p = {0.5L, 0.0L, 1.0L,       0.0L,
+                                      17.0L / 32.0L, 17.0L / 32.0L,
+                                      0.0L, 1.0L};
+  EXPECT_EQ(Dense(m->prolongation(0)), p);
+}
+
+TYPED_TEST(AmgTest, ClassicalIsolatedPointHasNoInterpolation) {
+  using T = TypeParam;
+  // tridiag(-1, 2, -1) of order 3 and a point without off-diagonal
+  // entries: C = {1}; the isolated point 3 is an F-point with an empty row.
+  const std::vector<Entry> e = {{0, 0, 2.0},  {0, 1, -1.0}, {1, 0, -1.0},
+                                {1, 1, 2.0},  {1, 2, -1.0}, {2, 1, -1.0},
+                                {2, 2, 2.0},  {3, 3, 5.0}};
+  const CsrMatrix<T> a = Csr<T>(4, 4, e);
+  Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(
+      a, Method(AlgebraicCoarsening::kClassical), TwoLevels(), nullptr);
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  const std::vector<long double> p = {0.5L, 1.0L, 0.5L, 0.0L};
+  EXPECT_EQ(Dense(m->prolongation(0)), p);
+  EXPECT_EQ(m->prolongation(0).entries(), 3);
+}
+
+TYPED_TEST(AmgTest, AggregationOfTheOneDimensionalLaplacian) {
+  using T = TypeParam;
+  // Pass 1: 0 is a root with {1}; 2 has the aggregated neighbour 1; 3 is a
+  // root with {2, 4}; 5 has 4; 6 is a root with {5}. Nothing is left for
+  // pass 2. rho = 2.
+  const std::vector<double> dense = Tridiagonal(7);
+  const CsrMatrix<T> a = Csr<T>(7, 7, EntriesOf(7, 7, dense));
+  Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(
+      a, Method(AlgebraicCoarsening::kSmoothedAggregation), TwoLevels(),
+      nullptr);
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  ASSERT_EQ(m->matrix(1).rows(), 3);
+  ExpectNear<T>(Dense(m->prolongation(0)),
+                SmoothedAggregation(dense, 7, {0, 0, 1, 1, 1, 2, 2}, 3,
+                                    4.0L / 3.0L));
+}
+
+TYPED_TEST(AmgTest, AggregationOfTheTwoDimensionalLaplacian) {
+  using T = TypeParam;
+  // The 3 x 3 five-point Laplacian (4, -1), points x + 3 y. Pass 1: 0 is a
+  // root with {1, 3}; 2 (neighbour 1) and 4 (neighbours 1, 3) are not
+  // roots; 5 is a root with {2, 4, 8}; 6 (3) and 7 (4) are not. Pass 2: 6
+  // joins the aggregate of 3 (its first neighbour), 7 that of 4.
+  std::vector<double> dense(81, 0.0);
+  for (int i = 0; i < 9; ++i) {
+    dense[static_cast<std::size_t>((i * 9) + i)] = 4.0;
+    const int x = i % 3;
+    const int y = i / 3;
+    for (const int j : {x > 0 ? i - 1 : -1, x < 2 ? i + 1 : -1,
+                        y > 0 ? i - 3 : -1, y < 2 ? i + 3 : -1}) {
+      if (j >= 0) {
+        dense[static_cast<std::size_t>((i * 9) + j)] = -1.0;
+      }
+    }
+  }
+  const CsrMatrix<T> a = Csr<T>(9, 9, EntriesOf(9, 9, dense));
+  Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(
+      a, Method(AlgebraicCoarsening::kSmoothedAggregation), TwoLevels(),
+      nullptr);
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  ASSERT_EQ(m->matrix(1).rows(), 2);
+  ExpectNear<T>(Dense(m->prolongation(0)),
+                SmoothedAggregation(dense, 9, {0, 0, 1, 0, 1, 1, 0, 1, 1}, 2,
+                                    4.0L / 3.0L));
+}
+
+TYPED_TEST(AmgTest, AggregationStrengthAndIsolatedPoints) {
+  using T = TypeParam;
+  // |a_12| = 1/100 < theta sqrt(a_11 a_22) = 0.08 * 2 for theta = 0.08:
+  // point 2 is isolated (no aggregate); with theta = 0 it is a strong
+  // neighbour of 1 and pass 2 adds 2 to the aggregate {0, 1}.
+  const std::vector<double> dense = {2.0, -1.0, 0.0,   -1.0, 2.0,
+                                     -0.01, 0.0, -0.01, 2.0};
+  const CsrMatrix<T> a = Csr<T>(3, 3, EntriesOf(3, 3, dense));
+  AlgebraicMultigridOptions weak =
+      Method(AlgebraicCoarsening::kSmoothedAggregation);
+  weak.aggregation_strength = 0.08;
+  Result<Multigrid<T>> isolated =
+      MakeAlgebraicMultigrid<T>(a, weak, TwoLevels(), nullptr);
+  ASSERT_TRUE(isolated.ok()) << isolated.status().message();
+  ExpectNear<T>(Dense(isolated->prolongation(0)),
+                SmoothedAggregation(dense, 3, {0, 0, -1}, 1, 4.0L / 3.0L));
+  Result<Multigrid<T>> joined = MakeAlgebraicMultigrid<T>(
+      a, Method(AlgebraicCoarsening::kSmoothedAggregation), TwoLevels(),
+      nullptr);
+  ASSERT_TRUE(joined.ok()) << joined.status().message();
+  ExpectNear<T>(Dense(joined->prolongation(0)),
+                SmoothedAggregation(dense, 3, {0, 0, 0}, 1, 4.0L / 3.0L));
+  // A point without off-diagonal entries has an empty row of P.
+  const std::vector<Entry> e = {{0, 0, 2.0},  {0, 1, -1.0}, {1, 0, -1.0},
+                                {1, 1, 2.0},  {2, 2, 3.0}};
+  Result<Multigrid<T>> alone = MakeAlgebraicMultigrid<T>(
+      Csr<T>(3, 3, e), Method(AlgebraicCoarsening::kSmoothedAggregation),
+      TwoLevels(), nullptr);
+  ASSERT_TRUE(alone.ok()) << alone.status().message();
+  EXPECT_EQ(alone->prolongation(0).rows(), 3);
+  EXPECT_EQ(alone->prolongation(0).row_offsets().data()[2],
+            alone->prolongation(0).row_offsets().data()[3]);
+}
+
+TYPED_TEST(AmgTest, ProlongationWeightIsUsed) {
+  using T = TypeParam;
+  const std::vector<double> dense = Tridiagonal(7);
+  const CsrMatrix<T> a = Csr<T>(7, 7, EntriesOf(7, 7, dense));
+  AlgebraicMultigridOptions o =
+      Method(AlgebraicCoarsening::kSmoothedAggregation);
+  o.prolongation_weight = 0.5;
+  Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(a, o, TwoLevels(),
+                                                     nullptr);
+  ASSERT_TRUE(m.ok());
+  ExpectNear<T>(Dense(m->prolongation(0)),
+                SmoothedAggregation(dense, 7, {0, 0, 1, 1, 1, 2, 2}, 3, 0.5L));
+}
+
+TYPED_TEST(AmgTest, GalerkinMatchesDenseProduct) {
+  using T = TypeParam;
+  const index_t n = multigrid_test::Order(2, 15);
+  const CsrMatrix<T> a = Csr<T>(n, n, ModelProblem(2, 15, true));
+  for (const AlgebraicCoarsening c : {AlgebraicCoarsening::kSmoothedAggregation,
+                                      AlgebraicCoarsening::kClassical}) {
+    Result<Multigrid<T>> m =
+        MakeAlgebraicMultigrid<T>(a, Method(c), TwoLevels(), nullptr);
+    ASSERT_TRUE(m.ok());
+    const auto fine = static_cast<std::size_t>(n);
+    const auto coarse = static_cast<std::size_t>(m->matrix(1).rows());
+    const std::vector<long double> p = Dense(m->prolongation(0));
+    const std::vector<long double> r = Dense(m->restriction(0));
+    for (std::size_t i = 0; i < fine; ++i) {
+      for (std::size_t j = 0; j < coarse; ++j) {
+        EXPECT_EQ(r[(j * fine) + i], p[(i * coarse) + j]);
+      }
+    }
+    const std::vector<long double> rap = Product(
+        r, Product(Dense(m->matrix(0)), p, fine, fine, coarse), coarse, fine,
+        coarse);
+    ExpectNear<T>(Dense(m->matrix(1)), rap);
+  }
+}
+
+TYPED_TEST(AmgTest, SetupsAreDeterministic) {
+  using T = TypeParam;
+  const index_t n = multigrid_test::Order(2, 31);
+  const CsrMatrix<T> a = Csr<T>(n, n, ModelProblem(2, 31, true));
+  const MultigridOptions o;
+  const auto check = [](const Multigrid<T>& x, const Multigrid<T>& y) {
+    ASSERT_EQ(x.levels(), y.levels());
+    for (std::int64_t l = 0; l < x.levels(); ++l) {
+      EXPECT_TRUE(SameBits(x.matrix(l), y.matrix(l))) << "level " << l;
+      EXPECT_TRUE(SameBits(x.prolongation(l), y.prolongation(l)));
+      EXPECT_TRUE(SameBits(x.restriction(l), y.restriction(l)));
+    }
+  };
+  for (const AlgebraicCoarsening c : {AlgebraicCoarsening::kSmoothedAggregation,
+                                      AlgebraicCoarsening::kClassical}) {
+    Result<Multigrid<T>> x = MakeAlgebraicMultigrid<T>(a, Method(c), o,
+                                                       nullptr);
+    Result<Multigrid<T>> y = MakeAlgebraicMultigrid<T>(a, Method(c), o,
+                                                       nullptr);
+    ASSERT_TRUE(x.ok() && y.ok());
+    EXPECT_GT(x->levels(), 2);
+    check(*x, *y);
+  }
+  Result<Multigrid<T>> x = MakeGeometricMultigrid<T>(
+      a, TensorGrid{2, {31, 31, 1}}, o, nullptr);
+  Result<Multigrid<T>> y = MakeGeometricMultigrid<T>(
+      a, TensorGrid{2, {31, 31, 1}}, o, nullptr);
+  ASSERT_TRUE(x.ok() && y.ok());
+  check(*x, *y);
+}
+
+}  // namespace
+}  // namespace imce
