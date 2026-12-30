@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -91,7 +92,8 @@ auto Constraints(Problem& p) {
   return [&p](const Vector& x, const Vector& value) {
     ++p.constraint_calls;
     if (p.constraint_calls == p.fail_constraint_at) {
-      return Status(ErrorCode::kOverflow, "the constraints failed");
+      return optimize_test::CallbackError(ErrorCode::kOverflow,
+                                          "the constraints failed");
     }
     Vec cv = p.c(Values(x));
     if (p.constraint_calls == p.nan_constraint_at) {
@@ -116,7 +118,8 @@ auto Jacobian(Problem& p) {
   return [&p](const Vector& x, const Matrix& m) {
     ++p.jacobian_calls;
     if (p.jacobian_calls == p.fail_jacobian_at) {
-      return Status(ErrorCode::kIo, "the jacobian failed");
+      return optimize_test::CallbackError(ErrorCode::kIo,
+                                          "the jacobian failed");
     }
     Fill(p.a(Values(x)), m);
     return Status::Ok();
@@ -290,46 +293,157 @@ TEST(EqualityConstrained, InconsistentConstraintsEndByName) {
 }
 
 TEST(EqualityConstrained, CallbackFailuresKeepTheLastAcceptedIterate) {
-  // A failure of the constraints (at calls 1, half and the last) or of the
-  // Jacobian (the same) returns its Status with x and lambda as a run
-  // limited to the iterations the failed run completed leaves them.
+  // A failure of the constraints or of the Jacobian at the first, a middle
+  // and the last call returns its Status with x and lambda at the last
+  // accepted (outer) iterate. That iterate comes from runs limited to j
+  // iterations (their calls of the failing function, iterates and
+  // multipliers), not from the failing run; the report's objective is f
+  // there, evaluated by the test.
+  const Vec x0 = {-1.5, -0.5};
   for (const bool sqp : {false, true}) {
+    const Vec lambda0 = {sqp ? 1.0 : 0.0};
+    const auto run = [&](Problem& p, std::int64_t limit) {
+      AugmentedLagrangianOptions al;
+      al.criteria.max_iterations = limit;
+      SqpOptions so;
+      so.criteria.max_iterations = limit;
+      return sqp ? Sqp(p, x0, lambda0, so) : Augmented(p, x0, lambda0, al);
+    };
     Problem whole = Circle();
-    const Outcome full = sqp ? Sqp(whole, {-1.5, -0.5}, {1.0})
-                             : Augmented(whole, {-1.5, -0.5}, {0.0});
+    const Outcome full = run(whole, 1000);
     ASSERT_TRUE(full.status.ok());
-    ASSERT_GE(whole.constraint_calls, 4);
-    ASSERT_GE(whole.jacobian_calls, 3);
+    ASSERT_GE(full.report.iterations, 2);
     for (const bool jacobian : {false, true}) {
+      const auto steps = optimize_test::AcceptedSteps(
+          [&](std::int64_t j) {
+            Problem q = Circle();
+            const Outcome limited = run(q, j);
+            return optimize_test::Accepted{
+                jacobian ? q.jacobian_calls : q.constraint_calls, limited.x,
+                limited.lambda};
+          },
+          full.report.iterations);
       const std::int64_t calls =
           jacobian ? whole.jacobian_calls : whole.constraint_calls;
       for (const std::int64_t fail_at : {std::int64_t{1}, calls / 2, calls}) {
         Problem p = Circle();
         (jacobian ? p.fail_jacobian_at : p.fail_constraint_at) = fail_at;
-        const Outcome out = sqp ? Sqp(p, {-1.5, -0.5}, {1.0})
-                                : Augmented(p, {-1.5, -0.5}, {0.0});
+        const Outcome out = run(p, 1000);
         const std::string where = std::string(sqp ? "sqp" : "augmented") +
                                   (jacobian ? " jacobian " : " constraints ") +
                                   std::to_string(fail_at);
-        EXPECT_EQ(out.status.code(),
-                  jacobian ? ErrorCode::kIo : ErrorCode::kOverflow)
-            << where;
-        EXPECT_EQ(out.status.message(),
-                  jacobian ? "the jacobian failed" : "the constraints failed")
-            << where;
+        optimize_test::ExpectSameStatus(
+            out.status,
+            jacobian ? optimize_test::CallbackError(ErrorCode::kIo,
+                                                    "the jacobian failed")
+                     : optimize_test::CallbackError(ErrorCode::kOverflow,
+                                                    "the constraints failed"));
         EXPECT_EQ(out.report.outcome, OptimizeOutcome::kCallbackFailure)
             << where;
-        Problem q = Circle();
-        AugmentedLagrangianOptions al;
-        al.criteria.max_iterations = out.report.iterations;
-        SqpOptions so;
-        so.criteria.max_iterations = out.report.iterations;
-        const Outcome prefix = sqp ? Sqp(q, {-1.5, -0.5}, {1.0}, so)
-                                   : Augmented(q, {-1.5, -0.5}, {0.0}, al);
-        EXPECT_TRUE(SameBits(out.x, prefix.x)) << where;
-        EXPECT_TRUE(SameBits(out.lambda, prefix.lambda)) << where;
+        const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
+        EXPECT_EQ(out.report.iterations, std::max<std::int64_t>(j, 0)) << where;
+        EXPECT_TRUE(SameBits(out.x, j < 0 ? x0 : steps[j].x)) << where;
+        EXPECT_TRUE(SameBits(out.lambda, j < 0 ? lambda0 : steps[j].lambda))
+            << where;
+        // f(x) is known whenever the objective ran at x (it runs first).
+        EXPECT_TRUE(SameBits(out.report.objective, p.f(out.x))) << where;
       }
     }
+  }
+}
+
+TEST(EqualityConstrained, TheLowerLimitAppliesToTheObjective) {
+  // f = -1, c = x from x_0 = 0, lambda_0 = 0 with the limit 0: f(x_0) is
+  // below it although x_0 is a KKT point: kUnboundedBelow at once, x
+  // unchanged, objective -1.
+  const auto constant = [](double value) {
+    Problem p;
+    p.p = 1;
+    p.f = [value](const Vec&) { return value; };
+    p.g = [](const Vec&) { return Vec{0.0}; };
+    p.c = [](const Vec& x) { return Vec{x[0]}; };
+    p.a = [](const Vec&) { return Rows{{1.0}}; };
+    p.w = [](const Vec&, const Vec&) { return Rows{{0.0}}; };
+    return p;
+  };
+  for (const bool sqp : {false, true}) {
+    Problem p = constant(-1.0);
+    AugmentedLagrangianOptions al;
+    al.criteria.objective_lower_limit = 0.0;
+    SqpOptions so;
+    so.criteria.objective_lower_limit = 0.0;
+    const Outcome out =
+        sqp ? Sqp(p, {0.0}, {0.0}, so) : Augmented(p, {0.0}, {0.0}, al);
+    EXPECT_EQ(out.status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(out.report.outcome, OptimizeOutcome::kUnboundedBelow);
+    EXPECT_EQ(out.x, (Vec{0.0}));
+    EXPECT_EQ(out.report.objective, -1.0);
+  }
+  // f = 0, c = x from x_0 = 1, lambda_0 = -10, mu_0 = 10, limit -1: the
+  // augmented Lagrangian L_A(1) = -10 + 5 = -5 is below the limit but f is
+  // not: the augmented Lagrangian converges to the KKT point x = 0,
+  // lambda = 0.
+  Problem zero = constant(0.0);
+  AugmentedLagrangianOptions al;
+  al.criteria.objective_lower_limit = -1.0;
+  const Outcome converged = Augmented(zero, {1.0}, {-10.0}, al);
+  ASSERT_TRUE(converged.status.ok()) << converged.status.message();
+  EXPECT_LE(std::fabs(converged.x[0]), kTolerance);
+  EXPECT_LE(std::fabs(converged.lambda[0]), kTolerance);
+  // f = -x, c = y from (0, 0), limit -100: f is unbounded below along the
+  // constraint; an inner trial with f < -100 ends the augmented Lagrangian
+  // with kUnboundedBelow, x and lambda at the last accepted outer iterate
+  // (x_0 and lambda_0: no outer iteration completes).
+  Problem line;
+  line.p = 1;
+  line.f = [](const Vec& x) { return -x[0]; };
+  line.g = [](const Vec&) { return Vec{-1.0, 0.0}; };
+  line.c = [](const Vec& x) { return Vec{x[1]}; };
+  line.a = [](const Vec&) { return Rows{{0.0, 1.0}}; };
+  line.w = [](const Vec&, const Vec&) { return Rows{{0.0, 0.0}, {0.0, 0.0}}; };
+  AugmentedLagrangianOptions limited;
+  limited.criteria.objective_lower_limit = -100.0;
+  const Outcome below = Augmented(line, {0.0, 0.0}, {0.0}, limited);
+  EXPECT_EQ(below.status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(below.report.outcome, OptimizeOutcome::kUnboundedBelow);
+  EXPECT_EQ(below.report.iterations, 0);
+  EXPECT_EQ(below.x, (Vec{0.0, 0.0}));
+  EXPECT_EQ(below.lambda, (Vec{0.0}));
+  EXPECT_EQ(below.report.objective, 0.0);
+}
+
+TEST(EqualityConstrained, TheRelativeToleranceSetsTheThreshold) {
+  // tau_a = 0, tau_r = 1e-4 on the circle problem: theta = 1e-4 pi(x_0,
+  // lambda_0) with pi evaluated by the test; the returned iterate has pi
+  // <= theta and ||c||_inf <= tau_c = 1e-8, and the one before it (a run
+  // limited to one iteration fewer) fails one of them.
+  const Vec x0 = {-1.5, -0.5};
+  for (const bool sqp : {false, true}) {
+    const Vec lambda0 = {sqp ? 1.0 : 0.0};
+    const Problem shape = Circle();
+    const double theta = 1e-4 * shape.Stationarity(x0, lambda0);
+    const auto run = [&](std::int64_t limit) {
+      Problem p = Circle();
+      AugmentedLagrangianOptions al;
+      al.criteria.absolute_tolerance = 0.0;
+      al.criteria.relative_tolerance = 1e-4;
+      al.criteria.max_iterations = limit;
+      SqpOptions so;
+      so.criteria.absolute_tolerance = 0.0;
+      so.criteria.relative_tolerance = 1e-4;
+      so.criteria.max_iterations = limit;
+      return sqp ? Sqp(p, x0, lambda0, so) : Augmented(p, x0, lambda0, al);
+    };
+    const Outcome out = run(1000);
+    ASSERT_TRUE(out.status.ok()) << out.status.message();
+    EXPECT_TRUE(SameBits(out.report.threshold, theta));
+    ASSERT_GE(out.report.iterations, 1);
+    EXPECT_LE(shape.Stationarity(out.x, out.lambda), theta);
+    EXPECT_LE(MaxNorm(shape.c(out.x)), kTolerance);
+    const Outcome before = run(out.report.iterations - 1);
+    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+    EXPECT_TRUE(shape.Stationarity(before.x, before.lambda) > theta ||
+                MaxNorm(shape.c(before.x)) > kTolerance);
   }
 }
 

@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -159,6 +160,53 @@ inline double MaxDifference(const std::vector<double>& a,
   return m;
 }
 
+// The Status the failing callbacks of the tests return: every field set,
+// so that returning it "unchanged" is checked field by field.
+inline Status CallbackError(ErrorCode code, std::string_view message) {
+  return Status(code, message, "optimize-test", 4242);
+}
+
+inline void ExpectSameStatus(const Status& actual, const Status& expected) {
+  EXPECT_EQ(actual.code(), expected.code());
+  EXPECT_EQ(actual.message(), expected.message());
+  EXPECT_EQ(actual.provider(), expected.provider());
+  EXPECT_EQ(actual.native_code(), expected.native_code());
+}
+
+// The accepted iterates of a run, found independently of a failing run:
+// step j is a run limited to j iterations, with the number of calls of one
+// callback it made (the calls up to and including the acceptance of x_j)
+// and its iterate (and multipliers, if any).
+struct Accepted {
+  std::int64_t calls = 0;
+  std::vector<double> x;
+  std::vector<double> lambda;
+};
+
+// Steps j = 0, ..., last of `run(j)`.
+template <typename Run>
+std::vector<Accepted> AcceptedSteps(Run run, std::int64_t last) {
+  std::vector<Accepted> steps;
+  for (std::int64_t j = 0; j <= last; ++j) {
+    steps.push_back(run(j));
+  }
+  return steps;
+}
+
+// The iterations a run whose k-th call of that callback fails completes:
+// the largest j whose step made fewer than k calls, or -1 (x_0 not even
+// accepted) when there is none.
+inline std::int64_t CompletedBefore(const std::vector<Accepted>& steps,
+                                    std::int64_t k) {
+  std::int64_t completed = -1;
+  for (std::size_t j = 0; j < steps.size(); ++j) {
+    if (steps[j].calls < k) {
+      completed = static_cast<std::int64_t>(j);
+    }
+  }
+  return completed;
+}
+
 // ---------------------------------------------------------------------
 // Test problems. Each evaluates its value and gradient from the formula,
 // counts its calls, and can be told to fail or return NaN at one call.
@@ -183,7 +231,7 @@ struct Quadratic {
   Status operator()(const Vector& x, double& value, const Vector& gradient) {
     ++calls;
     if (calls == fail_at) {
-      return Status(ErrorCode::kConfiguration, "the quadratic failed");
+      return CallbackError(ErrorCode::kConfiguration, "the quadratic failed");
     }
     std::vector<double> g;
     Evaluate(Values(x), value, g);
@@ -214,7 +262,7 @@ struct Rosenbrock {
   Status operator()(const Vector& x, double& value, const Vector& gradient) {
     ++calls;
     if (calls == fail_at) {
-      return Status(ErrorCode::kConfiguration, "rosenbrock failed");
+      return CallbackError(ErrorCode::kConfiguration, "rosenbrock failed");
     }
     std::vector<double> g;
     Evaluate(Values(x), value, g);

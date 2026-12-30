@@ -9,11 +9,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <string>
 #include <vector>
 
 #include "imce/foundation/array/array.h"
@@ -302,6 +304,66 @@ TEST(Unconstrained, PairsWithoutCurvatureAreSkipped) {
   }
 }
 
+TEST(Unconstrained, ASkippedPairIsCounted) {
+  // f = (x - 1)^2 / 2 + 2^54 x y from (0, 0): g_0 = (-1, 0), the first
+  // L-BFGS step d = (1, 0) with alpha_0 = 1 / ||d||_inf = 1 lands on
+  // (1, 0), f = 0, g_1 = (0, 2^54) (Armijo holds, g_1^T d = 0). The pair
+  // s = (1, 0), y = (1, 2^54) has s^T y = 1 below the floor
+  // 2^-52 ||s||_2 ||y||_2 = 4: skipped and counted once.
+  std::int64_t calls = 0;
+  const auto f = [&calls](const Vector& point, double& value,
+                          const Vector& gradient) {
+    ++calls;
+    const double x = point(0);
+    const double y = point(1);
+    value = (0.5 * (x - 1.0) * (x - 1.0)) + (0x1p54 * x * y);
+    gradient(0) = (x - 1.0) + (0x1p54 * y);
+    gradient(1) = 0x1p54 * x;
+    return Status::Ok();
+  };
+  HostVector x = MakeVector({0.0, 0.0});
+  OptimizeReport report;
+  const Status status = MinimizeUnconstrained(
+      f, x.view(), With(UnconstrainedMethod::kLbfgs, 0.9, 1), report);
+  EXPECT_EQ(status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(report.outcome, OptimizeOutcome::kIterationLimit);
+  EXPECT_EQ(Values(x.view()), (std::vector<double>{1.0, 0.0}));
+  EXPECT_EQ(report.iterations, 1);
+  EXPECT_EQ(report.skipped_updates, 1);
+  EXPECT_EQ(report.objective_evaluations, 2);
+  EXPECT_EQ(calls, 2);
+}
+
+TEST(Unconstrained, TheRelativeToleranceSetsTheThreshold) {
+  // tau_a = 0, tau_r = 1e-3: theta = 1e-3 ||g(x_0)||_inf (evaluated by the
+  // test); the run stops at the first iterate with ||g||_inf <= theta: the
+  // returned one meets it and the one before it (a run limited to one
+  // iteration fewer) does not.
+  const std::vector<double> x0 = {2.0, -3.0};
+  double value = 0.0;
+  std::vector<double> g;
+  Quadratic::Evaluate(x0, value, g);
+  const double theta = 1e-3 * MaxNorm(g);
+  for (const UnconstrainedMethod method : kMethods) {
+    UnconstrainedOptions options = With(method);
+    options.criteria.absolute_tolerance = 0.0;
+    options.criteria.relative_tolerance = 1e-3;
+    Quadratic q;
+    const Outcome run = Minimize(q, x0, options);
+    ASSERT_TRUE(run.status.ok()) << run.status.message();
+    EXPECT_TRUE(SameBits(run.report.threshold, theta));
+    ASSERT_GE(run.report.iterations, 1);
+    Quadratic::Evaluate(run.x, value, g);
+    EXPECT_LE(MaxNorm(g), theta);
+    options.criteria.max_iterations = run.report.iterations - 1;
+    Quadratic p;
+    const Outcome before = Minimize(p, x0, options);
+    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+    Quadratic::Evaluate(before.x, value, g);
+    EXPECT_GT(MaxNorm(g), theta);
+  }
+}
+
 TEST(Unconstrained, PolakRibierePlusDirectionAndRestart) {
   namespace iu = internal_optimize_unconstrained;
   const UnconstrainedOptions options =
@@ -404,30 +466,45 @@ TEST(Unconstrained, NotFiniteStartsEndByName) {
 }
 
 TEST(Unconstrained, CallbackFailureKeepsTheLastAcceptedIterate) {
+  // The iterate a failure at call k must leave comes from runs limited to
+  // j iterations (their calls and iterates), not from the failing run.
+  const std::vector<double> x0 = {2.0, -3.0};
   for (const UnconstrainedMethod method : kMethods) {
     Quadratic whole;
-    const Outcome full = Minimize(whole, {2.0, -3.0}, With(method));
+    const Outcome full = Minimize(whole, x0, With(method));
     ASSERT_TRUE(full.status.ok());
     ASSERT_GE(whole.calls, 4);
+    const auto steps = optimize_test::AcceptedSteps(
+        [&](std::int64_t j) {
+          Quadratic p;
+          const Outcome limited = Minimize(p, x0, With(method, 0.9, j));
+          return optimize_test::Accepted{p.calls, limited.x, {}};
+        },
+        full.report.iterations);
     for (const std::int64_t fail_at :
          {std::int64_t{1}, std::int64_t{2}, whole.calls / 2, whole.calls}) {
       Quadratic q;
       q.fail_at = fail_at;
-      const Outcome run = Minimize(q, {2.0, -3.0}, With(method));
-      EXPECT_EQ(run.status.code(), ErrorCode::kConfiguration);
-      EXPECT_EQ(run.status.message(), "the quadratic failed");
-      EXPECT_EQ(run.report.outcome, OptimizeOutcome::kCallbackFailure);
-      EXPECT_EQ(q.calls, fail_at);
-      EXPECT_EQ(run.report.objective_evaluations, fail_at);
-      // The same run stopped after its accepted iterations.
-      Quadratic p;
-      const Outcome prefix =
-          Minimize(p, {2.0, -3.0}, With(method, 0.9, run.report.iterations));
-      EXPECT_TRUE(SameBits(run.x, prefix.x))
-          << "method " << static_cast<int>(method) << " fail_at " << fail_at;
-      if (fail_at > 1) {
-        EXPECT_TRUE(SameBits(run.report.objective, prefix.report.objective));
-        EXPECT_TRUE(SameBits(run.report.optimality, prefix.report.optimality));
+      const Outcome run = Minimize(q, x0, With(method));
+      const std::string where = "method " +
+                                std::to_string(static_cast<int>(method)) +
+                                " fail_at " + std::to_string(fail_at);
+      optimize_test::ExpectSameStatus(
+          run.status, optimize_test::CallbackError(ErrorCode::kConfiguration,
+                                                   "the quadratic failed"));
+      EXPECT_EQ(run.report.outcome, OptimizeOutcome::kCallbackFailure) << where;
+      EXPECT_EQ(q.calls, fail_at) << where;
+      EXPECT_EQ(run.report.objective_evaluations, fail_at) << where;
+      const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
+      EXPECT_EQ(run.report.iterations, std::max<std::int64_t>(j, 0)) << where;
+      EXPECT_TRUE(SameBits(run.x, j < 0 ? x0 : steps[j].x)) << where;
+      if (j >= 0) {
+        // The report describes x: f evaluated by the test.
+        double value = 0.0;
+        std::vector<double> g;
+        Quadratic::Evaluate(run.x, value, g);
+        EXPECT_TRUE(SameBits(run.report.objective, value)) << where;
+        EXPECT_TRUE(SameBits(run.report.optimality, MaxNorm(g))) << where;
       }
     }
   }
@@ -460,24 +537,32 @@ TEST(Unconstrained, RunsAreDeterministic) {
 }
 
 TEST(Unconstrained, OptionsAreCopiedSoXMayLieOverThem) {
-  UnconstrainedOptions options = With(UnconstrainedMethod::kLbfgs);
-  options.criteria.absolute_tolerance = 1.0;
-  options.criteria.relative_tolerance = 0.5;
-  // x is the two tolerances themselves: (1, 0.5) is x_0.
+  // x is a one-element view of the sufficient-decrease constant c_1 = 1e-4,
+  // which every line search reads. f = (x - 3)^2 / 2 from x_0 = 1e-4: with
+  // the options copied, c_1 stays 1e-4 and gradient descent converges to 3
+  // (f'' = 1, so |x - 3| = |f'| <= 1e-8). Had the line search read the
+  // caller's options, c_1 would become the iterate (> 1 after the first
+  // step), which no step of a convex quadratic can satisfy.
+  UnconstrainedOptions options = With(UnconstrainedMethod::kGradientDescent);
+  ASSERT_EQ(options.line_search.sufficient_decrease, 1e-4);
   const Vector x =
-      optimize_test::ViewAt(&options.criteria.absolute_tolerance, 2);
-  Quadratic q;
+      optimize_test::ViewAt(&options.line_search.sufficient_decrease, 1);
+  std::int64_t calls = 0;
+  const auto shifted = [&calls](const Vector& point, double& value,
+                                const Vector& gradient) {
+    ++calls;
+    const double d = point(0) - 3.0;
+    value = 0.5 * d * d;
+    gradient(0) = d;
+    return Status::Ok();
+  };
   OptimizeReport report;
-  const Status status = MinimizeUnconstrained(q, x, options, report);
-  Quadratic q2;
-  UnconstrainedOptions fresh = With(UnconstrainedMethod::kLbfgs);
-  fresh.criteria.absolute_tolerance = 1.0;
-  fresh.criteria.relative_tolerance = 0.5;
-  const Outcome separate = Minimize(q2, {1.0, 0.5}, fresh);
-  EXPECT_EQ(status.code(), separate.status.code());
-  EXPECT_TRUE(SameBits(Values(x), separate.x));
-  optimize_test::ExpectSameReport(report, separate.report);
-  EXPECT_GE(separate.report.iterations, 1);
+  const Status status = MinimizeUnconstrained(shifted, x, options, report);
+  ASSERT_TRUE(status.ok()) << status.message();
+  EXPECT_EQ(report.outcome, OptimizeOutcome::kConverged);
+  EXPECT_GE(report.iterations, 2);
+  EXPECT_LE(std::fabs(x(0) - 3.0), kTolerance);
+  EXPECT_EQ(report.objective_evaluations, calls);
 }
 
 }  // namespace

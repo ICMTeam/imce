@@ -58,6 +58,7 @@ struct Fixture {
   HostVector lower = MakeVector({-1.0, -1.0});
   HostVector upper = MakeVector({1.0, 1.0});
   HostVector wide = MakeVector({-1.0, -1.0, -1.0});
+  HostVector high = MakeVector({100.0, 100.0});
   OptimizeReport report = optimize_test::SentinelReport();
 
   auto Objective() {
@@ -117,6 +118,7 @@ void ExpectRefused(const Case& c) {
   const auto lower0 = Values(f.lower.view());
   const auto upper0 = Values(f.upper.view());
   const auto wide0 = Values(f.wide.view());
+  const auto high0 = Values(f.high.view());
   const Status status = c.call(f);
   EXPECT_EQ(status.code(), c.code) << c.name << ": " << status.message();
   EXPECT_EQ(f.calls, 0) << c.name;
@@ -125,6 +127,7 @@ void ExpectRefused(const Case& c) {
   EXPECT_TRUE(SameBits(Values(f.lower.view()), lower0)) << c.name;
   EXPECT_TRUE(SameBits(Values(f.upper.view()), upper0)) << c.name;
   EXPECT_TRUE(SameBits(Values(f.wide.view()), wide0)) << c.name;
+  EXPECT_TRUE(SameBits(Values(f.high.view()), high0)) << c.name;
   SCOPED_TRACE(c.name);
   optimize_test::ExpectSameReport(f.report, optimize_test::SentinelReport());
 }
@@ -256,6 +259,12 @@ TEST(OptimizeRefusals, EveryCriteriaRefusal) {
            [](OptimizeCriteria& c) { c.relative_tolerance = -0.5; }},
           {"NaN relative tolerance",
            [](OptimizeCriteria& c) { c.relative_tolerance = kNan; }},
+          {"relative tolerance below the domain",
+           [](OptimizeCriteria& c) { c.relative_tolerance = kTiny; }},
+          {"relative tolerance above the domain",
+           [](OptimizeCriteria& c) { c.relative_tolerance = kHuge; }},
+          {"lower limit of magnitude below the domain",
+           [](OptimizeCriteria& c) { c.objective_lower_limit = -kTiny; }},
           {"negative max_iterations",
            [](OptimizeCriteria& c) { c.max_iterations = -1; }},
           {"lower limit below the domain",
@@ -396,6 +405,30 @@ TEST(OptimizeRefusals, EveryMethodOptionRefusal) {
        With<L>(Squares, [](L& o) { o.max_rejections = -1; })},
       {"least squares: max_rejections 1001", bad,
        With<L>(Squares, [](L& o) { o.max_rejections = 1001; })},
+      {"least squares: c1 below the domain", bad,
+       With<L>(Squares, [](L& o) { o.sufficient_decrease = kTiny; })},
+      {"least squares: negative damping", bad,
+       With<L>(Squares, [](L& o) { o.initial_damping = -1.0; })},
+      {"least squares: damping below the domain", bad,
+       With<L>(Squares, [](L& o) { o.initial_damping = kTiny; })},
+      {"least squares: negative acceptance", bad,
+       With<L>(Squares, [](L& o) { o.acceptance = -0.1; })},
+      {"bounds: c1 below the domain", bad,
+       With<B>(Bounds, [](B& o) { o.sufficient_decrease = kTiny; })},
+      {"sqp: c1 below the domain", bad,
+       With<S>(Sqp, [](S& o) { o.sufficient_decrease = kTiny; })},
+      {"sqp: merit weight below the domain", bad,
+       With<S>(Sqp, [](S& o) { o.initial_merit_weight = kTiny; })},
+      {"sqp: negative constraint tolerance", bad,
+       With<S>(Sqp, [](S& o) { o.constraint_tolerance = -1.0; })},
+      {"nelder-mead: relative step below the domain", bad,
+       With<M>(NelderMead, [](M& o) { o.relative_step = kTiny; })},
+      {"nelder-mead: point tolerance above the domain", bad,
+       With<M>(NelderMead, [](M& o) { o.point_tolerance = kHuge; })},
+      {"nelder-mead: lower limit of magnitude below the domain", bad,
+       With<M>(NelderMead, [](M& o) { o.objective_lower_limit = -kTiny; })},
+      {"newton: acceptance NaN", bad,
+       With<N>(Newton, [](N& o) { o.acceptance = kNan; })},
       {"least squares: m = 0", ErrorCode::kShape,
        [](Fixture& f) { return SquaresOf(f, f.x.view(), {}, 0); }},
       {"bounds: c1 = 0", bad,
@@ -412,8 +445,14 @@ TEST(OptimizeRefusals, EveryMethodOptionRefusal) {
        With<A>(Augmented, [](A& o) { o.constraint_tolerance = kTiny; })},
       {"augmented: penalty 0", bad,
        With<A>(Augmented, [](A& o) { o.initial_penalty = 0.0; })},
-      {"augmented: penalty above the domain", bad,
-       With<A>(Augmented, [](A& o) { o.initial_penalty = kHuge; })},
+      {"augmented: penalty below the domain", bad,
+       With<A>(Augmented, [](A& o) { o.initial_penalty = kTiny; })},
+      {"augmented: max penalty above the domain", bad,
+       With<A>(Augmented, [](A& o) { o.max_penalty = kHuge; })},
+      {"augmented: growth above the domain", bad,
+       With<A>(Augmented, [](A& o) { o.penalty_growth = kHuge; })},
+      {"augmented: inner memory 1001", bad,
+       With<A>(Augmented, [](A& o) { o.inner.memory = 1001; })},
       {"augmented: max penalty below the initial", bad,
        With<A>(Augmented, [](A& o) { o.max_penalty = 5.0; })},
       {"augmented: growth 1", bad,
@@ -486,9 +525,14 @@ TEST(OptimizeRefusals, EveryBoundRefusal) {
        bounds([](Fixture& f) { return f.x.view(); }, upper)},
       {"upper over x", bad,
        bounds(lower, [](Fixture& f) { return f.x.view(); })},
+      // Otherwise valid: the report's objective and initial optimality
+      // (22.5, 23.5) lie below the upper bounds 100.
       {"lower over the report", bad,
        bounds([](Fixture& f) { return ViewAt(&f.report.objective, 2); },
-              upper)},
+              [](Fixture& f) { return f.high.view(); })},
+      {"lower and upper the same memory", bad,
+       bounds([](Fixture& f) { return f.lower.view(); },
+              [](Fixture& f) { return f.lower.view(); })},
       {"upper over the report", bad,
        bounds(lower,
               [](Fixture& f) { return ViewAt(&f.report.objective, 2); })},

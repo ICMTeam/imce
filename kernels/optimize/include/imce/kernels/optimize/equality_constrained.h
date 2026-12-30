@@ -21,7 +21,14 @@
  * The constraint function, its Jacobian and the objective are evaluated
  * at @f$x_0@f$ and at every accepted iterate; a value, gradient,
  * constraint or Jacobian at @f$x_0@f$ (or a @f$\lambda_0@f$) that is not
- * finite ends the minimisation with OptimizeOutcome::kNotFinite.
+ * finite ends the minimisation with OptimizeOutcome::kNotFinite. The
+ * lower limit OptimizeCriteria::objective_lower_limit applies to @f$f@f$
+ * (never to @f$L_A@f$ or the merit function) at every evaluation: at
+ * @f$x_0@f$, at each inner trial point of the augmented Lagrangian and at
+ * each SQP trial point; a finite @f$f@f$ below it ends the minimisation
+ * with OptimizeOutcome::kUnboundedBelow, `x` and @f$\lambda@f$ at the last
+ * accepted (outer) iterate. When a callback fails at @f$x_0@f$ after the
+ * objective succeeded, OptimizeReport::objective holds @f$f(x_0)@f$.
  *
  * **Augmented Lagrangian** (Nocedal and Wright, Framework 17.3, with
  * exact inner tolerances). With penalty @f$\mu@f$ the inner problem
@@ -67,15 +74,21 @@
  * function is @f$\phi(x) = f(x) + \nu \|c(x)\|_1@f$ with @f$\nu \leftarrow
  * \max(\nu, 2 \|\hat\lambda\|_\infty, 2 \nabla f_k^T p / \|c_k\|_1)@f$ (the
  * last term only when @f$c_k \ne 0@f$ and it is positive; @f$\nu_0@f$
- * SqpOptions::initial_merit_weight), so that its directional derivative
- * @f$D = \nabla f_k^T p - \nu \|c_k\|_1@f$ is negative whenever
- * @f$c_k \ne 0@f$; a @f$D@f$ that is not negative ends the minimisation
- * with OptimizeOutcome::kLineSearchFailure. The step is
+ * SqpOptions::initial_merit_weight); its directional derivative is
+ * @f$D = \nabla f_k^T p - \nu \|c_k\|_1@f$, negative in the usual case
+ * but not always (for example @f$D = 0@f$ when @f$\nabla f_k^T p = 0@f$,
+ * @f$\hat\lambda = 0@f$ and @f$\nu_0 = 0@f$); a @f$D@f$ that is not
+ * negative ends the minimisation with
+ * OptimizeOutcome::kLineSearchFailure. The step is
  * @f$x_{k+1} = x_k + \alpha p@f$ for the first @f$\alpha@f$ of
  * @f$1, 1/2, 1/4, \dots@f$ with @f$\phi(x_k + \alpha p) \le \phi(x_k) + c_1
  * \alpha D@f$ (SqpOptions::sufficient_decrease; a trial whose value or
  * constraints are not finite is rejected), and @f$\lambda_{k+1} =
- * \lambda_k + \alpha (\hat\lambda - \lambda_k)@f$. Rejected trials are
+ * \lambda_k + \alpha (\hat\lambda - \lambda_k)@f$; the constraint
+ * Jacobian is evaluated at that point before it is accepted, so a failure
+ * of it, or a gradient or Jacobian there that is not finite
+ * (OptimizeOutcome::kNotFinite), leaves @f$(x_k, \lambda_k)@f$ and their
+ * report. Rejected trials are
  * counted; after SqpOptions::max_rejections rejections at one iterate the
  * next, or a trial point equal to @f$x_k@f$, ends the minimisation with
  * OptimizeOutcome::kLineSearchFailure. OptimizeReport::penalty is the
@@ -372,9 +385,14 @@ template <typename Functions>
                                      ConstraintScratch& scratch,
                                      OptimizeReport& report) noexcept {
   double value = 0.0;
+  const std::int64_t constraint_calls = report.constraint_evaluations;
   Status status = EvaluateAll(functions, x, value, scratch.g.view(),
                               scratch.c.view(), scratch.a.view(), true, report);
   if (!status.ok()) {
+    if (report.constraint_evaluations > constraint_calls) {
+      // The objective succeeded: its value at x is known.
+      report.objective = value;
+    }
     return internal_optimize::CallbackFailure(status, report);
   }
   return Judge(value, w, scratch, report);
@@ -405,6 +423,9 @@ template <typename Functions>
   Status status = EvaluateIterate(functions, x, lambda, scratch, report);
   if (!status.ok()) {
     return status;
+  }
+  if (internal_optimize::BelowLimit(report.objective, criteria)) {
+    return internal_optimize::Fail(OptimizeOutcome::kUnboundedBelow, report);
   }
   report.initial_optimality = report.optimality;
   report.threshold = std::max(criteria.absolute_tolerance,
@@ -480,6 +501,8 @@ struct AugmentedObjective {
   ArrayView<double, 2> a;            ///< Scratch for @f$A@f$.
   ArrayView<double, 1> w;            ///< Scratch for @f$\lambda + \mu c@f$.
   OptimizeReport* counts = nullptr;  ///< The outer report's counts.
+  double limit = 0.0;                ///< The lower limit on @f$f@f$.
+  bool below = false;                ///< Set when an @f$f@f$ fell below it.
 
   /**
    * @brief Evaluates @f$L_A(x)@f$ and @f$\nabla L_A(x)@f$.
@@ -495,6 +518,11 @@ struct AugmentedObjective {
     Status status = EvaluateAll(functions, x, f, gradient, c, a, true, *counts);
     if (!status.ok()) {
       return status;
+    }
+    if (std::isfinite(f) && f < limit) {
+      below = true;
+      return Status(ErrorCode::kNumerical,
+                    "a value below objective_lower_limit: unbounded below");
     }
     double penalty = 0.0;
     double linear = 0.0;
@@ -553,13 +581,20 @@ template <typename Functions>
     internal_optimize_unconstrained::UnconstrainedScratch& inner,
     OptimizeReport& report) noexcept {
   AugmentedObjective<Functions> objective{
-      functions,        lambda,           mu,     scratch.c.view(),
-      scratch.a.view(), scratch.w.view(), &report};
+      functions,
+      lambda,
+      mu,
+      scratch.c.view(),
+      scratch.a.view(),
+      scratch.w.view(),
+      &report,
+      options.criteria.objective_lower_limit};
   UnconstrainedOptions settings = options.inner;
   settings.criteria.absolute_tolerance = report.threshold;
   settings.criteria.relative_tolerance = 0.0;
+  // The limit applies to f (AugmentedObjective), not to L_A.
   settings.criteria.objective_lower_limit =
-      options.criteria.objective_lower_limit;
+      -std::numeric_limits<double>::infinity();
   OptimizeReport inner_report;
   internal_optimize::CopyVector(x, scratch.x_saved.view());
   Status status = internal_optimize_unconstrained::Iterate(
@@ -569,8 +604,11 @@ template <typename Functions>
       inner_report.outcome == OptimizeOutcome::kLineSearchFailure) {
     return Status::Ok();
   }
-  report.outcome = inner_report.outcome;
   internal_optimize::CopyVector(scratch.x_saved.view(), x);
+  if (objective.below) {
+    return internal_optimize::Fail(OptimizeOutcome::kUnboundedBelow, report);
+  }
+  report.outcome = inner_report.outcome;
   return status;
 }
 

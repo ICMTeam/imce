@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -45,7 +46,8 @@ struct Recorder {
   Status operator()(const Vector& x, double& value) {
     points.push_back(Values(x));
     if (static_cast<std::int64_t>(points.size()) == fail_at) {
-      return Status(ErrorCode::kEndOfFile, "the function failed");
+      return optimize_test::CallbackError(ErrorCode::kEndOfFile,
+                                          "the function failed");
     }
     value = f(points.back());
     return Status::Ok();
@@ -263,6 +265,38 @@ TEST(NelderMead, ValuesThatAreNotFiniteCountAsInfinity) {
   EXPECT_EQ(r.points.size(), 4U);
   EXPECT_EQ(out.x, (Vec{0.0}));
   EXPECT_EQ(out.report.objective, 25.0);
+  // The expansion point returns -inf: as +inf (not -inf, which would be
+  // below f_r and below every limit) the reflection 0 is kept.
+  Recorder minus{[](const Vec& x) {
+    return x[0] == -1.0 ? -std::numeric_limits<double>::infinity()
+                        : (x[0] + 5) * (x[0] + 5);
+  }};
+  const Outcome kept = Solve(minus, {1.0}, Unit(1));
+  EXPECT_EQ(kept.report.outcome, OptimizeOutcome::kIterationLimit);
+  EXPECT_EQ(kept.x, (Vec{0.0}));
+  EXPECT_EQ(kept.report.objective, 25.0);
+  // A NaN vertex of the initial simplex: the vertices (1, 1) f = 1,
+  // (2, 1) NaN, (1, 2) f = 1/2 are ordered (1, 2), (1, 1), (2, 1) when NaN
+  // counts as +inf (a raw NaN would compare false and stay in place, and
+  // (1, 1) would be first); the spread is then +inf.
+  Recorder vertex{[](const Vec& x) {
+    if (x == Vec{2.0, 1.0}) {
+      return std::nan("");
+    }
+    return x == Vec{1.0, 2.0} ? 0.5 : 1.0;
+  }};
+  NelderMeadOptions options = Unit(0);
+  const Outcome ordered = Solve(vertex, {1.0, 1.0}, options);
+  EXPECT_EQ(ordered.report.outcome, OptimizeOutcome::kIterationLimit);
+  EXPECT_EQ(ordered.x, (Vec{1.0, 2.0}));
+  EXPECT_EQ(ordered.report.objective, 0.5);
+  // With every tolerance huge the infinite spread still prevents
+  // convergence.
+  options.point_tolerance = 100.0;
+  options.value_tolerance = 100.0;
+  Recorder again{vertex.f};
+  const Outcome spread = Solve(again, {1.0, 1.0}, options);
+  EXPECT_EQ(spread.report.outcome, OptimizeOutcome::kIterationLimit);
   // A vertex of the initial simplex at +inf is ordered last.
   Recorder inf{[](const Vec& x) {
     return x[0] == 2.0 ? std::numeric_limits<double>::infinity() : x[0];
@@ -288,33 +322,49 @@ TEST(NelderMead, NotFiniteStartsEndByName) {
 }
 
 TEST(NelderMead, CallbackFailureKeepsTheLastCompleteSimplex) {
+  // A failure at the first, the third (still in the initial simplex), a
+  // middle and the last call. The best vertex it must leave comes from
+  // runs limited to j iterations (their calls and best vertices), not from
+  // the failing run; a failure while the initial simplex is built leaves
+  // x_0.
   const auto f = [](const Vec& x) {
     const double a = x[1] - (x[0] * x[0]);
     const double b = 1.0 - x[0];
     return (100.0 * a * a) + (b * b);
   };
+  const Vec x0 = {-1.2, 1.0};
   NelderMeadOptions options;
   options.max_iterations = 40;
   Recorder whole{f};
-  (void)Solve(whole, {-1.2, 1.0}, options);
+  const Outcome full = Solve(whole, x0, options);
   const auto calls = static_cast<std::int64_t>(whole.points.size());
   ASSERT_GT(calls, 6);
+  const auto steps = optimize_test::AcceptedSteps(
+      [&](std::int64_t j) {
+        NelderMeadOptions limited = options;
+        limited.max_iterations = j;
+        Recorder p{f};
+        const Outcome run = Solve(p, x0, limited);
+        return optimize_test::Accepted{
+            static_cast<std::int64_t>(p.points.size()), run.x, {}};
+      },
+      full.report.iterations);
   for (const std::int64_t fail_at :
        {std::int64_t{1}, std::int64_t{3}, calls / 2, calls}) {
     Recorder r{f};
     r.fail_at = fail_at;
-    const Outcome out = Solve(r, {-1.2, 1.0}, options);
-    EXPECT_EQ(out.status.code(), ErrorCode::kEndOfFile);
-    EXPECT_EQ(out.status.message(), "the function failed");
+    const Outcome out = Solve(r, x0, options);
+    optimize_test::ExpectSameStatus(
+        out.status, optimize_test::CallbackError(ErrorCode::kEndOfFile,
+                                                 "the function failed"));
     EXPECT_EQ(out.report.outcome, OptimizeOutcome::kCallbackFailure);
     EXPECT_EQ(out.report.objective_evaluations, fail_at);
-    NelderMeadOptions prefix_options = options;
-    prefix_options.max_iterations = out.report.iterations;
-    Recorder prefix{f};
-    const Outcome prefix_out = Solve(prefix, {-1.2, 1.0}, prefix_options);
-    // A failure while the initial simplex is built leaves x0.
-    const Vec expected = fail_at <= 3 ? Vec{-1.2, 1.0} : prefix_out.x;
-    EXPECT_TRUE(SameBits(out.x, expected)) << fail_at;
+    const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
+    EXPECT_EQ(out.report.iterations, std::max<std::int64_t>(j, 0)) << fail_at;
+    EXPECT_TRUE(SameBits(out.x, j < 0 ? x0 : steps[j].x)) << fail_at;
+    if (j >= 0) {
+      EXPECT_TRUE(SameBits(out.report.objective, f(out.x))) << fail_at;
+    }
   }
 }
 

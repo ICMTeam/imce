@@ -9,11 +9,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 
 #include "imce/foundation/array/array.h"
@@ -65,9 +67,14 @@ struct Scalar {
   std::int64_t calls = 0;
   std::int64_t hessian_calls = 0;
   std::int64_t fail_hessian_at = -1;
+  std::int64_t fail_at = -1;
 
   Status operator()(const Vector& x, double& value, const Vector& g) {
     ++calls;
+    if (calls == fail_at) {
+      return optimize_test::CallbackError(ErrorCode::kIo,
+                                          "the objective failed");
+    }
     value = f(x(0));
     g(0) = df(x(0));
     return Status::Ok();
@@ -82,7 +89,8 @@ Outcome RunScalar(Scalar& s, double x0, const NewtonOptimizeOptions& options) {
       [&s](const Vector& point, const Matrix& h) {
         ++s.hessian_calls;
         if (s.hessian_calls == s.fail_hessian_at) {
-          return Status(ErrorCode::kInvalidState, "the hessian failed");
+          return optimize_test::CallbackError(ErrorCode::kInvalidState,
+                                              "the hessian failed");
         }
         h(0, 0) = s.hessian(point(0));
         return Status::Ok();
@@ -240,9 +248,10 @@ TEST(NewtonOptimize, AnIndefiniteHessianIsShiftedAndCounted) {
   ASSERT_TRUE(status.ok()) << status.message();
   EXPECT_GE(report.hessian_shifts, 1);
   const std::vector<double> v = Values(x.view());
-  // The minimisers are (+-1, 0); |g| <= 1e-8 there means |x| within
-  // 1e-8 / f''(1) = 5e-9 of 1 to first order.
-  EXPECT_LE(std::fabs(std::fabs(v[0]) - 1.0), 1e-8);
+  // The minimisers are (+-1, 0); the first step from x = 0.1 (where
+  // f' < 0) moves to x > 0, towards (1, 0). |g| <= 1e-8 there means x
+  // within 1e-8 / f''(1) = 5e-9 of 1 to first order.
+  EXPECT_LE(std::fabs(v[0] - 1.0), 1e-8);
   EXPECT_LE(std::fabs(v[1]), 1e-8);
   EXPECT_LE(MaxNorm({(v[0] * v[0] * v[0]) - v[0], 2.0 * v[1]}), kTolerance);
   EXPECT_EQ(report.objective_evaluations, calls);
@@ -288,31 +297,63 @@ TEST(NewtonOptimize, TrustRegionRejectsAndShrinks) {
   // f = x^4 with the poor model H = 1/2, x_0 = 1, Delta_0 = 2: the
   // boundary step -2 gives f(-1) = 1 = f(1), rho = 0: rejected, Delta =
   // 2/4; the boundary step -1/2 gives f(1/2) = 1/16 with predicted
-  // reduction 31/16: rho = 15/31 in [1/4, 3/4], accepted, Delta kept.
+  // reduction 31/16: rho = 15/31 in [1/4, 3/4], accepted, Delta kept at
+  // 1/2. From 1/2 (g = 1/2): the model step -1 leaves the radius, so the
+  // boundary step -1/2 gives f(0) = 0, predicted reduction 1/4 - 1/16 =
+  // 3/16: rho = 1/3 in [1/4, 3/4], accepted at 0, where g = 0. (Had the
+  // radius doubled to 1 the trial would be -1/2; had it shrunk, 3/8.)
   NewtonOptimizeOptions options =
-      With(NewtonOptimizeGlobalization::kTrustRegion, 1);
+      With(NewtonOptimizeGlobalization::kTrustRegion);
   options.initial_radius = 2.0;
-  Scalar s{[](double x) { return x * x * x * x; },
-           [](double x) { return 4.0 * x * x * x; },
-           [](double) { return 0.5; }};
+  const Scalar shape{[](double x) { return x * x * x * x; },
+                     [](double x) { return 4.0 * x * x * x; },
+                     [](double) { return 0.5; }};
+  Scalar s = shape;
   const Outcome out = RunScalar(s, 1.0, options);
-  EXPECT_EQ(out.report.outcome, OptimizeOutcome::kIterationLimit);
-  EXPECT_EQ(out.x, (std::vector<double>{0.5}));
-  EXPECT_EQ(out.report.iterations, 1);
+  ASSERT_TRUE(out.status.ok()) << out.status.message();
+  EXPECT_EQ(out.report.outcome, OptimizeOutcome::kConverged);
+  EXPECT_EQ(out.x, (std::vector<double>{0.0}));
+  EXPECT_EQ(out.report.iterations, 2);
   EXPECT_EQ(out.report.rejected_steps, 1);
-  EXPECT_EQ(s.calls, 3);
-  EXPECT_EQ(s.hessian_calls, 1);
+  EXPECT_EQ(s.calls, 4);
+  EXPECT_EQ(s.hessian_calls, 2);
+  // Limited to one iteration: x = 1/2 after the rejection.
+  options.criteria.max_iterations = 1;
+  Scalar one = shape;
+  const Outcome first = RunScalar(one, 1.0, options);
+  EXPECT_EQ(first.report.outcome, OptimizeOutcome::kIterationLimit);
+  EXPECT_EQ(first.x, (std::vector<double>{0.5}));
+  EXPECT_EQ(first.report.rejected_steps, 1);
+  EXPECT_EQ(one.calls, 3);
   // With no rejection allowed the first one ends the minimisation.
   options.max_rejections = 0;
-  Scalar t = s;
-  t.calls = 0;
-  t.hessian_calls = 0;
+  Scalar t = shape;
   const Outcome failed = RunScalar(t, 1.0, options);
   EXPECT_EQ(failed.status.code(), ErrorCode::kNumerical);
   EXPECT_EQ(failed.report.outcome, OptimizeOutcome::kTrustRegionFailure);
   EXPECT_EQ(failed.x, (std::vector<double>{1.0}));
   EXPECT_EQ(failed.report.rejected_steps, 1);
   EXPECT_EQ(t.calls, 2);
+}
+
+TEST(NewtonOptimize, ARejectedInteriorStepShrinksToAQuarterOfItsLength) {
+  // f = x^4 with the poor model H = 2, x_0 = 1 (g = 4), Delta_0 = 4: the
+  // model step -2 is interior (||p|| = 2 < 4); f(-1) = 1 = f(1), rho = 0:
+  // rejected, Delta = ||p|| / 4 = 1/2 (not Delta / 4 = 1). The boundary
+  // step -1/2 gives f(1/2) = 1/16 with predicted reduction 2 - 1/4 = 7/4:
+  // rho = 15/28, accepted at 1/2 (with Delta = 1 it would be 0).
+  NewtonOptimizeOptions options =
+      With(NewtonOptimizeGlobalization::kTrustRegion, 1);
+  options.initial_radius = 4.0;
+  Scalar s{[](double x) { return x * x * x * x; },
+           [](double x) { return 4.0 * x * x * x; },
+           [](double) { return 2.0; }};
+  const Outcome out = RunScalar(s, 1.0, options);
+  EXPECT_EQ(out.report.outcome, OptimizeOutcome::kIterationLimit);
+  EXPECT_EQ(out.x, (std::vector<double>{0.5}));
+  EXPECT_EQ(out.report.iterations, 1);
+  EXPECT_EQ(out.report.rejected_steps, 1);
+  EXPECT_EQ(s.calls, 3);
 }
 
 TEST(NewtonOptimize, NegativeCurvatureReachesTheBoundaryUntilUnbounded) {
@@ -343,26 +384,85 @@ TEST(NewtonOptimize, NegativeCurvatureReachesTheBoundaryUntilUnbounded) {
   EXPECT_EQ(t.calls, 2);
 }
 
-TEST(NewtonOptimize, HessianFailuresEndByName) {
+TEST(NewtonOptimize, CallbackFailuresKeepTheLastAcceptedIterate) {
+  // f = x^4 with its Hessian from x_0 = 1; a failure of the objective or
+  // the Hessian at the first, a middle and the last call. The iterate it
+  // must leave comes from runs limited to j iterations (their calls of the
+  // failing function and iterates), not from the failing run.
+  const Scalar shape{[](double x) { return x * x * x * x; },
+                     [](double x) { return 4.0 * x * x * x; },
+                     [](double x) { return 12.0 * x * x; }};
   for (const NewtonOptimizeGlobalization globalization : kBoth) {
-    // A failing Hessian at the second iterate: its Status, unchanged, and
-    // x the first accepted iterate.
-    Scalar s{[](double x) { return x * x * x * x; },
-             [](double x) { return 4.0 * x * x * x; },
-             [](double x) { return 12.0 * x * x; }};
-    s.fail_hessian_at = 2;
-    const Outcome out = RunScalar(s, 1.0, With(globalization));
-    EXPECT_EQ(out.status.code(), ErrorCode::kInvalidState);
-    EXPECT_EQ(out.status.message(), "the hessian failed");
-    EXPECT_EQ(out.report.outcome, OptimizeOutcome::kCallbackFailure);
-    Scalar p = s;
-    p.calls = 0;
-    p.hessian_calls = 0;
-    p.fail_hessian_at = -1;
-    const Outcome prefix = RunScalar(p, 1.0, With(globalization, 1));
-    EXPECT_TRUE(SameBits(out.x, prefix.x));
-    EXPECT_EQ(out.report.iterations, 1);
-    // A Hessian that is not finite.
+    Scalar whole = shape;
+    const Outcome full = RunScalar(whole, 1.0, With(globalization));
+    ASSERT_TRUE(full.status.ok());
+    ASSERT_GE(full.report.iterations, 4);
+    for (const bool hessian : {false, true}) {
+      const auto steps = optimize_test::AcceptedSteps(
+          [&](std::int64_t j) {
+            Scalar p = shape;
+            const Outcome limited = RunScalar(p, 1.0, With(globalization, j));
+            return optimize_test::Accepted{
+                hessian ? p.hessian_calls : p.calls, limited.x, {}};
+          },
+          full.report.iterations);
+      const std::int64_t calls = hessian ? whole.hessian_calls : whole.calls;
+      for (const std::int64_t fail_at : {std::int64_t{1}, calls / 2, calls}) {
+        Scalar s = shape;
+        (hessian ? s.fail_hessian_at : s.fail_at) = fail_at;
+        const Outcome out = RunScalar(s, 1.0, With(globalization));
+        const std::string where =
+            std::string(hessian ? "hessian " : "f ") + std::to_string(fail_at);
+        optimize_test::ExpectSameStatus(
+            out.status,
+            hessian ? optimize_test::CallbackError(ErrorCode::kInvalidState,
+                                                   "the hessian failed")
+                    : optimize_test::CallbackError(ErrorCode::kIo,
+                                                   "the objective failed"));
+        EXPECT_EQ(out.report.outcome, OptimizeOutcome::kCallbackFailure)
+            << where;
+        const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
+        EXPECT_EQ(out.report.iterations, std::max<std::int64_t>(j, 0)) << where;
+        EXPECT_TRUE(
+            SameBits(out.x, j < 0 ? std::vector<double>{1.0} : steps[j].x))
+            << where;
+        if (j >= 0) {
+          EXPECT_TRUE(SameBits(out.report.objective, shape.f(out.x[0])))
+              << where;
+        }
+      }
+    }
+  }
+}
+
+TEST(NewtonOptimize, TheRelativeToleranceSetsTheThreshold) {
+  // f = x^4 from 1: tau_a = 0, tau_r = 1e-3 gives theta = 1e-3 |f'(1)| =
+  // 4e-3 (evaluated by the test); the returned iterate has |f'| <= theta
+  // and the one before it (a run limited to one iteration fewer) has not.
+  const Scalar shape{[](double x) { return x * x * x * x; },
+                     [](double x) { return 4.0 * x * x * x; },
+                     [](double x) { return 12.0 * x * x; }};
+  const double theta = 1e-3 * std::fabs(shape.df(1.0));
+  for (const NewtonOptimizeGlobalization globalization : kBoth) {
+    NewtonOptimizeOptions options = With(globalization);
+    options.criteria.absolute_tolerance = 0.0;
+    options.criteria.relative_tolerance = 1e-3;
+    Scalar s = shape;
+    const Outcome out = RunScalar(s, 1.0, options);
+    ASSERT_TRUE(out.status.ok()) << out.status.message();
+    EXPECT_TRUE(SameBits(out.report.threshold, theta));
+    ASSERT_GE(out.report.iterations, 1);
+    EXPECT_LE(std::fabs(shape.df(out.x[0])), theta);
+    options.criteria.max_iterations = out.report.iterations - 1;
+    Scalar p = shape;
+    const Outcome before = RunScalar(p, 1.0, options);
+    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+    EXPECT_GT(std::fabs(shape.df(before.x[0])), theta);
+  }
+}
+
+TEST(NewtonOptimize, ANonFiniteHessianEndsByName) {
+  for (const NewtonOptimizeGlobalization globalization : kBoth) {
     Scalar n{[](double x) { return x * x; }, [](double x) { return 2.0 * x; },
              [](double) { return std::nan(""); }};
     const Outcome nan = RunScalar(n, 1.0, With(globalization));

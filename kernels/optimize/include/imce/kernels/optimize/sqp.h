@@ -43,6 +43,7 @@ struct SqpScratch {
   Array<double, 1> trial;     ///< The trial point.
   Array<double, 1> step;      ///< @f$p@f$.
   Array<double, 1> estimate;  ///< @f$\hat\lambda@f$.
+  Array<double, 2> a_trial;   ///< @f$A@f$ at the accepted trial point.
   Array<double, 2> w;         ///< @f$W_k@f$.
   Array<double, 2> kkt;       ///< The KKT matrix and its factor.
   Array<double, 2> rhs;       ///< The right-hand side and solution.
@@ -97,6 +98,10 @@ struct SqpScratch {
   if (!status.ok()) {
     return status;
   }
+  Result<Array<double, 2>> a_trial = internal_optimize::HostMatrix(p, n);
+  if (!a_trial.ok()) {
+    return a_trial.status();
+  }
   Result<Array<double, 2>> w = internal_optimize::HostMatrix(n, n);
   if (!w.ok()) {
     return w.status();
@@ -118,6 +123,7 @@ struct SqpScratch {
   if (!pivots.ok()) {
     return pivots.status();
   }
+  scratch.a_trial = std::move(a_trial).value();
   scratch.w = std::move(w).value();
   scratch.kkt = std::move(kkt).value();
   scratch.rhs = std::move(rhs).value();
@@ -269,6 +275,21 @@ template <typename Functions>
 }
 
 /**
+ * @brief Copies a matrix of the same shape.
+ * @param[in] from The source.
+ * @param[out] to The destination.
+ * @ingroup imce_kernels
+ */
+inline void CopyMatrix(const ArrayView<double, 2>& from,
+                       const ArrayView<double, 2>& to) noexcept {
+  for (index_t j = 0; j < from.extent(1); ++j) {
+    for (index_t i = 0; i < from.extent(0); ++i) {
+      to(i, j) = from(i, j);
+    }
+  }
+}
+
+/**
  * @brief Evaluates the Lagrangian Hessian at @f$(x_k, \lambda_k)@f$.
  * @tparam Hessian An OptimizeLagrangianHessian.
  * @param[in] hessian The function.
@@ -351,18 +372,26 @@ template <typename Functions, typename Hessian>
     if (!status.ok()) {
       return status;
     }
+    // The Jacobian at the trial point before it is accepted: a failure
+    // leaves x_k, lambda_k and the report of x_k.
+    ++report.constraint_jacobian_evaluations;
+    const ArrayView<double, 1> trial = scratch.trial.view();
+    status = std::get<2>(functions)(trial, scratch.a_trial.view());
+    if (!status.ok()) {
+      return internal_optimize::CallbackFailure(status, report);
+    }
+    if (!internal_optimize::AllFinite(scratch.g_trial.view()) ||
+        !internal_optimize_equality::MatrixFinite(scratch.a_trial.view())) {
+      return internal_optimize::Fail(OptimizeOutcome::kNotFinite, report);
+    }
     internal_optimize::CopyVector(scratch.trial.view(), x);
     internal_optimize::CopyVector(scratch.g_trial.view(), scratch.at.g.view());
     internal_optimize::CopyVector(scratch.c_trial.view(), scratch.at.c.view());
+    CopyMatrix(scratch.a_trial.view(), scratch.at.a.view());
     for (index_t i = 0; i < lambda.size(); ++i) {
       lambda(i) += alpha * (scratch.estimate.view()(i) - lambda(i));
     }
     ++report.iterations;
-    ++report.constraint_jacobian_evaluations;
-    status = std::get<2>(functions)(std::as_const(x), scratch.at.a.view());
-    if (!status.ok()) {
-      return internal_optimize::CallbackFailure(status, report);
-    }
     status =
         internal_optimize_equality::Judge(value, lambda, scratch.at, report);
     if (!status.ok()) {

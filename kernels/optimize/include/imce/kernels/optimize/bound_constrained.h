@@ -12,7 +12,13 @@
  * **Measure.** The projected gradient @f$\pi(x) = \|P(x - \nabla f(x)) -
  * x\|_\infty@f$: zero exactly at the first-order (KKT) points of the box,
  * where @f$\partial_i f \ge 0@f$ at a lower bound, @f$\le 0@f$ at an upper
- * bound and @f$= 0@f$ between them. The criteria are those of optimize.h.
+ * bound and @f$= 0@f$ between them. It is evaluated without forming
+ * @f$x - \nabla f@f$ (whose rounding could hide a small gradient), as the
+ * equal expression @f$\max_i |\min(\max(-\partial_i f, l_i - x_i), u_i -
+ * x_i)|@f$ with @f$l_i - x_i@f$ and @f$u_i - x_i@f$ rounded; in particular
+ * a coordinate with @f$|\partial_i f| \le \min(x_i - l_i, u_i - x_i)@f$
+ * (rounded) contributes @f$|\partial_i f|@f$ exactly. The criteria are
+ * those of optimize.h.
  *
  * **Iteration.** From an accepted @f$x_k@f$ with @f$\pi(x_k) > \theta@f$,
  * the trial points are @f$x(\alpha) = P(x_k - \alpha \nabla f(x_k))@f$ for
@@ -115,7 +121,7 @@ struct BoundScratch {
  *   ErrorCode::kShape for bounds of another size than `x`;
  *   ErrorCode::kInvalidArgument for a NaN bound, @f$l_i > u_i@f$,
  *   @f$l_i = +\infty@f$, @f$u_i = -\infty@f$, or bounds sharing memory with
- *   `x` or the report.
+ *   each other, `x` or the report.
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline Status CheckBounds(const ArrayView<double, 1>& lower,
@@ -135,10 +141,13 @@ struct BoundScratch {
                                  x.data(), x_bytes) ||
       internal_optimize::Overlap(upper.data(), internal_optimize::Bytes(upper),
                                  x.data(), x_bytes) ||
+      internal_optimize::Overlap(lower.data(), internal_optimize::Bytes(lower),
+                                 upper.data(),
+                                 internal_optimize::Bytes(upper)) ||
       internal_optimize::OverReport(lower, report) ||
       internal_optimize::OverReport(upper, report)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "the bounds share memory with x or the report");
+                  "the bounds share memory with each other, x or the report");
   }
   for (index_t i = 0; i < x.size(); ++i) {
     const double l = lower(i);
@@ -175,7 +184,8 @@ inline void ProjectedStep(const ArrayView<double, 1>& x,
 }
 
 /**
- * @brief The projected-gradient measure @f$\|P(x - g) - x\|_\infty@f$.
+ * @brief The projected-gradient measure @f$\|P(x - g) - x\|_\infty@f$,
+ *   evaluated as @f$\max_i |\min(\max(-g_i, l_i - x_i), u_i - x_i)|@f$.
  * @param[in] x The point, in the box.
  * @param[in] g Its gradient.
  * @param[in] lower @f$l@f$.
@@ -189,8 +199,9 @@ inline void ProjectedStep(const ArrayView<double, 1>& x,
     const ArrayView<double, 1>& upper) noexcept {
   double largest = 0.0;
   for (index_t i = 0; i < x.size(); ++i) {
-    const double moved = std::min(std::max(x(i) - g(i), lower(i)), upper(i));
-    largest = std::max(largest, std::fabs(moved - x(i)));
+    const double moved =
+        std::min(std::max(-g(i), lower(i) - x(i)), upper(i) - x(i));
+    largest = std::max(largest, std::fabs(moved));
   }
   return largest;
 }

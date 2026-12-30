@@ -9,7 +9,9 @@
  * **Measure.** @f$\pi(x) = \|J(x)^T r(x)\|_\infty = \|\nabla f(x)\|_\infty@f$
  * with the caller's Jacobian @f$J = r'@f$ (@f$m \times n@f$); the
  * criteria are those of optimize.h. The residual and the Jacobian are
- * evaluated at @f$x_0@f$ and at every accepted iterate; a Jacobian with an
+ * evaluated at @f$x_0@f$ and at every trial point the step accepts, the
+ * Jacobian before the point becomes the iterate (so a failure of the
+ * Jacobian there leaves @f$x_k@f$ and its report); a Jacobian with an
  * entry that is not finite, or a residual at @f$x_0@f$ that is not finite,
  * ends the minimisation with OptimizeOutcome::kNotFinite. The lower limit
  * of the criteria is not used (@f$f \ge 0@f$).
@@ -44,7 +46,9 @@
  * @f$\mu \leftarrow \mu \max(1/3, 1 - (2\rho - 1)^3)@f$, @f$\nu = 2@f$;
  * otherwise @f$\mu \leftarrow \mu \nu@f$, @f$\nu \leftarrow 2 \nu@f$ and the
  * rejection is counted. After LeastSquaresOptions::max_rejections
- * rejections at one iterate the next, a @f$\mu@f$ above @f$2^{500}@f$, a
+ * rejections at one iterate the next, a @f$\mu@f$ above @f$2^{500}@f$
+ * after a rejection (the only place the ceiling is checked: an accepted
+ * step only lowers @f$\mu@f$ or keeps it within a factor 3), a
  * failed solve or a trial point equal to @f$x_k@f$ ends the minimisation
  * with OptimizeOutcome::kTrustRegionFailure (kLinearSolveFailure for the
  * solve).
@@ -117,6 +121,8 @@ struct LeastSquaresScratch {
   Array<double, 1> p;        ///< The step.
   Array<double, 1> trial;    ///< The trial point.
   Array<double, 2> j;        ///< @f$J(x_k)@f$.
+  Array<double, 1> g_trial;  ///< @f$J^T r@f$ at the trial point.
+  Array<double, 2> j_trial;  ///< The Jacobian at the trial point.
   Array<double, 2> a;        ///< The matrix of the linear least squares.
   Array<double, 2> b;        ///< Its right-hand side.
 };
@@ -174,7 +180,7 @@ struct LeastSquaresScratch {
       internal_optimize::AllocateVectors(m, scratch.r, scratch.r_trial);
   if (status.ok()) {
     status = internal_optimize::AllocateVectors(n, scratch.g, scratch.p,
-                                                scratch.trial);
+                                                scratch.trial, scratch.g_trial);
   }
   if (!status.ok()) {
     return status;
@@ -183,6 +189,10 @@ struct LeastSquaresScratch {
   Result<Array<double, 2>> j = internal_optimize::HostMatrix(m, n);
   if (!j.ok()) {
     return j.status();
+  }
+  Result<Array<double, 2>> j_trial = internal_optimize::HostMatrix(m, n);
+  if (!j_trial.ok()) {
+    return j_trial.status();
   }
   Result<Array<double, 2>> a = internal_optimize::HostMatrix(rows, n);
   if (!a.ok()) {
@@ -194,6 +204,7 @@ struct LeastSquaresScratch {
     return b.status();
   }
   scratch.j = std::move(j).value();
+  scratch.j_trial = std::move(j_trial).value();
   scratch.a = std::move(a).value();
   scratch.b = std::move(b).value();
   return Status::Ok();
@@ -211,29 +222,31 @@ struct LeastSquaresScratch {
 }
 
 /**
- * @brief Evaluates the Jacobian at the iterate, forms
- *   @f$g = J^T r@f$ and writes the measure.
+ * @brief Evaluates the Jacobian at a point and forms @f$g = J^T r@f$ and
+ *   its measure @f$\|g\|_\infty@f$.
  * @tparam Jacobian An OptimizeMatrixFunction.
  * @param[in] jacobian The Jacobian function.
- * @param[in] x The iterate.
- * @param[in,out] scratch Reads r; writes j and g.
- * @param[in,out] report The report.
+ * @param[in] x The point.
+ * @param[in] r The residual at the point.
+ * @param[out] j The Jacobian.
+ * @param[out] g @f$J^T r@f$.
+ * @param[out] measure @f$\|g\|_\infty@f$.
+ * @param[in,out] report Counts the call; its outcome on a failure.
  * @return OK, kNotFinite or the callback's failure.
  * @ingroup imce_kernels
  */
 template <typename Jacobian>
 [[nodiscard]] Status Linearize(Jacobian& jacobian,
                                const ArrayView<double, 1>& x,
-                               LeastSquaresScratch& scratch,
+                               const ArrayView<double, 1>& r,
+                               const ArrayView<double, 2>& j,
+                               const ArrayView<double, 1>& g, double& measure,
                                OptimizeReport& report) noexcept {
   ++report.derivative_evaluations;
-  const ArrayView<double, 2> j = scratch.j.view();
   Status status = jacobian(x, j);
   if (!status.ok()) {
     return internal_optimize::CallbackFailure(status, report);
   }
-  const ArrayView<double, 1> r = scratch.r.view();
-  const ArrayView<double, 1> g = scratch.g.view();
   for (index_t c = 0; c < g.size(); ++c) {
     double sum = 0.0;
     for (index_t i = 0; i < r.size(); ++i) {
@@ -244,8 +257,8 @@ template <typename Jacobian>
     }
     g(c) = sum;
   }
-  report.optimality = internal_optimize::MaxNorm(g);
-  if (!std::isfinite(report.optimality)) {
+  measure = internal_optimize::MaxNorm(g);
+  if (!std::isfinite(measure)) {
     return internal_optimize::Fail(OptimizeOutcome::kNotFinite, report);
   }
   return Status::Ok();
@@ -497,7 +510,8 @@ template <typename Residual, typename Jacobian>
   if (!std::isfinite(report.objective)) {
     return internal_optimize::Fail(OptimizeOutcome::kNotFinite, report);
   }
-  status = Linearize(jacobian, x, scratch, report);
+  status = Linearize(jacobian, x, scratch.r.view(), scratch.j.view(),
+                     scratch.g.view(), report.optimality, report);
   if (!status.ok()) {
     return status;
   }
@@ -546,14 +560,22 @@ template <typename Residual, typename Jacobian>
     if (!status.ok()) {
       return status;
     }
-    internal_optimize::CopyVector(scratch.trial.view(), x);
-    internal_optimize::CopyVector(scratch.r_trial.view(), scratch.r.view());
-    report.objective = HalfSquare(scratch.r.view());
-    ++report.iterations;
-    status = Linearize(jacobian, x, scratch, report);
+    // The Jacobian at the trial point before it is accepted: a failure
+    // leaves x_k and the report of x_k.
+    double measure = 0.0;
+    status = Linearize(jacobian, scratch.trial.view(), scratch.r_trial.view(),
+                       scratch.j_trial.view(), scratch.g_trial.view(), measure,
+                       report);
     if (!status.ok()) {
       return status;
     }
+    internal_optimize::CopyVector(scratch.trial.view(), x);
+    internal_optimize::CopyVector(scratch.r_trial.view(), scratch.r.view());
+    std::swap(scratch.j, scratch.j_trial);
+    std::swap(scratch.g, scratch.g_trial);
+    report.objective = HalfSquare(scratch.r.view());
+    report.optimality = measure;
+    ++report.iterations;
   }
 }
 

@@ -9,12 +9,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <numbers>
+#include <string>
 #include <vector>
 
 #include "imce/foundation/core/status.h"
@@ -78,7 +79,8 @@ Outcome Solve(Problem& p, const std::vector<double>& x0,
       [&p](const Vector& point, const Vector& value) {
         ++p.residual_calls;
         if (p.residual_calls == p.fail_residual_at) {
-          return Status(ErrorCode::kIo, "the residual failed");
+          return optimize_test::CallbackError(ErrorCode::kIo,
+                                              "the residual failed");
         }
         const std::vector<double> rv = p.r(Values(point));
         for (std::size_t i = 0; i < rv.size(); ++i) {
@@ -89,7 +91,8 @@ Outcome Solve(Problem& p, const std::vector<double>& x0,
       [&p](const Vector& point, const Matrix& jacobian) {
         ++p.jacobian_calls;
         if (p.jacobian_calls == p.fail_jacobian_at) {
-          return Status(ErrorCode::kIo, "the jacobian failed");
+          return optimize_test::CallbackError(ErrorCode::kIo,
+                                              "the jacobian failed");
         }
         const std::vector<std::vector<double>> jv = p.j(Values(point));
         for (std::size_t i = 0; i < jv.size(); ++i) {
@@ -152,22 +155,30 @@ double SmallestEigenvalue(const Problem& p, const std::vector<double>& x) {
   return (0.5 * (a + d)) - std::sqrt((0.25 * (a - d) * (a - d)) + (b * b));
 }
 
+double Norm2(const std::vector<double>& v) {
+  double sum = 0.0;
+  for (const double e : v) {
+    sum += e * e;
+  }
+  return std::sqrt(sum);
+}
+
 TEST(LeastSquares, BothMethodsFitExactDataWithZeroResidual) {
   // tau = 1e-12; to first order ||x - x*||_2 <= ||J^T r||_2 /
-  // lambda_min(J^T J) (zero residual), plus the effect of the rounded
-  // data, below 1e-14.
+  // lambda_min(J^T J) (zero residual) with the gradient measured by the
+  // test at the returned x, plus 1e-14 for the rounded data.
   constexpr double kTau = 1e-12;
   for (const LeastSquaresMethod method : kMethods) {
     Problem p = Exponential();
     const Outcome out = Solve(p, {1.0, 0.0}, With(method, kTau));
     ASSERT_TRUE(out.status.ok()) << out.status.message();
     const std::vector<double> g = p.Gradient(out.x);
+    ASSERT_TRUE(std::isfinite(MaxNorm(g)));
     EXPECT_LE(MaxNorm(g), kTau);
     EXPECT_TRUE(SameBits(out.report.optimality, MaxNorm(g)));
     const double bound =
-        (std::numbers::sqrt2 * kTau / SmallestEigenvalue(p, {2.0, -0.5})) +
-        1e-14;
-    EXPECT_LE(MaxDifference(out.x, {2.0, -0.5}), bound);
+        (Norm2(g) / SmallestEigenvalue(p, {2.0, -0.5})) + 1e-14;
+    EXPECT_LE(Norm2({out.x[0] - 2.0, out.x[1] + 0.5}), bound);
     EXPECT_EQ(out.report.objective_evaluations, p.residual_calls);
     EXPECT_EQ(out.report.derivative_evaluations, p.jacobian_calls);
   }
@@ -356,23 +367,79 @@ TEST(LeastSquares, RejectedStepsEndByNameAfterTheLimit) {
 }
 
 TEST(LeastSquares, CallbackFailuresKeepTheLastAcceptedIterate) {
+  // A failure of the residual or the Jacobian at the first, a middle and
+  // the last call. The iterate it must leave comes from runs limited to j
+  // iterations (their calls of the failing function and iterates), not
+  // from the failing run.
+  const std::vector<double> x0 = {1.0, 0.0};
   for (const LeastSquaresMethod method : kMethods) {
     Problem whole = Exponential();
-    const Outcome full = Solve(whole, {1.0, 0.0}, With(method));
+    const Outcome full = Solve(whole, x0, With(method));
     ASSERT_TRUE(full.status.ok());
+    ASSERT_GE(full.report.iterations, 3);
     for (const bool jacobian : {false, true}) {
-      Problem p = Exponential();
-      (jacobian ? p.fail_jacobian_at : p.fail_residual_at) = 3;
-      const Outcome out = Solve(p, {1.0, 0.0}, With(method));
-      EXPECT_EQ(out.status.code(), ErrorCode::kIo);
-      EXPECT_EQ(out.status.message(),
-                jacobian ? "the jacobian failed" : "the residual failed");
-      EXPECT_EQ(out.report.outcome, OptimizeOutcome::kCallbackFailure);
-      Problem q = Exponential();
-      const Outcome prefix =
-          Solve(q, {1.0, 0.0}, With(method, 1e-8, out.report.iterations));
-      EXPECT_TRUE(SameBits(out.x, prefix.x));
+      const auto steps = optimize_test::AcceptedSteps(
+          [&](std::int64_t j) {
+            Problem q = Exponential();
+            const Outcome limited = Solve(q, x0, With(method, 1e-8, j));
+            return optimize_test::Accepted{
+                jacobian ? q.jacobian_calls : q.residual_calls, limited.x, {}};
+          },
+          full.report.iterations);
+      const std::int64_t calls =
+          jacobian ? whole.jacobian_calls : whole.residual_calls;
+      for (const std::int64_t fail_at : {std::int64_t{1}, calls / 2, calls}) {
+        Problem p = Exponential();
+        (jacobian ? p.fail_jacobian_at : p.fail_residual_at) = fail_at;
+        const Outcome out = Solve(p, x0, With(method));
+        const std::string where =
+            std::string(jacobian ? "jacobian " : "residual ") +
+            std::to_string(fail_at);
+        optimize_test::ExpectSameStatus(
+            out.status, optimize_test::CallbackError(
+                            ErrorCode::kIo, jacobian ? "the jacobian failed"
+                                                     : "the residual failed"));
+        EXPECT_EQ(out.report.outcome, OptimizeOutcome::kCallbackFailure)
+            << where;
+        const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
+        EXPECT_EQ(out.report.iterations, std::max<std::int64_t>(j, 0)) << where;
+        EXPECT_TRUE(SameBits(out.x, j < 0 ? x0 : steps[j].x)) << where;
+        if (j >= 0) {
+          // The report describes x: f = ||r||^2 / 2 evaluated by the test
+          // (the minimiser scales its norm: equal within rounding).
+          const double norm = Norm2(p.r(out.x));
+          const double f = 0.5 * norm * norm;
+          EXPECT_LE(std::fabs(out.report.objective - f), 0x1p-50 * f) << where;
+          EXPECT_TRUE(
+              SameBits(out.report.optimality, MaxNorm(p.Gradient(out.x))))
+              << where;
+        }
+      }
     }
+  }
+}
+
+TEST(LeastSquares, TheRelativeToleranceSetsTheThreshold) {
+  // tau_a = 0, tau_r = 1e-6: theta = 1e-6 ||J^T r(x_0)||_inf (evaluated by
+  // the test); the returned iterate meets it and the one before it (a run
+  // limited to one iteration fewer) does not.
+  const std::vector<double> x0 = {1.0, 0.0};
+  const Problem shape = Exponential();
+  const double theta = 1e-6 * MaxNorm(shape.Gradient(x0));
+  for (const LeastSquaresMethod method : kMethods) {
+    LeastSquaresOptions options = With(method, 0.0);
+    options.criteria.relative_tolerance = 1e-6;
+    Problem p = Exponential();
+    const Outcome out = Solve(p, x0, options);
+    ASSERT_TRUE(out.status.ok()) << out.status.message();
+    EXPECT_TRUE(SameBits(out.report.threshold, theta));
+    ASSERT_GE(out.report.iterations, 1);
+    EXPECT_LE(MaxNorm(p.Gradient(out.x)), theta);
+    options.criteria.max_iterations = out.report.iterations - 1;
+    Problem q = Exponential();
+    const Outcome before = Solve(q, x0, options);
+    EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+    EXPECT_GT(MaxNorm(q.Gradient(before.x)), theta);
   }
 }
 

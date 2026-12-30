@@ -73,7 +73,8 @@ struct BoxQuadratic {
   Status operator()(const Vector& x, double& value, const Vector& gradient) {
     ++calls;
     if (calls == fail_at) {
-      return Status(ErrorCode::kUnavailable, "the box quadratic failed");
+      return optimize_test::CallbackError(ErrorCode::kUnavailable,
+                                          "the box quadratic failed");
     }
     const std::vector<double> v = Values(x);
     const std::vector<double> g = Gradient(v);
@@ -167,22 +168,96 @@ TEST(BoundConstrained, DegenerateActiveBoundWithZeroGradient) {
   ExpectKkt(out.x, q.Gradient(out.x), lower, upper, kTolerance);
 }
 
+// ||P(x - g) - x||_inf as bound_constrained.h evaluates it, by the test:
+// max_i |min(max(-g_i, l_i - x_i), u_i - x_i)|.
+double Measure(const std::vector<double>& x, const std::vector<double>& g,
+               const std::vector<double>& lower,
+               const std::vector<double>& upper) {
+  double measure = 0.0;
+  for (std::size_t i = 0; i < x.size(); ++i) {
+    const double moved =
+        std::min(std::max(-g[i], lower[i] - x[i]), upper[i] - x[i]);
+    measure = std::max(measure, std::fabs(moved));
+  }
+  return measure;
+}
+
 TEST(BoundConstrained, MeasureIsTheProjectedGradient) {
-  // ||P(x - g) - x||_inf of the returned point, computed by the test.
+  // The reported measure of the returned point, bit for bit, and within
+  // rounding of ||P(x - g) - x||_inf formed directly.
   BoxQuadratic q{
       {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}, {2.0, -1.0, 0.5}, {1.0, 0.0, 0.5}};
   const std::vector<double> lower = {0.0, 0.0, 0.0};
   const std::vector<double> upper = {1.0, 1.0, 1.0};
   const Outcome out = Solve(q, {0.5, 0.5, 0.0}, lower, upper);
   const std::vector<double> g = q.Gradient(out.x);
-  double measure = 0.0;
+  const double measure = Measure(out.x, g, lower, upper);
+  ASSERT_TRUE(std::isfinite(measure));
+  EXPECT_TRUE(SameBits(out.report.optimality, measure));
+  EXPECT_LE(measure, kTolerance);
+  double direct = 0.0;
   for (std::size_t i = 0; i < 3; ++i) {
     const double moved =
         std::min(std::max(out.x[i] - g[i], lower[i]), upper[i]);
-    measure = std::max(measure, std::fabs(moved - out.x[i]));
+    direct = std::max(direct, std::fabs(moved - out.x[i]));
   }
-  EXPECT_TRUE(SameBits(out.report.optimality, measure));
-  EXPECT_LE(measure, kTolerance);
+  EXPECT_LE(std::fabs(direct - measure), 0x1p-52);
+}
+
+TEST(BoundConstrained, ASmallGradientIsNotLostToRounding) {
+  // f = 2^-55 x on [0, 2] from 1, tau_a = 2^-60, tau_r = 0: 1 - 2^-55
+  // rounds to 1, but the measure at x_0 is 2^-55 exactly, above tau_a. The
+  // first step alpha_0 = 1 / |f'| = 2^55 projects onto the lower bound 0,
+  // where the measure is 0: converged after one iteration.
+  std::int64_t calls = 0;
+  const auto f = [&calls](const Vector& point, double& value,
+                          const Vector& gradient) {
+    ++calls;
+    value = 0x1p-55 * point(0);
+    gradient(0) = 0x1p-55;
+    return Status::Ok();
+  };
+  HostVector x = MakeVector({1.0});
+  HostVector l = MakeVector({0.0});
+  HostVector u = MakeVector({2.0});
+  BoundOptions options;
+  options.criteria.absolute_tolerance = 0x1p-60;
+  options.criteria.relative_tolerance = 0.0;
+  OptimizeReport report;
+  const Status status = MinimizeBoundConstrained(f, l.view(), u.view(),
+                                                 x.view(), options, report);
+  ASSERT_TRUE(status.ok()) << status.message();
+  EXPECT_EQ(report.initial_optimality, 0x1p-55);
+  EXPECT_EQ(report.iterations, 1);
+  EXPECT_EQ(Values(x.view()), (std::vector<double>{0.0}));
+  EXPECT_EQ(report.optimality, 0.0);
+  EXPECT_EQ(calls, 2);
+}
+
+TEST(BoundConstrained, TheRelativeToleranceSetsTheThreshold) {
+  // tau_a = 0, tau_r = 1e-3 on the coupled quadratic from (-2, -2): theta
+  // = 1e-3 pi(x_0) with the projected measure of x_0 evaluated by the test;
+  // the returned iterate meets it and the one before it (a run limited to
+  // one iteration fewer) does not.
+  const BoxQuadratic shape{{{4, 1}, {1, 3}}, {1.0, 2.0}, {0.125, 0.5}};
+  const std::vector<double> lower = {-kInf, -kInf};
+  const std::vector<double> upper = {kInf, 0.5};
+  const std::vector<double> x0 = {-2.0, -2.0};
+  const double theta = 1e-3 * Measure(x0, shape.Gradient(x0), lower, upper);
+  BoundOptions options;
+  options.criteria.absolute_tolerance = 0.0;
+  options.criteria.relative_tolerance = 1e-3;
+  BoxQuadratic q = shape;
+  const Outcome out = Solve(q, x0, lower, upper, options);
+  ASSERT_TRUE(out.status.ok()) << out.status.message();
+  EXPECT_TRUE(SameBits(out.report.threshold, theta));
+  ASSERT_GE(out.report.iterations, 1);
+  EXPECT_LE(Measure(out.x, shape.Gradient(out.x), lower, upper), theta);
+  options.criteria.max_iterations = out.report.iterations - 1;
+  BoxQuadratic p = shape;
+  const Outcome before = Solve(p, x0, lower, upper, options);
+  EXPECT_EQ(before.report.outcome, OptimizeOutcome::kIterationLimit);
+  EXPECT_GT(Measure(before.x, shape.Gradient(before.x), lower, upper), theta);
 }
 
 TEST(BoundConstrained, TheStartIsProjectedOntoTheBox) {
@@ -261,24 +336,44 @@ TEST(BoundConstrained, UnboundedBelowEndsByName) {
 }
 
 TEST(BoundConstrained, CallbackFailureKeepsTheLastAcceptedIterate) {
-  BoxQuadratic shape{{{4, 1}, {1, 3}}, {1.0, 2.0}, {0.125, 0.5}};
+  // A failure at the first, the third, a middle and the last call. The
+  // iterate it must leave comes from runs limited to j iterations (their
+  // calls and iterates), not from the failing run; x_0 = (-2, -2) is
+  // projected onto the box first, P(x_0) = x_0 here.
+  const BoxQuadratic shape{{{4, 1}, {1, 3}}, {1.0, 2.0}, {0.125, 0.5}};
   const std::vector<double> lower = {-kInf, -kInf};
   const std::vector<double> upper = {kInf, 0.5};
+  const std::vector<double> x0 = {-2.0, -2.0};
   BoxQuadratic whole = shape;
-  ASSERT_TRUE(Solve(whole, {-2.0, -2.0}, lower, upper).status.ok());
+  const Outcome full = Solve(whole, x0, lower, upper);
+  ASSERT_TRUE(full.status.ok());
+  const auto steps = optimize_test::AcceptedSteps(
+      [&](std::int64_t j) {
+        BoundOptions limited;
+        limited.criteria.max_iterations = j;
+        BoxQuadratic p = shape;
+        const Outcome run = Solve(p, x0, lower, upper, limited);
+        return optimize_test::Accepted{p.calls, run.x, {}};
+      },
+      full.report.iterations);
   for (const std::int64_t fail_at :
        {std::int64_t{1}, std::int64_t{3}, whole.calls / 2, whole.calls}) {
     BoxQuadratic q = shape;
     q.fail_at = fail_at;
-    const Outcome out = Solve(q, {-2.0, -2.0}, lower, upper);
-    EXPECT_EQ(out.status.code(), ErrorCode::kUnavailable);
-    EXPECT_EQ(out.status.message(), "the box quadratic failed");
+    const Outcome out = Solve(q, x0, lower, upper);
+    optimize_test::ExpectSameStatus(
+        out.status, optimize_test::CallbackError(ErrorCode::kUnavailable,
+                                                 "the box quadratic failed"));
     EXPECT_EQ(out.report.outcome, OptimizeOutcome::kCallbackFailure);
-    BoundOptions limited;
-    limited.criteria.max_iterations = out.report.iterations;
-    BoxQuadratic p = shape;
-    const Outcome prefix = Solve(p, {-2.0, -2.0}, lower, upper, limited);
-    EXPECT_TRUE(SameBits(out.x, prefix.x)) << "fail_at " << fail_at;
+    const std::int64_t j = optimize_test::CompletedBefore(steps, fail_at);
+    EXPECT_EQ(out.report.iterations, std::max<std::int64_t>(j, 0))
+        << "fail_at " << fail_at;
+    EXPECT_TRUE(SameBits(out.x, j < 0 ? x0 : steps[j].x))
+        << "fail_at " << fail_at;
+    if (j >= 0) {
+      EXPECT_TRUE(SameBits(out.report.objective, shape.Value(out.x)))
+          << "fail_at " << fail_at;
+    }
   }
 }
 
