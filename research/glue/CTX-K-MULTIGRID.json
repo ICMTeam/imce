@@ -1,0 +1,98 @@
+{
+  "claims": {
+    "CLM-MULTIGRID-METHODS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "92ccc4abc16a9d47295a35fbdaeff1ddcdd0437ffd0648925d7c6f50a36d34d0",
+        "kernels": "b0e46bf77cf681fcb29fae1916352c3457625b2a1235e2af0fa71e2027ff84d5",
+        "kernels/algebra": "7e0354776077c0f55d5566088ef2aaa990ad8ba9be6284bb7d37382e7d201e7a",
+        "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+      },
+      "statement": "kernels/algebra/multigrid (multigrid.h, algebraic_multigrid.h) gives, for float and double CSR matrices (CsrMatrix) in host memory, a multigrid hierarchy A_0 = A, A_{l+1} = R_l (A_l P_l) (two SparseMultiply() products, exact zeros dropped) with a dense Cholesky factorisation of the coarsest matrix, made by three setups: MakeGeometricMultigrid() on a tensor grid of 1 to 3 dimensions (MultigridGrid, N_k points per direction, zero boundary values; d-linear interpolation, R = 2^-d P^T; coarsened while every N_k is odd and at least 3), and MakeAlgebraicMultigrid() with smoothed aggregation (j != i a strong neighbour of i when a_ij != 0 and |a_ij| >= theta sqrt(a_ii a_jj), two aggregation passes, T_ia = 1/sqrt(|a|), P = T - (omega / rho) D^-1 A T with the Gershgorin bound rho, R = P^T) or classical Ruge-Stueben coarsening (i depends strongly on j != i when a_ij < 0 and -a_ij >= theta max_{k != i}(-a_ik), C/F splitting by lambda with ties to the smaller index, direct interpolation with positive off-diagonal entries added to the diagonal, R = P^T). The problem class is symmetric positive definite matrices (classical coarsening: those whose large off-diagonal entries are negative); symmetry is a precondition, not checked; other classes are refused only where named: a level with a row whose stored diagonal entry is not positive (kNonPositiveDiagonal, with the level and first row), a coarsest matrix with a Cholesky pivot d_k <= 4 n u a_kk (kSingularCoarse, level and k), a coarsest order above 4096 (kCoarseTooLarge), an algebraic coarsening that selects no coarse unknown (kEmptyCoarseLevel) or keeps more than stall_ratio of them (kCoarseningStalled), each ErrorCode::kNumerical with a report of the failure, level and row and zero counts. Cycles: V, W (two coarse cycles) and F (an F-cycle then a V-cycle), weighted Jacobi or Gauss-Seidel smoothing (forward before, backward after the coarse correction), the exact solve on the coarsest level; SolveMultigrid() repeats cycles until the true residual ||b - A x||_2 is at most max(tau_a, tau_r ||b||_2) and reports kConverged, kMaxCycles or kNotFinite with every residual norm; SolveFullMultigrid() runs nested iteration; MakeMultigridPreconditioner() makes one cycle from zero a Preconditioner; the setup report gives the levels, unknowns, stored entries of the A_l and of the P_l and R_l, grid complexity sum n_l / n_0 and operator complexity sum nnz(A_l) / nnz(A_0). Options and vectors outside their stated ranges (or outside the numeric domain, or not in host memory) are refused with kInvalidArgument, kShape or kMemoryAccess, writing nothing; so are, with kInvalidArgument, a b or x of a solve overlapping each other, the report (the object or the storage of its residual norms) or the storage of the hierarchy's matrices A_l, P_l, R_l, and an output of the preconditioner's Apply() or Diagonal() overlapping that storage (SharesMemoryWith()); matrix and vector elements are preconditions, and so is that nobody writes the hierarchy's matrices through their accessors. V- and W-cycles with equal pre- and post-smoothing are symmetric for symmetric A_l and R_l a positive multiple of P_l^T (in exact arithmetic); positive definiteness, which PCG needs, is claimed only as tested below (the documentation states sufficient conditions). Every setup and solve is sequential, so the same input gives the same bits. The tests, for float and double unless stated, with expected values from definitions and closed forms evaluated in the tests (never from the code): geometric P equal entry by entry (exactly) to the tensor product of the 1D weights 1 and 1/2, R exactly 2^-d P^T, d-linear functions reproduced exactly at every fine point whose interpolating coarse points exist, in 1D, 2D and 3D; the Galerkin matrices of all three setups within 2^-40 (double) or 2^-16 (float) times their largest entry of the dense product R A P formed in long double from the returned P and R, and exactly 16 tridiag(-1, 2, -1) for the 1D Laplacian of h = 1/8; the levels a grid gives (including mixed and even sizes, max_coarse_order and max_levels) and every report field; classical coarsening with the C-points, P and coarse matrix derived by hand (tridiag of order 7: C = {1, 3, 5}, weights 1/2, coarse tridiag(-1/2, 1, -1/2), exact; a 4 x 4 matrix with weak and positive entries: weights 1/2 and 17/32, exact; a permuted path whose C-points {0, 2, 5} depend on the rise of lambda; an isolated point with an empty row); smoothed aggregation with the aggregates derived by hand (1D order 7 and the 3 x 3 five-point Laplacian, a weak coupling, an isolated point, prolongation_weight) and P within 2^-40 or 2^-16 relative of the formula evaluated in long double; each strength test at its threshold (classical: -a_12 equal to 1/2 of the largest, strong at theta = 1/2, weak just above and at 1, with the hand-derived P of each; aggregation with unequal diagonals 1 and 4: one aggregate at theta = 1/2, kEmptyCoarseLevel just above and at 1); stored zero off-diagonal entries not strong at theta = 0 in either method (kEmptyCoarseLevel); for each setup and precision, two hierarchies built from the same input bit-identical, and SolveMultigrid() with V, W and F cycles, SolveFullMultigrid() and the preconditioner's Apply() on them giving bit-identical vectors and reports (outcome, cycles, every visit count, and the bits of the threshold, NaN included, and of every residual norm); the visits of every level by V, W and F cycles on hierarchies of 3, 4 and 5 levels (the level counts asserted) and by full multigrid with V, W and F cycles, equal to the counts of the definitions; a two-level cycle (Gauss-Seidel and Jacobi with several weights and steps) within 2^-40 or 2^-16 relative of the cycle of the definition evaluated in long double from the hierarchy matrices and the requested options; V-, W- and F-cycles on 4 levels (2D, 15 x 15, coefficient jump 100) and 5 levels (1D, N = 31), with Gauss-Seidel (1, 1) and (2, 1) and Jacobi omega = 0.6 (1, 2), one cycle of SolveMultigrid() from x0 and the preconditioner's Apply() (one cycle from zero) each within 2^-40 (double) or 2^-12 (float) times the largest magnitude of the recursive cycle of the definition evaluated in long double; the V- and W-cycle preconditioners of the geometric, aggregation and classical hierarchies of a 2D 15 x 15 diffusion problem with a coefficient jump of 100 symmetric within 2^-40 (double) or 2^-12 (float) times the largest entry of the matrix formed by applying them to unit vectors, and positive definite (a Cholesky factorisation of its symmetric part, in long double, with every pivot positive), with Gauss-Seidel (1 and 2 steps) and Jacobi; unequal pre- and post-smoothing, and in double the F-cycle on 4 levels, giving a cycle matrix that is not symmetric (so these are not claimed symmetric); on one level, one cycle returning x* (entries 1, 2, 3) of b = A x* within 3 2^-40 (double) or 3 2^-16 (float); SolveMultigrid() reporting the threshold, cycles and a residual history whose first and last entries are within 1e-12 r_0 of the true residuals recomputed in long double, and every entry k within 7 2^-53 || |b| + |A| |x_k| ||_2 + n 2^-52 r_k of the true residual r_k of the iterate x_k, recovered bit for bit by a solve stopped after k cycles; in double, full multigrid with 2 V-cycles per level returning finite values and leaving the algebraic error ||x - x_h||_inf at most 1/4 of the discretisation error ||u - x_h||_inf for -Laplace u = d pi^2 u, u = prod sin(pi x_k) (x_h in closed form) on three grids in each of 1D, 2D and 3D; each named failure on a matrix whose failure is derived by hand, with its level and row, and the solve outcomes kMaxCycles and kNotFinite; each refusal by its own call with the complete state compared bit for bit after it (report, every vector passed, the matrix and, for solves, every matrix of the hierarchy) and the edges of every range accepted; a device-resident matrix is not exercised (the recorded runs are CPU only), device-labelled vectors are. Mesh independence (in double, from x = 0, pseudo-random b, tau_r = 1e-6, the threshold checked to be at least 100 u || |A| |x| + |b| ||_2 so no solve ends at its rounding floor), on the Poisson problem and the heterogeneous diffusion problem (coefficient 100 in (1/4, 3/4)^d, 1 elsewhere, face-midpoint finite differences) each on the grids N = 127, 511, 2047 (1D), 31, 63, 127 (2D) and 7, 15, 31 (3D): the average contraction factor (r_k / r_0)^(1/k) of SolveMultigrid(), both from its reported residuals and from the true residual of the returned x recomputed in long double (which also meets the requested threshold tau_r ||b||_2, computed by the test and equal to the reported one, up to the rounding (q + 2) 2^-53 || |b| + |A| |x| ||_2 + n 2^-52 r of its evaluation, q = 7, and matches the last reported norm within it), is at most, on every grid, 0.35 (Poisson) and 0.55 (heterogeneous) for the geometric V-, W- and F-cycles with Gauss-Seidel(1,1), 0.35 and 0.6 for the geometric V-cycle with Jacobi(2,2), omega = 2/3, 0.35 and 0.55 for the classical V-cycle, and 0.4 for the smoothed-aggregation W-cycle (Poisson only); PCG (SolveKrylov) with one cycle as preconditioner converges (the true residual of the returned x recomputed likewise) within 9 iterations with the geometric and the classical V-cycle and within 12 with the smoothed-aggregation W-cycle on every grid of both problems; grid complexity, operator complexity and stored entries (hierarchy and transfers) per entry of A_0, each report field equal to the count recomputed from the measured hierarchy, are at most 2, 2, 5 (geometric), 2, 3, 6 (classical) and 1.6, 2, 5 (aggregation); in float the geometric V-cycle on the 2D Poisson grids reaches tau_r = 1e-3 with factor at most 0.35, from the reported and from the true residuals of the float system, the reported threshold equal to 1e-3 times ||b||_2 of the float-stored b computed by the test. These bounds were set above the values measured when the test was written; they are a recorded measurement, not an independent reference. Not claimed: the smoothed-aggregation hierarchy as a stand-alone solver on the heterogeneous problem or with V-cycles, symmetry of the F-cycle, convergence for matrices outside the stated class, and any performance figure.",
+      "status": "verified"
+    }
+  },
+  "commit": "424030d6ddc25735830acae489f79ff0abcd02c6",
+  "context": "CTX-K-MULTIGRID",
+  "context_hash": "fc8dece67585f24c65bdfab064bbefafd6c6502a61f7ab5aebac0c8cb6673f40",
+  "evidence": {
+    "EVD-MULTIGRID-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "68b7fdf46d3342933356b6a364119020b10da30bac47d71a4354d8fea26b80a3"
+      ],
+      "tested_inputs": {
+        "kernels": "b0e46bf77cf681fcb29fae1916352c3457625b2a1235e2af0fa71e2027ff84d5",
+        "kernels/algebra": "7e0354776077c0f55d5566088ef2aaa990ad8ba9be6284bb7d37382e7d201e7a",
+        "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTIGRID-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "9c8cd8dd2d77a84bd0d7a6918f03dd6b6bdfbd666205135c96602ca3b3a34b97"
+      ],
+      "tested_inputs": {
+        "kernels": "b0e46bf77cf681fcb29fae1916352c3457625b2a1235e2af0fa71e2027ff84d5",
+        "kernels/algebra": "7e0354776077c0f55d5566088ef2aaa990ad8ba9be6284bb7d37382e7d201e7a",
+        "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTIGRID-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "ad1983c1b69c55198780f3e6c59795c1b61fbe1cff1baaf04d08e8d12e8a1c4d"
+      ],
+      "tested_inputs": {
+        "kernels": "b0e46bf77cf681fcb29fae1916352c3457625b2a1235e2af0fa71e2027ff84d5",
+        "kernels/algebra": "7e0354776077c0f55d5566088ef2aaa990ad8ba9be6284bb7d37382e7d201e7a",
+        "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTIGRID-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "2a91211b664b897178ed653649b4e2806dd22af570138a09e9b2977acdebf71e"
+      ],
+      "tested_inputs": {
+        "kernels": "b0e46bf77cf681fcb29fae1916352c3457625b2a1235e2af0fa71e2027ff84d5",
+        "kernels/algebra": "7e0354776077c0f55d5566088ef2aaa990ad8ba9be6284bb7d37382e7d201e7a",
+        "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTIGRID-REVIEW-3": {
+      "by": "codex",
+      "sources": [
+        "4d2b534e0fb9366f1b874316145369a02ee7ddea4fbfce8223423b67b65d5a7c"
+      ],
+      "tested_inputs": {
+        "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-30T15:05:00+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-K-ALGEBRA": "473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9",
+    "CTX-K-PRECOND": "8d970d62134fa698c02fd4fe3bd78d7695d44dac0414846a89a74552b4aec230"
+  },
+  "manifest_hash": "fe2646e25ca7c6211139713b4bcf7e4f17259500b68d317c5b1f7ea8f53e0d21",
+  "outputs": {
+    "kernels/algebra/multigrid": "5e7727dbeccb9c9e7aaa159d5387f40b3dcf25a8278f665f05d88a7fcd2ab519"
+  },
+  "overlaps": {}
+}
