@@ -1,0 +1,87 @@
+kind: Claim
+id: CLM-MESH-ADAPT-TREE
+context: CTX-K-MESH-ADAPT
+acceptance: A1
+statement: 'kernels.mesh.adapt (tree_mesh.h, adapt_transfer.h) gives quadtree and
+  octree meshes (TreeMesh<2>, TreeMesh<3>) of a box split into roots, with leaves
+  on an integer lattice of level 20, refinement with 2:1 balance across faces, edges
+  and corners, hanging-node constraints, coarsening that keeps the balance, boundary
+  faces, and vertex and cell value transfer (TransferVertexValues, TransferCellValues).
+  imce.kernels.mesh.adapt.tree_mesh (tests/tree_mesh_test.cc) shows, with brute-force
+  oracles written in the test: after every refinement and every coarsening of 6
+  (2D, roots 2 x 3) and 4 (3D, roots 1 x 2 x 1) random rounds and in every hand
+  case, the leaf boxes lie inside the box and cover it exactly (128-bit lattice
+  volume) without overlap, every pair of leaves that touch (by a face, an edge or
+  a corner) differs by at most one level, every marked leaf is gone and its 2^D
+  children are leaves, the vertices are exactly the set of leaf corners in increasing
+  lattice order (axis D-1 most significant) with each leaf''s corners in Morton
+  order and coordinates equal to lo + (hi - lo) (g / (n 2^20)) bit for bit (compared
+  as 64-bit patterns), the hanging vertices and their masters equal to those found
+  by scanning every leaf (an edge midpoint with 2 masters of weight exactly 1/2,
+  a face centre with 4 of weight exactly 1/4, masters sorted and not hanging, constraints
+  sorted by vertex), the boundary faces exactly the leaf faces on the box boundary,
+  each once, in order of leaf then face, with lattice areas adding up to the box
+  surface, and each leaf measure the product of its extents (to 4 ulps); hand cases:
+  a quadtree with 13 leaves (levels and anchors written out), 23 vertices and 5
+  hanging vertices with their masters in eighths, and an octree with 15 leaves,
+  46 vertices and 12 hanging vertices (3 face centres, 9 edge midpoints) with their
+  masters; refining at random and then coarsening with exactly the leaves the refinement
+  created marked restores the mesh (every leaf, anchor, level, corner, vertex, constraint
+  and boundary face equal) in 2D and 3D over 4 rounds; a family whose merged cell
+  would touch a leaf two levels finer is not merged, the family that waits for one
+  later in the leaf order is merged in the same call, and a family with an unmarked
+  child and a root are never merged; vertex transfer over 4 refinements and 2 coarsenings
+  in 2D and 3D: a multilinear function exact at every vertex within 1e-14, values
+  after transfer satisfying the constraints found by the oracle (each hanging vertex
+  the mean of its masters, summed in increasing vertex number) within 1e-15, a kept
+  vertex keeping its value exactly (on coarsening unless it now hangs), a new vertex
+  equal to the old function within 1e-14 and the new function equal to the old one
+  at 100 random points within 1e-13, coarsening a random field that satisfies the
+  constraints changing the value of some vertex that starts to hang (by the oracle
+  on the old and the new mesh), and ApplyConstraints on random values giving each
+  hanging vertex the oracle''s mean of its masters within 1e-15 and leaving every
+  other vertex unchanged; cell transfer over 7 adaptations with independent random
+  values on the leaves before each: a refined or kept cell takes the old value exactly,
+  a merged one the mean of its 2^D children within 4 * 2^-52 (|sum| + 1), and the
+  integral conserved within 64 * 2^-52 times the integral of |u|, with families
+  of unequal values merged; the old and the new values may share storage (a refined
+  root''s 9 vertex values {0, 1, 2, 2, 3, 4, 4, 5, 6} from {0, 2, 4, 6} written
+  over them, and a merged family''s mean 3.5 written over the old values shifted
+  by one); non-dyadic root boxes are refined: [0, s]^2, s the double 0.3, refined
+  at its corner (0, 0) twenty times has, before each refinement and after the last
+  (levels l = 0, ..., 20), the corner leaf of level l with far corner exactly (s
+  2^-l, s 2^-l) and leaf measures (long double, from the corners) adding up to s^2
+  within 2^-46 of it, and [0, 0.3] x [0.1, 0.7] refined uniformly three times has
+  64 leaves of level 3 with distinct anchors in [0, 8)^2, each corner within 2^-52
+  on each axis of lo + (hi - lo) (i + bit) / 8 (i the anchor, bit the corner''s
+  offset; long double from the double endpoints), and leaf measures adding up to
+  (hi_0 - lo_0)(hi_1 - lo_1) within 2^-46 of it; 20 refinements towards a corner
+  reach level 20 with coordinates 2^-20, and the next is refused with kOverflow
+  naming the maximum level; refusals, each leaving the mesh and every field of the
+  transfer unchanged: marks of the wrong size (kShape), a marked leaf at the maximum
+  level and a result above max_entities leaves or vertices (kOverflow), values of
+  the wrong size (kShape, the values unchanged); MakeTreeMesh refuses bounds that
+  are NaN, infinite or outside [2^-500, 2^500] in magnitude (nonzero), lower >=
+  upper and invalid limits (kInvalidArgument), root counts outside [1, 2^20] (kShape)
+  and more cells or corners than max_entities (kOverflow); the transfer functions
+  refuse inputs or outputs of the wrong size (kShape), a source outside the old
+  values, first or last, in vertex and in cell rows (kIndex) and missing cell rows
+  (kInvalidState), writing nothing.'
+status: verified
+inputs:
+- kernels/mesh/adapt
+- research/interfaces/mesh_adapt.json
+evidence:
+- EVD-MESH-ADAPT-REVIEW-6
+- EVD-MESH-ADAPT-DEBUG-GCC-2
+- EVD-MESH-ADAPT-RELEASE-GCC-2
+- EVD-MESH-ADAPT-DEBUG-CLANG-2
+- EVD-MESH-ADAPT-RELEASE-CLANG-2
+input_hashes:
+  claim: 9ebd2b72e8926765726c24899bbf1b95ee306a3c6c5dbb2183e2d553a0b5e3ca
+  kernels: 1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9
+  kernels/mesh: 94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd
+  kernels/mesh/adapt: 08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a
+  research/interfaces/mesh_adapt.json: 081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554
+sealed_at: '2026-12-30T00:45:14+00:00'
+sealed_commit: 589932bbac6fba24d412cc02fd48fdacb604e726

@@ -1,0 +1,128 @@
+{
+  "claims": {
+    "CLM-MESH-ADAPT-BISECTION": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "56142333fdb0418cce91e13710839fc7bb3eb467a7e8e1c1e91c2aca9095119c",
+        "kernels": "1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9",
+        "kernels/mesh": "94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd",
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "statement": "kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest-vertex bisection (BisectionMesh<1>, <2>, <3>: Maubach's tagged bisection of intervals, triangles and tetrahedra with conforming closure, on an initial mesh that is a conforming simplicial complex, a documented precondition that is not checked; an edge is bisected at its rounded midpoint fl(a + b) * 0.5, only in a simplex whose computed |det| / L^(D-1) is at least 2^-32 M, M its largest coordinate magnitude, the whole call refused otherwise, so that (as proved in adapt_transfer.h) each child's measure is within 2^-18 relative of half its parent's and the children's union differs from the parent by at most 2^-18 of its measure; and a vertex-in-cell check before commit, which catches every vertex in the closed new cell but not every intersection of cells in 3D) with coarsening and value transfer (a new vertex the mean of its edge ends, which is the old interpolant at its recursive position, not at its stored coordinates; a restored parent the children's values weighted by their computed measures over its own). imce.kernels.mesh.adapt.bisection_mesh (tests/bisection_mesh_test.cc) shows: a 2D hand case of three refinements of the unit square giving the 8 cells, vertices, tags {1,1,2,1,1,1,2,1}, levels {3,3,2,1,3,3,2,1} and roots written in the test; a 1D hand case (two intervals, two bisections: 4 cells with vertices, tags, levels and roots written out) and a 3D hand case (a Kuhn tetrahedron, three bisections and the closure: 6 tetrahedra, 8 vertices, tags {1,3,3,3,3,1} and levels {2,3,3,3,3,2} written out, conforming); after each of 8 (1D), 7 (2D) and 5 (3D) random refinement rounds of box meshes every new cell inside a marked old cell (by its centroid) is deeper than it, no vertex lies strictly inside an edge or face of a cell (exact 128-bit integer predicates, the 3D face test by a triple product and 2D orientations), every cell has the measure of its root over 2^level within 1e-13 of the root's, the measures add up to the box volume and the boundary facets to its surface within 1e-13 relative, and the initial vertices keep their numbers and coordinates; coarsening everything, call after call, keeps the mesh conforming and returns the initial mesh (every vertex, cell vertex, tag, level and root equal); refining at random and then coarsening, call after call, the cells deeper than the old cell holding them restores the mesh in 2D and 3D over 3 rounds; a vertex is removed only when every cell around it is marked, and roots are never coarsened; transfer over 4 refinements and 2 coarsenings in 1D, 2D and 3D, with independent random cell values each round: a linear function exact at every vertex within 1e-14, an old vertex keeping its value exactly, a new vertex equal to the old piecewise linear function within 1e-14 and the new function equal to the old one at 100 random points within 1e-13, a refined or kept cell taking the value of the old cell holding its centroid exactly, a restored parent the mean of its two children within 2 * 2^-52 (|mean| + 1), and the integral conserved within 64 * 2^-52 times the integral of |q|, with pairs of unequal values merged; non-dyadic meshes (the h = 0.1 mesh of [0, 1], and the 2 x 2 (x 2) box meshes with coordinates 0.1, 0.3, 0.7 of triangles and tetrahedra) over 6 random refinements and 3 coarsenings, every call accepted (neither the resolution bound nor the vertex-in-cell check refuses a cell of them), at least 4 levels deep and with cells merged, checked against long double values computed in the test from the stored coordinates (never through the transfer or CellMeasure): every vertex value of the linear field f = 0.25 + 1.5 x - 2 y + 0.75 z after n transfers within (l + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored coordinates (l the maximum cell level, M the largest coordinate of the initial mesh, |a|_1 the sum of the absolute slopes, F = 0.25 + M |a|_1), and the integral of independent random cell values changed by at most (l + 1) 2^-48 M / rho_min (a refinement) or 2^-46 sigma + 2^-50 (a coarsening) times the integral of |q| (rho_min the smallest |det| / L^(D-1) and sigma the largest L / rho of the cells of both meshes, long double; bound 6 of adapt_transfer.h); restriction uses the computed measures, not 1/2: [1, 1 + (2^20 + 1) 2^-52] is bisected at the rounded 1 + 2^-33 and its restored parent of child values 0 and 1 is exactly (2^19 + 1) / (2^20 + 1) rounded once, and a small shape-regular triangle near (1.1, 1.3) (s = 7e-6, written in hexadecimal) restored from child values 1 and 0 conserves the long double integral within the coarsening tolerance while the weight 1/2 would miss it by more than 8 times that; just inside and just outside the bound (t = 2^-32, 2^-31 in 3D, times 1 +- 2^-10, M = 1, fixtures chosen so that the computed value is exact): [1 - t, 1], the triangle (0, 0), (1, 0), (1/2, t) and the tetrahedron (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, t) are bisected inside, the children's long double measures adding up to the parent's within 2^-18 of it, and refused outside; at the bound exactly, [1 - 2^-32, 1] (computed rho = 2^-32 = 2^-32 M) is bisected into two children of long double length exactly 2^-33 (above the children's bound 2^-34 (1 - 2^-15) M), and [1 - 2^-32 + 2^-52, 1] is refused; with edges 2d long (d = 2^-52) at the origin, an interval [0, 2d], a triangle (0, 0), (2d, 0), (0, 2d) and a tetrahedron (0, 0, 0), (2d, 0, 0), (0, 2d, 0), (0, 0, 2d) with corner values 0, 1, 2 (, 3) of a linear field: the midpoint written in the test, its value exactly D / 2, the two children of equal measure adding up to the parent's within 4 * 2^-52 of it, and the restored parent of children values 1/4 and 1 exactly 5/8, conserving the integral within 4 * 2^-52 of it; refusals: a non-simplex mesh and the default 2D and 3D meshes (kUnsupported), the default 1D mesh (kShape), invalid limits (kInvalidArgument), more vertices than max_entities (kOverflow) and a cell whose determinant in increasing vertex index vanishes (kNumerical) at construction; marks of the wrong size (kShape), a marked cell at the maximum level (kOverflow naming it), a result above max_entities (kOverflow), and with kNumerical (each checked by message) a simplex below the resolution bound ([1, 1 + d], a triangle's refinement edge (1, 0)-(1 + d, 0), the reviewer's triangle (1, 0), (1 + 3d, 0), (1 + 3d, 2d), two disjoint triangles where a rounded midpoint would put the other's vertex inside a new edge, (13, -14), (2^56, -12), (15, -14) (chosen so that a child's floating-point determinant would vanish), the three resolution simplices at the corner 1 instead of 0, and the three just outside the bound) and a new cell holding a vertex it does not have (overlapping [0, 2] and [1, 3], a triangle and a tetrahedron with another cell's vertex on an edge or a face), and a coarsening refused by the vertex-in-cell check (the reviewer's disjoint triangles (0, 1), (0, 0), (1, 1 + d) and (1/8, 1 + d), (3/8, 1 + d), (1/4, 5/4): the restored first holds (1/8, 1 + d) within the slack), each leaving the mesh (cells, vertices, tags, levels, roots, root count and limits) and every field of the transfer unchanged.",
+      "status": "verified"
+    },
+    "CLM-MESH-ADAPT-RED-GREEN": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "a722d68dbcade2d6ccf00dc2c3e578f7ccc2c66235a33383c6cacbafc77ef406",
+        "kernels": "1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9",
+        "kernels/mesh": "94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd",
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "statement": "kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-green refinement of triangle meshes (RedGreenMesh: red refinement into four with a 1-irregular red forest, green closure of one hanging edge, red refinement of a cell with two or more) on an initial mesh that is a conforming triangulation (a documented precondition that is not checked), splitting edges at rounded midpoints fl(a + b) * 0.5 and refining red or splitting green only a triangle whose computed |det| / L is at least 2^-32 M, M its largest coordinate magnitude (the whole call refused otherwise, in Refine and Coarsen), so that (as proved in adapt_transfer.h) each red child's measure is within 2^-16 relative of a quarter of its parent's and each green cell's within 2^-18 of half its red leaf's, the children's union differing from the parent by at most that fraction of its measure; a vertex-in-cell check before commit (every vertex in a closed new cell caught); with coarsening and vertex value transfer (the old interpolant at a new vertex's recursive position, not at its stored coordinates). imce.kernels.mesh.adapt.red_green_mesh (tests/red_green_mesh_test.cc) shows: hand cases on the unit square of a red refinement (6 cells and 7 vertices written out, the green pair flagged), of a green cell marked (its red leaf refined red: 8 red cells, vertices 7 and 8) and of a closure (19 cells, 16 vertices, the 4 green cells by coordinates), each conforming; coarsening does not restore a red family with an unmarked child (each of the four tried), restores one whose four children are marked (the green pair need not be), and does not restore the closure-case family whose restored cell would have two refined neighbours (its four children alone marked: nothing changes), while with that neighbour's family marked too both are restored (13 cells with the green flags written in the test), and roots are never coarsened; after each of 6 random rounds on a 4 x 2 box of [0, 3] x [0, 1] the mesh is conforming (exact 128-bit integer predicates) with no repaired orientation, every red cell has 4^-level and every green cell half of that of its root's area within 1e-13 of the root's, the areas add up to 3 and the boundary to 8 within 1e-13, and the initial vertices keep their coordinates; coarsening everything, call after call, returns the initial mesh; refining at random and then coarsening, call after call, the cells of a level above that of the old cell holding their centroid restores the mesh over 3 rounds; vertex transfer over 5 refinements and 2 coarsenings: a linear function exact within 1e-14, an old vertex keeping its value exactly, a new vertex equal to the old piecewise linear function within 1e-14, and cell transfer refused with kInvalidState writing nothing; a non-dyadic mesh (the 2 x 2 box mesh with coordinates 0.1, 0.3, 0.7) over 6 random refinements and 3 coarsenings, every call accepted (neither the resolution bound nor the vertex-in-cell check refuses a cell of it), at least 3 levels deep and with cells merged, checked against long double values computed in the test from the stored coordinates (never through the transfer or CellMeasure): every vertex value of the linear field f = 0.25 + 1.5 x - 2 y after n transfers within (l + 1) 2^-53 M |a|_1 + (n + 1) 2^-50 F of f at the stored coordinates (l the maximum cell level, M the largest coordinate of the initial mesh, |a|_1 = 3.5, F = 0.25 + M |a|_1), and the total measure changed by at most (l + 1) 2^-48 M / rho_min of it in a call (rho_min the smallest |det| / L of the cells of both meshes, long double; bound 6 of adapt_transfer.h); just inside and just outside the bound (t = 2^-32 (1 +- 2^-10), M = 1, fixtures chosen so that the computed value is exact): the triangle (0, 0), (1, 0), (1/2, t) is refined red inside, its four children's long double measures adding up to the parent's within 2^-16 of it, and refused outside, refined red and split green (next to the triangle (0, 0), (1/2, -1), (1, 0) refined alone); with edges 2d long (d = 2^-52) at the origin, the triangle (0, 0), (2d, 0), (0, 2d) with corner values 0, 1, 2 of a linear field refined red: the three midpoints written in the test with values exactly 3/2, 1 and 1/2, and four children of area exactly d^2 / 2; refusals: quadrilaterals and the default mesh (kUnsupported), invalid limits (kInvalidArgument) and more vertices than max_entities (kOverflow) at construction; marks of the wrong size (kShape), a marked cell at the maximum level (kOverflow naming it), a result above max_entities (kOverflow), and with kNumerical (each checked by message) a triangle below the resolution bound (the edge (1, 0)-(1 + d, 0), the reviewer's triangle, the reviewer's four-vertex coarsening fixture, two disjoint triangles where a rounded midpoint would put the other's vertex inside a new edge, both triangles of the four-vertex fixture whose green cell's floating-point determinant would vanish, refined alone or together, the resolution triangle at the corner 1 instead of 0, and the triangle just outside the bound, red and green), and a new cell holding a vertex it does not have (a triangle with another's vertex on its edge), and a coarsening refused by the vertex-in-cell check (the reviewer's disjoint triangles (0, 1), (0, 0), (1, 1 + d) and (1/8, 1 + d), (3/8, 1 + d), (1/4, 5/4), the first refined red), each leaving the mesh (cells, vertices, green flags, levels, roots, root count and limits) and every field of the transfer unchanged.",
+      "status": "verified"
+    },
+    "CLM-MESH-ADAPT-TREE": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "9ebd2b72e8926765726c24899bbf1b95ee306a3c6c5dbb2183e2d553a0b5e3ca",
+        "kernels": "1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9",
+        "kernels/mesh": "94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd",
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "statement": "kernels.mesh.adapt (tree_mesh.h, adapt_transfer.h) gives quadtree and octree meshes (TreeMesh<2>, TreeMesh<3>) of a box split into roots, with leaves on an integer lattice of level 20, refinement with 2:1 balance across faces, edges and corners, hanging-node constraints, coarsening that keeps the balance, boundary faces, and vertex and cell value transfer (TransferVertexValues, TransferCellValues). imce.kernels.mesh.adapt.tree_mesh (tests/tree_mesh_test.cc) shows, with brute-force oracles written in the test: after every refinement and every coarsening of 6 (2D, roots 2 x 3) and 4 (3D, roots 1 x 2 x 1) random rounds and in every hand case, the leaf boxes lie inside the box and cover it exactly (128-bit lattice volume) without overlap, every pair of leaves that touch (by a face, an edge or a corner) differs by at most one level, every marked leaf is gone and its 2^D children are leaves, the vertices are exactly the set of leaf corners in increasing lattice order (axis D-1 most significant) with each leaf's corners in Morton order and coordinates equal to lo + (hi - lo) (g / (n 2^20)) bit for bit (compared as 64-bit patterns), the hanging vertices and their masters equal to those found by scanning every leaf (an edge midpoint with 2 masters of weight exactly 1/2, a face centre with 4 of weight exactly 1/4, masters sorted and not hanging, constraints sorted by vertex), the boundary faces exactly the leaf faces on the box boundary, each once, in order of leaf then face, with lattice areas adding up to the box surface, and each leaf measure the product of its extents (to 4 ulps); hand cases: a quadtree with 13 leaves (levels and anchors written out), 23 vertices and 5 hanging vertices with their masters in eighths, and an octree with 15 leaves, 46 vertices and 12 hanging vertices (3 face centres, 9 edge midpoints) with their masters; refining at random and then coarsening with exactly the leaves the refinement created marked restores the mesh (every leaf, anchor, level, corner, vertex, constraint and boundary face equal) in 2D and 3D over 4 rounds; a family whose merged cell would touch a leaf two levels finer is not merged, the family that waits for one later in the leaf order is merged in the same call, and a family with an unmarked child and a root are never merged; vertex transfer over 4 refinements and 2 coarsenings in 2D and 3D: a multilinear function exact at every vertex within 1e-14, values after transfer satisfying the constraints found by the oracle (each hanging vertex the mean of its masters, summed in increasing vertex number) within 1e-15, a kept vertex keeping its value exactly (on coarsening unless it now hangs), a new vertex equal to the old function within 1e-14 and the new function equal to the old one at 100 random points within 1e-13, coarsening a random field that satisfies the constraints changing the value of some vertex that starts to hang (by the oracle on the old and the new mesh), and ApplyConstraints on random values giving each hanging vertex the oracle's mean of its masters within 1e-15 and leaving every other vertex unchanged; cell transfer over 7 adaptations with independent random values on the leaves before each: a refined or kept cell takes the old value exactly, a merged one the mean of its 2^D children within 4 * 2^-52 (|sum| + 1), and the integral conserved within 64 * 2^-52 times the integral of |u|, with families of unequal values merged; the old and the new values may share storage (a refined root's 9 vertex values {0, 1, 2, 2, 3, 4, 4, 5, 6} from {0, 2, 4, 6} written over them, and a merged family's mean 3.5 written over the old values shifted by one); non-dyadic root boxes are refined: [0, s]^2, s the double 0.3, refined at its corner (0, 0) twenty times has, before each refinement and after the last (levels l = 0, ..., 20), the corner leaf of level l with far corner exactly (s 2^-l, s 2^-l) and leaf measures (long double, from the corners) adding up to s^2 within 2^-46 of it, and [0, 0.3] x [0.1, 0.7] refined uniformly three times has 64 leaves of level 3 with distinct anchors in [0, 8)^2, each corner within 2^-52 on each axis of lo + (hi - lo) (i + bit) / 8 (i the anchor, bit the corner's offset; long double from the double endpoints), and leaf measures adding up to (hi_0 - lo_0)(hi_1 - lo_1) within 2^-46 of it; 20 refinements towards a corner reach level 20 with coordinates 2^-20, and the next is refused with kOverflow naming the maximum level; refusals, each leaving the mesh and every field of the transfer unchanged: marks of the wrong size (kShape), a marked leaf at the maximum level and a result above max_entities leaves or vertices (kOverflow), values of the wrong size (kShape, the values unchanged); MakeTreeMesh refuses bounds that are NaN, infinite or outside [2^-500, 2^500] in magnitude (nonzero), lower >= upper and invalid limits (kInvalidArgument), root counts outside [1, 2^20] (kShape) and more cells or corners than max_entities (kOverflow); the transfer functions refuse inputs or outputs of the wrong size (kShape), a source outside the old values, first or last, in vertex and in cell rows (kIndex) and missing cell rows (kInvalidState), writing nothing.",
+      "status": "verified"
+    }
+  },
+  "commit": "589932bbac6fba24d412cc02fd48fdacb604e726",
+  "context": "CTX-K-MESH-ADAPT",
+  "context_hash": "5e9263177a7aaa817e7df1d8d3146b6f6bb607b97390637f3735467d534925bb",
+  "evidence": {
+    "EVD-MESH-ADAPT-DEBUG-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "d5895a413f2247c43315c70eac0f6a43fd983bcbc1c1d9bde9d91842afafb9da"
+      ],
+      "tested_inputs": {
+        "kernels": "1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9",
+        "kernels/mesh": "94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd",
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-ADAPT-DEBUG-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "a2740f4788f85e7c991f297a2d5cdacb4c2b82a8dde0bcb81f4b2320d7d83579"
+      ],
+      "tested_inputs": {
+        "kernels": "1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9",
+        "kernels/mesh": "94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd",
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-ADAPT-RELEASE-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "c42f52a11e9c439032e1ece7aae329bd78fce3983a28da0d7ea1a6d70626c262"
+      ],
+      "tested_inputs": {
+        "kernels": "1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9",
+        "kernels/mesh": "94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd",
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-ADAPT-RELEASE-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "04edb70d531764e75489804f0d60a2293e7788deb221588c8ce5cd685e0238b4"
+      ],
+      "tested_inputs": {
+        "kernels": "1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9",
+        "kernels/mesh": "94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd",
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-ADAPT-REVIEW-6": {
+      "by": "codex",
+      "sources": [
+        "d5f8ea79e0f38cb3c477f77517cd9751fe51953431fe2f08adb39f8db5234a8f"
+      ],
+      "tested_inputs": {
+        "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a",
+        "research/interfaces/mesh_adapt.json": "081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a"
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-30T00:45:25+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-K-MESH-QUAD": "1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f",
+    "CTX-K-MESH-SIMPLEX": "6bf8bce04196009f57114eda48a1fb7bb45ad9b44aa345cba2ba1e583560fb3b"
+  },
+  "manifest_hash": "dad4c5ac0bf6c8ec53371c8f53a2e9c74f68b9443d4fe6ae2752ad60001df8e2",
+  "outputs": {
+    "kernels/mesh/adapt": "08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a"
+  },
+  "overlaps": {}
+}

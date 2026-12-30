@@ -1,0 +1,76 @@
+kind: Evidence
+id: EVD-MESH-ADAPT-RELEASE-GCC-2
+type: test
+by: claude
+verdict: pass
+commit: 45ecd0343e77e39b3d3aa63051d723bdf28871f0
+command: rm -rf build/cpu-release-g++-15 && export CXX=g++-15 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release --timeout 7200 && ctest --test-dir build/cpu-release-g++-15
+  --timeout 7200 -R '^imce[.]kernels[.]mesh[.]adapt[.]' -V
+recorded_at: '2026-12-29T23:32:01+00:00'
+sources:
+- path: .imce-evidence/CTX-K-MESH-ADAPT/release-gcc-2.log
+  sha256: 04edb70d531764e75489804f0d60a2293e7788deb221588c8ce5cd685e0238b4
+  size: 154327
+  excerpt: '253: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-release-g++-15"
+    "--target" "imce_kernels_mesh_adapt_no_exceptions"
+
+    253: Test timeout computed to be: 7200
+
+    4/6 Test #253: imce.kernels.mesh.adapt.no_exceptions ....   Passed    0.10 sec
+
+    test 254
+
+    254: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/mesh/adapt/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-release-g++-15" "-DWORK=<remote>/work/build/cpu-release-g++-15/kernel
+
+    254: Test timeout computed to be: 7200
+
+    254: doxygen exit: 0
+
+    5/6 Test #254: imce.kernels.mesh.adapt.docs .............   Passed    0.14 sec
+
+    test 255
+
+    255: Test command: /usr/bin/cmake "-DJSON=<remote>/work/research/interfaces/mesh_adapt.json"
+    "-DINCLUDE=<remote>/work/kernels/mesh/adapt/include" "-P" "<remote>/work/kernels/mesh/adapt/cmake/check_interface.cmake"
+
+    255: Test timeout computed to be: 7200
+
+    6/6 Test #255: imce.kernels.mesh.adapt.interface ........   Passed    0.06 sec
+
+    The following tests passed:
+
+    100% tests passed out of 6
+
+    Label Time Summary:
+
+    docs       =   0.14 sec*proc (1 test)
+
+    kernels    =   0.68 sec*proc (6 tests)
+
+    Total Test time (real) =   0.71 sec
+
+    == imce-os remote 98596ed30a0b4d840b5e98ab4b938aa1 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 1d4fb3d2654e97afb1d6a071f85ecf1506cfaa7f55e21ceaa165bfb4e0f2ea87
+    on the host before and after'
+tested_inputs:
+  kernels: 1eb5e97bfdf45eb867311f66584280bcf63700315db5605555d6b6c6d5169bf9
+  kernels/mesh: 94a170ac4235316971d8a7dbebf1fc84ff563509653c3268c9c6beb877eee7dd
+  kernels/mesh/adapt: 08f62adc00275be35c22387a2f9c621cb36ec2b9832d17cb4cd1285866e55f6a
+  research/interfaces/mesh_adapt.json: 081b3f6cd3f664b3ab66bc856cf74d420ce78ccdcd968f9f1ca564a93ad00554
+supports:
+- CLM-MESH-ADAPT-TREE
+- CLM-MESH-ADAPT-BISECTION
+- CLM-MESH-ADAPT-RED-GREEN
+claim_specs:
+  CLM-MESH-ADAPT-TREE: baf9e1d434fabc989604248cd6dce5a7a0ff31cc1630f87e026f8e2d9f6997ab
+  CLM-MESH-ADAPT-BISECTION: 943e04823713587b22d4836ccbb4cc43e3e390fd1112c5695625e41d57670f36
+  CLM-MESH-ADAPT-RED-GREEN: 57ea613e7feb6ca1e08a0b048001d29c8a559a1367f3d51235a1b25f86bc0de0
+config: gcc-15
+input_exports:
+  CTX-K-MESH-SIMPLEX: 6bf8bce04196009f57114eda48a1fb7bb45ad9b44aa345cba2ba1e583560fb3b
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: ce122bd9773eac288e509651a440423174f4ae1b15b88e4b567398f036c2c31c
