@@ -152,6 +152,10 @@ TYPED_TEST(Failures, AShiftAtAnEigenvalueFailsTheInnerSolve) {
   o.which = EigenWhich::kNearestShift;
   o.shift = near;
   o.relative_tolerance = TauR<T>();
+  // Next to the eigenvalue a tighter inner solve stagnates at its true
+  // residual floor, which the rounding of the build decides (fused
+  // multiply-adds on x86-64-v3); inverse iteration needs no tighter one.
+  o.inner_tolerance = 1e-4;
   const Call<T> run = Solve<T>(op.op, o, false);
   EXPECT_TRUE(run.status.ok()) << run.status.message();
   EXPECT_TRUE(CheckAll<T>(a, nullptr, run.out, {Cx(3.0L, 0.0L)}, o.which, near,

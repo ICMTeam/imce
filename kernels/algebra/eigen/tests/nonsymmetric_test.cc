@@ -103,6 +103,12 @@ TYPED_TEST(Nonsymmetric, ArnoldiFindsRealValuesAndConjugatePairs) {
     o.shift = c.sigma;
     o.count = c.count;
     o.relative_tolerance = TauR<T>();
+    // In float the default inner tolerance 1e-4 is at the residual floor
+    // of A - 0.7 I: with fused multiply-adds (x86-64-v3) an inner GMRES
+    // stagnates there. 1e-3 leaves a margin of ten.
+    if (std::same_as<T, float> && c.which == EigenWhich::kNearestShift) {
+      o.inner_tolerance = 1e-3;
+    }
     const Call<T> run = Solve<T>(op.op, o, true);
     ExpectConverged(run, c.count);
     const std::vector<Cx> wanted =

@@ -90,7 +90,8 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   on S D S^-1 of order 32, S unit upper bidiagonal and D with 2 +- 3i, 7, -6, -1
   +- 4i and the reals (i - 13)/16: Arnoldi by largest magnitude (4 and 3 pairs,
   the latter ending inside a conjugate pair), largest real (3), smallest real (2)
-  and nearest 0.7 (3), each conjugate pair returned as exact conjugates (value and
+  and nearest 0.7 (3; inner tolerance 1e-3 in float, where the default 1e-4 is at the
+  residual floor and an inner GMRES stagnates with fused multiply-adds), each conjugate pair returned as exact conjugates (value and
   vector); power iteration finds 7 (imaginary part 0) and inverse iteration with
   sigma = -5.5 finds -6; with B = diag(b) and A = B S D S^-1 (eigenvalues those
   of D), Arnoldi by largest magnitude, largest real and nearest 3 (3 pairs each),
@@ -163,7 +164,9 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   kNotConverged with fewer than 2 converged, both counts checked; a shift exactly
   at the eigenvalue 3 of diag(1, ..., 32) ends inverse iteration, Lanczos and Arnoldi
   with kInnerSolve and an inner outcome other than converged, while the shift 3
-  (1 + 2^-40) (double) or 3 (1 + 2^-10) (float) converges to 3; B = -I gives kIndefinite
+  (1 + 2^-40) (double) or 3 (1 + 2^-10) (float) converges to 3 with inner tolerance 1e-4
+  (a tighter inner solve there stagnates at its residual floor, depending on the build
+  rounding); B = -I gives kIndefinite
   for power, inverse, Lanczos and LOBPCG; an operator writing NaN gives kNotFinite
   (or kInnerSolve for inverse iteration) and an operator failing is returned unchanged
   (kProvider with its message) for every method; an operator failing with kNumerical
@@ -201,15 +204,10 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   the tests show), or where an intermediate overflows or underflows (docs/OS.md,
   Numeric domain); the tests are what these cases show, not a proof that no other
   input is mishandled.'
-status: verified
+status: proposed
 inputs:
 - kernels/algebra/eigen
-evidence:
-- EVD-EIGEN-DEBUG-GCC-1
-- EVD-EIGEN-DEBUG-CLANG-1
-- EVD-EIGEN-RELEASE-GCC-1
-- EVD-EIGEN-RELEASE-CLANG-1
-- EVD-EIGEN-REVIEW-7
+evidence: []
 input_hashes:
   claim: 5fae339c44d0ef32a2afa00f6fa1532783c9816fe878bf5467160abe0bf6be2f
   kernels: 8f764cd157bef6335fe4853a34b05bb776dfcaf1488681a0ed8d3252cb286dcc
