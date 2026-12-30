@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-MULTIGRID-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 8d9cbdb70af968c1c1bbb67513130674b2e45276
+command: tools/imce-os review CTX-K-MULTIGRID --notes notes2.md
+recorded_at: '2026-12-30T12:26:28+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MULTIGRID/review-8d9cbdb.md
+  sha256: acfd2268ad112bbb75e6bead4e6bc690d71330ba5795d2f256b60f4589d33a4d
+tested_inputs:
+  kernels/algebra/multigrid: 6d458c49410e2488ace8a426e1e68c0384ba87a867f2d34275fabcf320a8b452
+supports:
+- CLM-MULTIGRID-METHODS
+claim_specs:
+  CLM-MULTIGRID-METHODS: 75d28615c8a5ef28172305d599f0018029e1f7e7ea03e574a89241d695aab6db
+input_exports:
+  CTX-K-PRECOND: 8d970d62134fa698c02fd4fe3bd78d7695d44dac0414846a89a74552b4aec230
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 8a8643f09a97f6b7819b70bcf791d659f87161efd46b7d9c7fafccb26f3f1e4c
