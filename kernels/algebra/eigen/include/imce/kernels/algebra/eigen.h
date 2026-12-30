@@ -77,16 +77,16 @@
  *    @f$\|x\|_2 = 1@f$ (for a complex vector @f$x = x_r + i x_i@f$,
  *    @f$x^H B x = x_r^T B x_r + x_i^T B x_i = 1@f$), the scale formed in
  *    `double` and the vector rounded to `T`;
- * 2. its sign is fixed: with @f$M = \max_i |x_i|@f$, the first element
- *    with @f$|x_i| \ge (1 - 2^{-10}) M@f$ (the modulus for a complex
- *    vector) is made positive (a complex vector is multiplied by the unit
- *    number that makes it real and positive, and its imaginary part there
- *    is set to 0). For a complex vector the element is chosen before this
- *    multiplication, whose rounding to `T` changes each modulus by less
- *    than a relative @f$2^{-20}@f$: in the returned vector that element is
- *    real and positive, its modulus at least @f$(1 - 2^{-10})(1 -
- *    2^{-20}) M@f$, and every earlier modulus below @f$(1 - 2^{-10})(1 +
- *    2^{-20}) M@f$ (@f$M@f$ of the returned vector);
+ * 2. its sign is fixed: with @f$M = \max_i |x_i|@f$, for a real vector
+ *    the first element with @f$|x_i| \ge (1 - 2^{-10}) M@f$ is made
+ *    positive. A complex vector is multiplied by a unit number that makes
+ *    one element real and positive (its imaginary part there set to 0);
+ *    the rounding of this multiplication to `T` changes each modulus by
+ *    less than a relative @f$2^{-20}@f$, so what is guaranteed is only a
+ *    property of the returned vector: that element is real and positive,
+ *    its modulus at least @f$(1 - 2^{-10})(1 - 2^{-20}) M@f$, and every
+ *    earlier modulus below @f$(1 - 2^{-10})(1 + 2^{-20}) M@f$ (@f$M@f$ of
+ *    the returned vector);
  * 3. @f$\lambda@f$ is the Rayleigh quotient @f$x^H A x / x^H B x@f$ of
  *    that rounded vector, evaluated from Apply() in `double`;
  * 4. its residual @f$\rho = \|A x - \lambda B x\|_2@f$ is evaluated in
