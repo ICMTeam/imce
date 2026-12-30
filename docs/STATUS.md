@@ -6,18 +6,18 @@ Updated 2026-12-30 · target IMCE v1.0 by 2027-07-11 (193 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 137.5 of 394 node-days (35 %) |
-| Nodes glued | 60 of 145 |
+| Work glued | 140.5 of 394 node-days (36 %) |
+| Nodes glued | 61 of 145 |
 | Remaining critical path | 64 node-days |
-| Remaining work over 3 parallel lanes | 85.5 days |
-| Forecast | on track (85.5 of 193 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 84.5 days |
+| Forecast | on track (84.5 of 193 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
-| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 13/18 | no |
+| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 14/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
@@ -103,7 +103,7 @@ Updated 2026-12-30 · target IMCE v1.0 by 2027-07-11 (193 calendar days left)
 | CTX-K-FDM | M2 | 3.5 | · planned | kernels.space: finite differences in 1D to 3D |
 | CTX-K-FVM | M2 | 4 | · planned | kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes |
 | CTX-K-KRYLOV | M1 | 3.5 | ✅ glued | kernels.algebra: Krylov solvers |
-| CTX-K-EIGEN | M1 | 3 | · planned | kernels.algebra: large eigenproblems |
+| CTX-K-EIGEN | M1 | 3 | ✅ glued | kernels.algebra: large eigenproblems |
 | CTX-K-NONLINEAR | M1 | 3.5 | ✅ glued | kernels.algebra: nonlinear solvers |
 | CTX-K-OPTIMIZE | M1 | 3.5 | · planned | kernels.optimize: optimisation |
 | CTX-K-PRECOND | M1 | 3 | ✅ glued | kernels.algebra: preconditioners |
@@ -189,24 +189,24 @@ CTX-K-BASIS → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → 
 - start CTX-K-FDM (M2): kernels.space: finite differences in 1D to 3D
 - start CTX-K-AP-COMPOSITIONS (M3): Explicit, IMEX and diffusion-AP compositions
 - start CTX-K-OPTIMIZE (M1): kernels.optimize: optimisation
-- start CTX-K-EIGEN (M1): kernels.algebra: large eigenproblems
+- start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-30T00:45:25+00:00 | glue | CTX-K-MESH-ADAPT | dad4c5ac0bf6c8ec53371c8f53a2e9c74f68b9443d4fe6ae2752ad60001df8e2 |
-| 2026-12-30T00:45:15+00:00 | claim:seal | CTX-K-MESH-ADAPT | CLM-MESH-ADAPT-RED-GREEN |
-| 2026-12-30T00:45:15+00:00 | claim:seal | CTX-K-MESH-ADAPT | CLM-MESH-ADAPT-BISECTION |
-| 2026-12-30T00:45:14+00:00 | claim:seal | CTX-K-MESH-ADAPT | CLM-MESH-ADAPT-TREE |
-| 2026-12-30T00:37:57+00:00 | evidence:pass | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-RELEASE-CLANG-2 test by claude |
-| 2026-12-30T00:14:19+00:00 | evidence:pass | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-DEBUG-CLANG-2 test by claude |
-| 2026-12-29T23:32:02+00:00 | evidence:pass | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-RELEASE-GCC-2 test by claude |
-| 2026-12-29T23:08:54+00:00 | evidence:pass | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-DEBUG-GCC-2 test by claude |
-| 2026-12-29T22:26:01+00:00 | evidence:pass | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-REVIEW-6 review by codex |
-| 2026-12-29T22:17:39+00:00 | evidence:fail | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-REVIEW-5 review by codex |
-| 2026-12-29T22:07:01+00:00 | evidence:fail | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-REVIEW-4 review by codex |
-| 2026-12-29T21:17:11+00:00 | evidence:pass | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-REVIEW-3 review by codex |
-| 2026-12-29T20:57:28+00:00 | evidence:fail | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-REVIEW-2 review by codex |
-| 2026-12-29T20:22:49+00:00 | evidence:fail | CTX-K-MESH-ADAPT | EVD-MESH-ADAPT-REVIEW-1 review by codex |
-| 2026-12-29T19:01:33+00:00 | status:active | CTX-K-MESH-ADAPT |  |
+| 2026-12-30T10:38:11+00:00 | glue | CTX-K-EIGEN | f28f2e5bebc042ef479d92d7ed73159e410e44de05c936e98059384dbbe4ef0c |
+| 2026-12-30T10:38:08+00:00 | status:active | CTX-K-EIGEN |  |
+| 2026-12-30T10:37:57+00:00 | claim:seal | CTX-K-EIGEN | CLM-EIGEN-METHODS |
+| 2026-12-30T10:37:42+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-CLANG-2 test by claude |
+| 2026-12-30T10:12:43+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-GCC-2 test by claude |
+| 2026-12-30T09:23:01+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-CLANG-2 test by claude |
+| 2026-12-30T08:38:58+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-GCC-2 test by claude |
+| 2026-12-30T07:54:18+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-REVIEW-8 review by codex |
+| 2026-12-30T07:17:27+00:00 | glue | CTX-K-EIGEN | 6d9bd43413f546dcccea900be404b650d26bf39a16d692f9e4a97e9c9f70b62f |
+| 2026-12-30T07:17:20+00:00 | claim:seal | CTX-K-EIGEN | CLM-EIGEN-METHODS |
+| 2026-12-30T07:17:06+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-CLANG-1 test by claude |
+| 2026-12-30T06:51:21+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-RELEASE-GCC-1 test by claude |
+| 2026-12-30T06:26:16+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-CLANG-1 test by claude |
+| 2026-12-30T05:41:44+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-DEBUG-GCC-1 test by claude |
+| 2026-12-30T04:57:19+00:00 | evidence:pass | CTX-K-EIGEN | EVD-EIGEN-REVIEW-7 review by codex |
