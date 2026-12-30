@@ -20,6 +20,7 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/linalg/blas_options.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/foundation/sparse/sparse_formats.h"
@@ -30,10 +31,11 @@
 namespace imce {
 namespace {
 
+using multigrid_test::BitsOf;
 using multigrid_test::Csr;
+using multigrid_test::CsrBits;
 using multigrid_test::HostVector;
 using multigrid_test::ModelProblem;
-using multigrid_test::Values;
 
 template <class T>
 class RefusalsTest : public ::testing::Test {};
@@ -95,21 +97,19 @@ void ExpectSetupRefused(const MultigridOptions& o,
                         const AlgebraicMultigridOptions& ao, ErrorCode code,
                         bool geometric) {
   const CsrMatrix<T> a = Problem<T>();
-  const std::vector<T> before(a.values().data(),
-                              a.values().data() + a.entries());
+  const CsrBits before = BitsOf(a);
   MultigridReport r = Sentinel();
   if (geometric) {
     const Result<Multigrid<T>> m =
         MakeGeometricMultigrid<T>(a, MultigridGrid{1, {kSide, 1, 1}}, o, &r);
     EXPECT_EQ(m.status().code(), code);
     ExpectSentinel(r);
+    EXPECT_EQ(BitsOf(a), before);
   }
   const Result<Multigrid<T>> m = MakeAlgebraicMultigrid<T>(a, ao, o, &r);
   EXPECT_EQ(m.status().code(), code);
   ExpectSentinel(r);
-  const std::vector<T> after(a.values().data(),
-                             a.values().data() + a.entries());
-  EXPECT_EQ(before, after);
+  EXPECT_EQ(BitsOf(a), before);
 }
 
 template <class T>
@@ -263,24 +263,27 @@ TYPED_TEST(RefusalsTest, MatrixAndGrid) {
   const AlgebraicMultigridOptions ao;
   // Not square.
   const CsrMatrix<T> wide = Csr<T>(2, 3, {{0, 0, 1.0}, {1, 1, 1.0}});
+  const CsrBits wide_bits = BitsOf(wide);
   MultigridReport r = Sentinel();
   EXPECT_EQ(MakeGeometricMultigrid<T>(wide, MultigridGrid{1, {2, 1, 1}}, o, &r)
                 .status()
                 .code(),
             ErrorCode::kShape);
   ExpectSentinel(r);
+  EXPECT_EQ(BitsOf(wide), wide_bits);
   EXPECT_EQ(MakeAlgebraicMultigrid<T>(wide, ao, o, &r).status().code(),
             ErrorCode::kShape);
   ExpectSentinel(r);
+  EXPECT_EQ(BitsOf(wide), wide_bits);
   // Grids.
   const CsrMatrix<T> a = Problem<T>();
-  const std::vector<T> before(a.values().data(),
-                              a.values().data() + a.entries());
+  const CsrBits before = BitsOf(a);
   const auto grid = [&](const MultigridGrid& g, ErrorCode code) {
     MultigridReport x = Sentinel();
     EXPECT_EQ(MakeGeometricMultigrid<T>(a, g, o, &x).status().code(), code)
         << g.dimension << " " << g.points[0];
     ExpectSentinel(x);
+    EXPECT_EQ(BitsOf(a), before);
   };
   grid(MultigridGrid{0, {15, 1, 1}}, ErrorCode::kInvalidArgument);
   grid(MultigridGrid{-1, {15, 1, 1}}, ErrorCode::kInvalidArgument);
@@ -291,9 +294,6 @@ TYPED_TEST(RefusalsTest, MatrixAndGrid) {
   grid(MultigridGrid{1, {14, 1, 1}}, ErrorCode::kShape);
   grid(MultigridGrid{2, {15, 2, 1}}, ErrorCode::kShape);
   grid(MultigridGrid{3, {std::int64_t{1} << 62, 4, 1}}, ErrorCode::kShape);
-  const std::vector<T> after(a.values().data(),
-                             a.values().data() + a.entries());
-  EXPECT_EQ(before, after);
   // Directions beyond the dimension are not read; 3 x 5 x 1 is 15.
   EXPECT_TRUE(
       MakeGeometricMultigrid<T>(a, MultigridGrid{1, {15, 0, -3}}, o, nullptr)
@@ -311,29 +311,45 @@ TYPED_TEST(RefusalsTest, MatrixAndGrid) {
   EXPECT_EQ(r.grid_complexity, 0.0);
 }
 
-// The fixture of the solve refusals: a hierarchy, b and x.
+// Coarsening down to one unknown (15, 7, 3, 1 on the 1D grid).
+MultigridOptions Deep() {
+  MultigridOptions o;
+  o.max_coarse_order = 1;
+  return o;
+}
+
+// The fixture of the solve refusals: a hierarchy of four levels, b and x.
 template <class T>
 struct Solve {
   Solve()
       : a(Problem<T>()),
-        m(std::move(MakeGeometricMultigrid<T>(a,
-                                              MultigridGrid{1, {kSide, 1, 1}},
-                                              MultigridOptions{}, nullptr))
+        m(std::move(MakeGeometricMultigrid<T>(
+                        a, MultigridGrid{1, {kSide, 1, 1}}, Deep(), nullptr))
               .value()),
         b(HostVector<T>(multigrid_test::PseudoRandom(kSide, 1))),
         x(HostVector<T>(multigrid_test::PseudoRandom(kSide, 2))) {}
 
-  // Runs the refused call and checks the report, b and x unchanged.
+  // Runs the refused call and checks the report, b, x, every array in
+  // `extra`, the matrix and every matrix of the hierarchy unchanged, bit
+  // for bit.
   template <class Call>
-  void Expect(Call call, ErrorCode code) {
+  void Expect(Call call, ErrorCode code,
+              const std::vector<const Array<T, 1>*>& extra = {}) {
     MultigridSolveReport r;
     r.outcome = MultigridOutcome::kMaxCycles;
     r.cycles = 5;
     r.threshold = 6.0;
     r.residual_norms = {7.0, 8.0};
     r.visits[0] = 9;
-    const std::vector<double> b0 = Values(b);
-    const std::vector<double> x0 = Values(x);
+    const std::vector<std::uint64_t> b0 = BitsOf(b);
+    const std::vector<std::uint64_t> x0 = BitsOf(x);
+    std::vector<std::vector<std::uint64_t>> e0;
+    e0.reserve(extra.size());
+    for (const Array<T, 1>* e : extra) {
+      e0.push_back(BitsOf(*e));
+    }
+    const CsrBits a0 = BitsOf(a);
+    const std::vector<CsrBits> m0 = BitsOf(m);
     EXPECT_EQ(call(r).code(), code);
     EXPECT_EQ(r.outcome, MultigridOutcome::kMaxCycles);
     EXPECT_EQ(r.cycles, 5);
@@ -343,8 +359,13 @@ struct Solve {
     for (std::size_t k = 1; k < r.visits.size(); ++k) {
       EXPECT_EQ(r.visits[k], 0);
     }
-    EXPECT_EQ(Values(b), b0);
-    EXPECT_EQ(Values(x), x0);
+    EXPECT_EQ(BitsOf(b), b0);
+    EXPECT_EQ(BitsOf(x), x0);
+    for (std::size_t k = 0; k < extra.size(); ++k) {
+      EXPECT_EQ(BitsOf(*extra[k]), e0[k]);
+    }
+    EXPECT_EQ(BitsOf(a), a0);
+    EXPECT_EQ(BitsOf(m), m0);
   }
 
   CsrMatrix<T> a;
@@ -423,17 +444,18 @@ TYPED_TEST(RefusalsTest, SolveVectors) {
   using T = TypeParam;
   Solve<T> s;
   const auto both = [&](const Multigrid<T>& m, const ReadOnlyArrayView<T, 1>& b,
-                        const ArrayView<T, 1>& x, ErrorCode code) {
+                        const ArrayView<T, 1>& x, ErrorCode code,
+                        const std::vector<const Array<T, 1>*>& extra = {}) {
     s.Expect(
         [&](MultigridSolveReport& r) {
           return SolveMultigrid<T>(m, b, x, MultigridSolveOptions{}, r);
         },
-        code);
+        code, extra);
     s.Expect(
         [&](MultigridSolveReport& r) {
           return SolveFullMultigrid<T>(m, b, x, FullMultigridOptions{}, r);
         },
-        code);
+        code, extra);
   };
   // A hierarchy without levels.
   const Multigrid<T> none;
@@ -441,8 +463,8 @@ TYPED_TEST(RefusalsTest, SolveVectors) {
   both(none, s.b.view(), s.x.view(), ErrorCode::kInvalidArgument);
   // Other extents.
   Array<T, 1> shorter = HostVector<T>(std::vector<double>(kSide - 1, 0.0));
-  both(s.m, shorter.view(), s.x.view(), ErrorCode::kShape);
-  both(s.m, s.b.view(), shorter.view(), ErrorCode::kShape);
+  both(s.m, shorter.view(), s.x.view(), ErrorCode::kShape, {&shorter});
+  both(s.m, s.b.view(), shorter.view(), ErrorCode::kShape, {&shorter});
   // Device-labelled views of the host arrays.
   const ArrayView<T, 1> db =
       Labelled<T>(s.b.view().data(), kSide, MemorySpace::kDevice);
@@ -452,6 +474,113 @@ TYPED_TEST(RefusalsTest, SolveVectors) {
   both(s.m, s.b.view(), dx, ErrorCode::kMemoryAccess);
   // b and x in the same memory.
   both(s.m, s.x.view(), s.x.view(), ErrorCode::kInvalidArgument);
+}
+
+// b or x in the memory of the report: the residual norms (double) or, on
+// a problem of order 1, the threshold; each solve refuses before writing,
+// and the report, the other vector and the hierarchy stay as they were.
+TEST(RefusalsReportTest, VectorsInTheReport) {
+  const CsrMatrix<double> a = Problem<double>();
+  Result<Multigrid<double>> m = MakeGeometricMultigrid<double>(
+      a, MultigridGrid{1, {kSide, 1, 1}}, MultigridOptions{}, nullptr);
+  ASSERT_TRUE(m.ok());
+  const CsrMatrix<double> one = Csr<double>(1, 1, {{0, 0, 2.0}});
+  Result<Multigrid<double>> m1 =
+      MakeAlgebraicMultigrid<double>(one, {}, MultigridOptions{}, nullptr);
+  ASSERT_TRUE(m1.ok());
+  Array<double, 1> v =
+      HostVector<double>(multigrid_test::PseudoRandom(kSide, 4));
+  Array<double, 1> v1 = HostVector<double>({3.0});
+  const std::vector<CsrBits> h0 = BitsOf(*m);
+  const std::vector<CsrBits> h1 = BitsOf(*m1);
+  const auto check = [&](bool small, bool as_b) {
+    for (int solve = 0; solve < 2; ++solve) {
+      MultigridSolveReport r;
+      r.cycles = 5;
+      r.threshold = 6.0;
+      r.residual_norms = multigrid_test::PseudoRandom(kSide, 7);
+      const std::vector<double> norms0 = r.residual_norms;
+      Array<double, 1>& other = small ? v1 : v;
+      const std::vector<std::uint64_t> other0 = BitsOf(other);
+      const index_t n = small ? 1 : kSide;
+      double* inside = small ? &r.threshold : r.residual_norms.data();
+      const ArrayView<double, 1> in =
+          Labelled<double>(inside, n, MemorySpace::kHost);
+      const ReadOnlyArrayView<double, 1> b =
+          as_b ? ReadOnlyArrayView<double, 1>(in)
+               : ReadOnlyArrayView<double, 1>(other.view());
+      const ArrayView<double, 1> x = as_b ? other.view() : in;
+      const Multigrid<double>& h = small ? *m1 : *m;
+      const Status st =
+          solve == 0
+              ? SolveMultigrid<double>(h, b, x, MultigridSolveOptions{}, r)
+              : SolveFullMultigrid<double>(h, b, x, FullMultigridOptions{}, r);
+      EXPECT_EQ(st.code(), ErrorCode::kInvalidArgument)
+          << small << as_b << solve;
+      EXPECT_EQ(r.cycles, 5);
+      EXPECT_EQ(r.threshold, 6.0);
+      EXPECT_EQ(r.residual_norms, norms0);
+      EXPECT_EQ(r.outcome, MultigridOutcome::kNotRun);
+      EXPECT_EQ(BitsOf(other), other0);
+      EXPECT_EQ(BitsOf(*m), h0);
+      EXPECT_EQ(BitsOf(*m1), h1);
+    }
+  };
+  for (const bool small : {false, true}) {
+    for (const bool as_b : {false, true}) {
+      check(small, as_b);
+    }
+  }
+}
+
+// b or x in the hierarchy's storage (the values of A_0, P_0 or R_0) is
+// refused by both solves, and an output of the preconditioner there by
+// Apply() and Diagonal(), all leaving the hierarchy unchanged.
+TYPED_TEST(RefusalsTest, VectorsInTheHierarchy) {
+  using T = TypeParam;
+  Solve<T> s;
+  ASSERT_GE(s.m.levels(), 2);
+  for (const CsrMatrix<T>* c :
+       {&s.m.matrix(0), &s.m.prolongation(0), &s.m.restriction(0)}) {
+    ASSERT_GE(c->entries(), kSide);
+    const ArrayView<T, 1> in =
+        Labelled<T>(c->values().data(), kSide, MemorySpace::kHost);
+    for (int solve = 0; solve < 2; ++solve) {
+      s.Expect(
+          [&](MultigridSolveReport& r) {
+            return solve == 0
+                       ? SolveMultigrid<T>(s.m, s.b.view(), in,
+                                           MultigridSolveOptions{}, r)
+                       : SolveFullMultigrid<T>(s.m, s.b.view(), in,
+                                               FullMultigridOptions{}, r);
+          },
+          ErrorCode::kInvalidArgument);
+      s.Expect(
+          [&](MultigridSolveReport& r) {
+            return solve == 0
+                       ? SolveMultigrid<T>(s.m, in, s.x.view(),
+                                           MultigridSolveOptions{}, r)
+                       : SolveFullMultigrid<T>(s.m, in, s.x.view(),
+                                               FullMultigridOptions{}, r);
+          },
+          ErrorCode::kInvalidArgument);
+    }
+    for (const MultigridCycle cycle :
+         {MultigridCycle::kV, MultigridCycle::kW, MultigridCycle::kF}) {
+      Result<MultigridPreconditioner<T>> pc =
+          MakeMultigridPreconditioner<T>(s.m, cycle);
+      ASSERT_TRUE(pc.ok());
+      const std::vector<CsrBits> h0 = BitsOf(s.m);
+      const std::vector<std::uint64_t> b0 = BitsOf(s.b);
+      EXPECT_TRUE(pc->SharesMemoryWith(in));
+      EXPECT_FALSE(pc->SharesMemoryWith(s.x.view()));
+      EXPECT_EQ(pc->Apply(Transpose::kNo, T{1}, s.b.view(), T{0}, in).code(),
+                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(pc->Diagonal(in).code(), ErrorCode::kInvalidArgument);
+      EXPECT_EQ(BitsOf(s.m), h0);
+      EXPECT_EQ(BitsOf(s.b), b0);
+    }
+  }
 }
 
 TYPED_TEST(RefusalsTest, Preconditioner) {

@@ -28,8 +28,11 @@
 #include <cstdint>
 #include <vector>
 
+#include "imce/foundation/array/array.h"
 #include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/linalg/blas_options.h"
 #include "imce/foundation/sparse/sparse_formats.h"
 #include "imce/kernels/algebra/algebraic_multigrid.h"
 #include "imce/kernels/algebra/multigrid.h"
@@ -38,10 +41,12 @@
 namespace imce {
 namespace {
 
+using multigrid_test::BitsOf;
 using multigrid_test::Csr;
 using multigrid_test::Dense;
 using multigrid_test::EntriesOf;
 using multigrid_test::Entry;
+using multigrid_test::HostVector;
 using multigrid_test::MaxAbs;
 using multigrid_test::ModelProblem;
 using multigrid_test::Product;
@@ -306,6 +311,85 @@ TYPED_TEST(AmgTest, AggregationStrengthAndIsolatedPoints) {
             alone->prolongation(0).row_offsets().data()[3]);
 }
 
+TYPED_TEST(AmgTest, ClassicalStrengthAtItsThreshold) {
+  using T = TypeParam;
+  // The path with a_01 = a_23 = -2, a_12 = -1, a_ii = 4. With theta = 1/2,
+  // -a_12 = 1 equals 1/2 of the largest negative magnitude 2 of rows 1 and
+  // 2 and is strong: S = {1}, {0, 2}, {1, 3}, {2}, lambda = 1, 2, 2, 1;
+  // 1 becomes C, 0 and 2 F (lambda_3 rises to 2), then 3 is C. Row 0:
+  // alpha = 1, w = 2/4; row 2: alpha = (-1 - 2) / (-1 - 2) = 1, weights
+  // 1/4 and 2/4. Above 1/2 (and at 1) it is weak: S = {1}, {0}, {3}, {2},
+  // every lambda 1; 0 becomes C and 1 F, then 2 is C and 3 F. Row 1:
+  // alpha = (-2 - 1) / (-2) = 3/2, w = (3/2)(2)/4 = 3/4; row 3: w = 2/4.
+  const std::vector<Entry> e = {
+      {0, 0, 4.0},  {0, 1, -2.0}, {1, 0, -2.0}, {1, 1, 4.0},  {1, 2, -1.0},
+      {2, 1, -1.0}, {2, 2, 4.0},  {2, 3, -2.0}, {3, 2, -2.0}, {3, 3, 4.0}};
+  const CsrMatrix<T> a = Csr<T>(4, 4, e);
+  AlgebraicMultigridOptions o = Method(AlgebraicCoarsening::kClassical);
+  o.classical_strength = 0.5;
+  Result<Multigrid<T>> at =
+      MakeAlgebraicMultigrid<T>(a, o, TwoLevels(), nullptr);
+  ASSERT_TRUE(at.ok()) << at.status().message();
+  const std::vector<long double> strong = {0.5L,  0.0L, 1.0L, 0.0L,
+                                           0.25L, 0.5L, 0.0L, 1.0L};
+  EXPECT_EQ(Dense(at->prolongation(0)), strong);
+  const std::vector<long double> weak = {1.0L, 0.0L, 0.75L, 0.0L,
+                                         0.0L, 1.0L, 0.0L,  0.5L};
+  for (const double theta : {std::nextafter(0.5, 1.0), 1.0}) {
+    o.classical_strength = theta;
+    Result<Multigrid<T>> above =
+        MakeAlgebraicMultigrid<T>(a, o, TwoLevels(), nullptr);
+    ASSERT_TRUE(above.ok()) << above.status().message();
+    EXPECT_EQ(Dense(above->prolongation(0)), weak) << theta;
+  }
+}
+
+TYPED_TEST(AmgTest, AggregationStrengthAtItsThreshold) {
+  using T = TypeParam;
+  // Unequal diagonals 1 and 4: |a_01| = 1 equals theta sqrt(a_00 a_11) =
+  // 1/2 * 2 at theta = 1/2, so 0 and 1 form one aggregate; above 1/2 (and
+  // at 1) both points are isolated and no coarse unknown is left.
+  const std::vector<double> dense = {1.0, -1.0, -1.0, 4.0};
+  const CsrMatrix<T> a = Csr<T>(2, 2, EntriesOf(2, 2, dense));
+  AlgebraicMultigridOptions o =
+      Method(AlgebraicCoarsening::kSmoothedAggregation);
+  o.aggregation_strength = 0.5;
+  Result<Multigrid<T>> at =
+      MakeAlgebraicMultigrid<T>(a, o, TwoLevels(), nullptr);
+  ASSERT_TRUE(at.ok()) << at.status().message();
+  ExpectNear<T>(Dense(at->prolongation(0)),
+                SmoothedAggregation(dense, 2, {0, 0}, 1, 4.0L / 3.0L));
+  for (const double theta : {std::nextafter(0.5, 1.0), 1.0}) {
+    o.aggregation_strength = theta;
+    MultigridReport r;
+    EXPECT_EQ(MakeAlgebraicMultigrid<T>(a, o, TwoLevels(), &r).status().code(),
+              ErrorCode::kNumerical);
+    EXPECT_EQ(r.failure, MultigridFailure::kEmptyCoarseLevel) << theta;
+  }
+}
+
+TYPED_TEST(AmgTest, StoredZerosAreNotStrong) {
+  using T = TypeParam;
+  // 2 I with stored zero off-diagonal entries: at strength 0 a zero is
+  // neither a strong neighbour (aggregation) nor a strong dependence
+  // (classical), so every point is isolated and no coarse unknown is left.
+  const std::vector<Entry> e = {{0, 0, 2.0}, {0, 1, 0.0}, {1, 0, 0.0},
+                                {1, 1, 2.0}, {1, 2, 0.0}, {2, 1, 0.0},
+                                {2, 2, 2.0}};
+  const CsrMatrix<T> a = Csr<T>(3, 3, e);
+  ASSERT_EQ(a.entries(), 7);
+  for (const AlgebraicCoarsening c : {AlgebraicCoarsening::kSmoothedAggregation,
+                                      AlgebraicCoarsening::kClassical}) {
+    AlgebraicMultigridOptions o = Method(c);
+    o.aggregation_strength = 0.0;
+    o.classical_strength = 0.0;
+    MultigridReport r;
+    EXPECT_EQ(MakeAlgebraicMultigrid<T>(a, o, TwoLevels(), &r).status().code(),
+              ErrorCode::kNumerical);
+    EXPECT_EQ(r.failure, MultigridFailure::kEmptyCoarseLevel);
+  }
+}
+
 TYPED_TEST(AmgTest, ProlongationWeightIsUsed) {
   using T = TypeParam;
   const std::vector<double> dense = Tridiagonal(7);
@@ -356,6 +440,49 @@ TYPED_TEST(AmgTest, SetupsAreDeterministic) {
       EXPECT_TRUE(SameBits(x.matrix(l), y.matrix(l))) << "level " << l;
       EXPECT_TRUE(SameBits(x.prolongation(l), y.prolongation(l)));
       EXPECT_TRUE(SameBits(x.restriction(l), y.restriction(l)));
+    }
+    // The same solves on both hierarchies: the same bits.
+    const index_t order = x.matrix(0).rows();
+    const Array<T, 1> b =
+        HostVector<T>(multigrid_test::PseudoRandom(order, 11));
+    const std::vector<double> start = multigrid_test::PseudoRandom(order, 12);
+    for (const MultigridCycle c :
+         {MultigridCycle::kV, MultigridCycle::kW, MultigridCycle::kF}) {
+      Array<T, 1> u = HostVector<T>(start);
+      Array<T, 1> v = HostVector<T>(start);
+      MultigridSolveOptions so;
+      so.cycle = c;
+      so.relative_tolerance = sizeof(T) == 8 ? 1e-8 : 1e-4;
+      MultigridSolveReport ru;
+      MultigridSolveReport rv;
+      ASSERT_TRUE(SolveMultigrid<T>(x, b.view(), u.view(), so, ru).ok());
+      ASSERT_TRUE(SolveMultigrid<T>(y, b.view(), v.view(), so, rv).ok());
+      EXPECT_EQ(BitsOf(u), BitsOf(v));
+      EXPECT_EQ(ru.cycles, rv.cycles);
+      EXPECT_EQ(BitsOf(ru.threshold), BitsOf(rv.threshold));
+      ASSERT_EQ(ru.residual_norms.size(), rv.residual_norms.size());
+      for (std::size_t k = 0; k < ru.residual_norms.size(); ++k) {
+        EXPECT_EQ(BitsOf(ru.residual_norms[k]), BitsOf(rv.residual_norms[k]));
+      }
+      EXPECT_EQ(ru.visits, rv.visits);
+      FullMultigridOptions fo;
+      fo.cycle = c;
+      ASSERT_TRUE(SolveFullMultigrid<T>(x, b.view(), u.view(), fo, ru).ok());
+      ASSERT_TRUE(SolveFullMultigrid<T>(y, b.view(), v.view(), fo, rv).ok());
+      EXPECT_EQ(BitsOf(u), BitsOf(v));
+      ASSERT_EQ(ru.residual_norms.size(), 1U);
+      ASSERT_EQ(rv.residual_norms.size(), 1U);
+      EXPECT_EQ(BitsOf(ru.residual_norms[0]), BitsOf(rv.residual_norms[0]));
+      Result<MultigridPreconditioner<T>> px =
+          MakeMultigridPreconditioner<T>(x, c);
+      Result<MultigridPreconditioner<T>> py =
+          MakeMultigridPreconditioner<T>(y, c);
+      ASSERT_TRUE(px.ok() && py.ok());
+      ASSERT_TRUE(
+          px->Apply(Transpose::kNo, T{1}, b.view(), T{0}, u.view()).ok());
+      ASSERT_TRUE(
+          py->Apply(Transpose::kNo, T{1}, b.view(), T{0}, v.view()).ok());
+      EXPECT_EQ(BitsOf(u), BitsOf(v));
     }
   };
   for (const AlgebraicCoarsening c : {AlgebraicCoarsening::kSmoothedAggregation,

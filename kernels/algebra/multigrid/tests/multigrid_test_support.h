@@ -290,6 +290,69 @@ bool SameBits(const CsrMatrix<T>& a, const CsrMatrix<T>& b) {
   return true;
 }
 
+// The bits of a value (for bitwise comparisons).
+template <class T>
+std::uint64_t BitsOf(T v) {
+  return std::bit_cast<
+      std::conditional_t<sizeof(T) == 8, std::uint64_t, std::uint32_t>>(v);
+}
+
+// The bits of the elements of a vector.
+template <class T>
+std::vector<std::uint64_t> BitsOf(const Array<T, 1>& a) {
+  std::vector<std::uint64_t> out(
+      static_cast<std::size_t>(a.extents().extent(0)));
+  const auto v = a.view();
+  if (v.data() == nullptr) {
+    return out;
+  }
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    out[i] = BitsOf(v(static_cast<index_t>(i)));
+  }
+  return out;
+}
+
+// A bitwise copy of a CSR matrix: shape, structure and the bits of its
+// values.
+struct CsrBits {
+  index_t rows = 0;
+  index_t cols = 0;
+  std::vector<index_t> offsets;
+  std::vector<index_t> columns;
+  std::vector<std::uint64_t> values;
+  bool operator==(const CsrBits&) const = default;
+};
+
+template <class T>
+CsrBits BitsOf(const CsrMatrix<T>& m) {
+  CsrBits b;
+  b.rows = m.rows();
+  b.cols = m.cols();
+  const index_t* o = m.row_offsets().data();
+  const index_t* c = m.col_indices().data();
+  const T* v = m.values().data();
+  if (o != nullptr) {
+    b.offsets.assign(o, o + m.rows() + 1);
+  }
+  for (index_t k = 0; k < m.entries(); ++k) {
+    b.columns.push_back(c[k]);
+    b.values.push_back(BitsOf(v[k]));
+  }
+  return b;
+}
+
+// Every matrix of a hierarchy (A_l, P_l, R_l), bitwise.
+template <class T>
+std::vector<CsrBits> BitsOf(const Multigrid<T>& m) {
+  std::vector<CsrBits> out;
+  for (std::int64_t l = 0; l < m.levels(); ++l) {
+    out.push_back(BitsOf(m.matrix(l)));
+    out.push_back(BitsOf(m.prolongation(l)));
+    out.push_back(BitsOf(m.restriction(l)));
+  }
+  return out;
+}
+
 }  // namespace imce::multigrid_test
 
 #endif  // IMCE_KERNELS_ALGEBRA_MULTIGRID_TESTS_MULTIGRID_TEST_SUPPORT_H_

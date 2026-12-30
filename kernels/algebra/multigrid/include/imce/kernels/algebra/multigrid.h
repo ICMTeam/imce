@@ -57,10 +57,15 @@
  * a_{ii}@f$ for @f$i@f$ increasing before the coarse correction and
  * decreasing after it. With equal pre- and post-smoothing, V- and W-cycles
  * from a zero iterate apply a symmetric matrix when every @f$A_l@f$ is
- * symmetric and @f$R_l@f$ is a multiple of @f$P_l^T@f$ (in exact
- * arithmetic), so they can precondition the conjugate gradient method; the
- * F-cycle on four or more levels in general does not (it composes two
- * different coarse iterations).
+ * symmetric and @f$R_l@f$ is a positive multiple of @f$P_l^T@f$ (in exact
+ * arithmetic); the F-cycle on four or more levels in general does not (it
+ * composes two different coarse iterations). Symmetry is not enough for
+ * the conjugate gradient method: the matrix is also positive definite
+ * when every @f$A_l@f$ is symmetric positive definite and the smoothing
+ * iteration converges in the energy norm of its level, which Gauss–Seidel
+ * does on every such matrix and weighted Jacobi exactly when
+ * @f$\omega\, \rho(D_l^{-1} A_l) < 2@f$ on every level; otherwise the
+ * cycle can be indefinite.
  *
  * **Solves.** SolveMultigrid() repeats cycles on level 0 from the given
  * @f$x@f$ until the true residual @f$\|b - A x\|_2@f$ is at most
@@ -83,6 +88,14 @@
  * as for the sparse direct solver; other storage failures are returned
  * as their status.
  *
+ * **Storage.** matrix(), prolongation() and restriction() return the
+ * hierarchy's own matrices. CsrMatrix lets its values be written, but a
+ * hierarchy's must not be: the stored diagonals and the coarsest
+ * factorisation would no longer match them, and every later result is
+ * unspecified. The solves refuse a @f$b@f$ or @f$x@f$ that overlaps this
+ * storage or their report, and the preconditioner an output that overlaps
+ * it (SharesMemoryWith()).
+ *
  * **Determinism.** Every setup, cycle and solve is sequential and takes
  * the entries in their stored order: the same input gives the same bits.
  * @ingroup imce_kernels
@@ -95,6 +108,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -1022,13 +1036,82 @@ template <OperatorScalar T>
 }
 
 /**
+ * @brief Whether the memory span of a view shares an address with the
+ *   bytes @f$[\mathrm{first}, \mathrm{end})@f$.
+ * @tparam View A view type with data() and layout().
+ * @param[in] v The view.
+ * @param[in] first The first byte.
+ * @param[in] end One past the last byte.
+ * @return `true` when both are non-empty and overlap.
+ * @ingroup imce_kernels
+ */
+template <class View>
+[[nodiscard]] bool OverlapsBytes(const View& v, const void* first,
+                                 const void* end) noexcept {
+  const index_t span = v.layout().required_span();
+  const std::less<> less;
+  if (span == 0 || !less(first, end)) {
+    return false;
+  }
+  const auto* begin = static_cast<const void*>(v.data());
+  const auto* last = static_cast<const void*>(v.data() + span);
+  return less(begin, end) && less(first, last);
+}
+
+/**
+ * @brief Whether the memory span of a view overlaps the storage of a
+ *   hierarchy that its accessors expose (the row offsets, column indices
+ *   and values of every @f$A_l@f$, @f$P_l@f$ and @f$R_l@f$).
+ * @tparam T An OperatorScalar.
+ * @tparam View A view type with data() and layout().
+ * @param[in] m The hierarchy.
+ * @param[in] v The view.
+ * @return `true` on an overlap.
+ * @ingroup imce_kernels
+ */
+template <OperatorScalar T, class View>
+[[nodiscard]] bool SharesHierarchy(const Multigrid<T>& m,
+                                   const View& v) noexcept {
+  for (std::int64_t l = 0; l < m.levels(); ++l) {
+    for (const CsrMatrix<T>* c :
+         {&m.matrix(l), &m.prolongation(l), &m.restriction(l)}) {
+      if (internal_linear_operator::Overlap(v, c->row_offsets()) ||
+          internal_linear_operator::Overlap(v, c->col_indices()) ||
+          internal_linear_operator::Overlap(v, c->values())) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief Whether the memory span of a view overlaps a solve report: the
+ *   report object or the allocated storage of its residual norms.
+ * @tparam View A view type with data() and layout().
+ * @param[in] report The report.
+ * @param[in] v The view.
+ * @return `true` on an overlap.
+ * @ingroup imce_kernels
+ */
+template <class View>
+[[nodiscard]] bool SharesReport(const MultigridSolveReport& report,
+                                const View& v) noexcept {
+  const double* norms = report.residual_norms.data();
+  return OverlapsBytes(v, &report, &report + 1) ||
+         (norms != nullptr &&
+          OverlapsBytes(v, norms, norms + report.residual_norms.capacity()));
+}
+
+/**
  * @brief Refuses the vectors of a solve: a hierarchy without levels, a
  *   @f$b@f$ or @f$x@f$ of another extent than @f$n_0@f$, outside host
- *   memory, or overlapping.
+ *   memory, overlapping each other, the report or the hierarchy's storage.
  * @tparam T An OperatorScalar.
  * @param[in] m The hierarchy.
  * @param[in] b @f$b@f$.
  * @param[in] x @f$x@f$.
+ * @param[in] report The report of the solve.
  * @return OK, ErrorCode::kInvalidArgument, ErrorCode::kShape or
  *   ErrorCode::kMemoryAccess.
  * @ingroup imce_kernels
@@ -1036,7 +1119,8 @@ template <OperatorScalar T>
 template <OperatorScalar T>
 [[nodiscard]] Status CheckVectors(const Multigrid<T>& m,
                                   const ReadOnlyArrayView<T, 1>& b,
-                                  const ArrayView<T, 1>& x) noexcept {
+                                  const ArrayView<T, 1>& x,
+                                  const MultigridSolveReport& report) noexcept {
   if (m.levels() == 0) {
     return Status(ErrorCode::kInvalidArgument, "a hierarchy without levels");
   }
@@ -1049,6 +1133,14 @@ template <OperatorScalar T>
   }
   if (internal_linear_operator::Overlap(b, x)) {
     return Status(ErrorCode::kInvalidArgument, "b and x must not share memory");
+  }
+  if (SharesReport(report, b) || SharesReport(report, x)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "b and x must not share memory with the report");
+  }
+  if (SharesHierarchy(m, b) || SharesHierarchy(m, x)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "b and x must not share memory with the hierarchy");
   }
   return Status::Ok();
 }
@@ -1087,13 +1179,16 @@ void Gather(const View& v, std::vector<T>& out) noexcept {
  * @param[in] m The hierarchy of @f$A@f$.
  * @param[in] b @f$b@f$, of @f$n_0@f$ elements in host memory.
  * @param[in,out] x The initial iterate, then the last; @f$n_0@f$ elements
- *   in host memory, not overlapping @f$b@f$.
+ *   in host memory, not overlapping @f$b@f$. Neither @f$b@f$ nor @f$x@f$
+ *   may overlap the report (the object or its residual norms) or the
+ *   hierarchy's storage.
  * @param[in] options The options.
  * @param[out] report The report.
  * @return OK, ErrorCode::kNumerical, or a refusal: ErrorCode::
  *   kInvalidArgument for a hierarchy without levels, a cycle outside its
  *   enumerators, a tolerance negative or outside the numeric domain,
- *   max_cycles outside 0 to kMaxMultigridCycles, or overlapping vectors;
+ *   max_cycles outside 0 to kMaxMultigridCycles, or vectors overlapping
+ *   each other, the report or the hierarchy's storage;
  *   ErrorCode::kShape or ErrorCode::kMemoryAccess for @f$b@f$ or @f$x@f$.
  * @ingroup imce_kernels
  */
@@ -1112,7 +1207,7 @@ template <OperatorScalar T>
     return Status(ErrorCode::kInvalidArgument,
                   "a multigrid solve option is outside its range");
   }
-  Status checked = internal_multigrid::CheckVectors(m, b, x);
+  Status checked = internal_multigrid::CheckVectors(m, b, x, report);
   if (!checked.ok()) {
     return checked;
   }
@@ -1171,13 +1266,15 @@ template <OperatorScalar T>
  * @param[in] m The hierarchy of @f$A@f$.
  * @param[in] b @f$b@f$, of @f$n_0@f$ elements in host memory.
  * @param[out] x The result, @f$n_0@f$ elements in host memory, not
- *   overlapping @f$b@f$.
+ *   overlapping @f$b@f$. Neither @f$b@f$ nor @f$x@f$ may overlap the
+ *   report (the object or its residual norms) or the hierarchy's storage.
  * @param[in] options The options.
  * @param[out] report The report.
  * @return OK, ErrorCode::kNumerical, or a refusal: ErrorCode::
  *   kInvalidArgument for a hierarchy without levels, a cycle outside its
  *   enumerators, cycles_per_level outside 1 to kMaxMultigridSteps, or
- *   overlapping vectors; ErrorCode::kShape or ErrorCode::kMemoryAccess for
+ *   vectors overlapping each other, the report or the hierarchy's storage;
+ * ErrorCode::kShape or ErrorCode::kMemoryAccess for
  *   @f$b@f$ or @f$x@f$.
  * @ingroup imce_kernels
  */
@@ -1193,7 +1290,7 @@ template <OperatorScalar T>
     return Status(ErrorCode::kInvalidArgument,
                   "a full multigrid option is outside its range");
   }
-  Status checked = internal_multigrid::CheckVectors(m, b, x);
+  Status checked = internal_multigrid::CheckVectors(m, b, x, report);
   if (!checked.ok()) {
     return checked;
   }
@@ -1281,6 +1378,19 @@ class MultigridPreconditioner final : public Preconditioner<T> {
       z[i] = y[i];
     }
     return Status::Ok();
+  }
+
+  /**
+   * @brief Whether `v` overlaps the hierarchy's storage (see
+   *   SharesMemoryWith() in linear_operator.h): Apply() and Diagonal()
+   *   refuse such an output.
+   * @param[in] v The view.
+   * @return `true` on an overlap.
+   * @ingroup imce_kernels
+   */
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return internal_multigrid::SharesHierarchy(*m_, v);
   }
 
  private:

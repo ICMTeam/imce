@@ -33,6 +33,7 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/linalg/blas_options.h"
 #include "imce/foundation/sparse/sparse_formats.h"
 #include "imce/kernels/algebra/algebraic_multigrid.h"
 #include "imce/kernels/algebra/multigrid.h"
@@ -61,8 +62,9 @@ constexpr long double Tolerance() {
   return sizeof(T) == 8 ? 0x1p-40L : 0x1p-16L;
 }
 
-// The symmetry of a cycle matrix: every entry of a float cycle passes
-// through some hundred rounded operations.
+// The symmetry of a cycle matrix, and multilevel cycles against the
+// reference: every entry of a float cycle passes through some hundred
+// rounded operations.
 template <class T>
 constexpr long double SymmetryTolerance() {
   return sizeof(T) == 8 ? 0x1p-40L : 0x1p-12L;
@@ -99,6 +101,7 @@ TYPED_TEST(CyclesTest, VisitsOfEachCycle) {
   for (const index_t side : {7, 15, 31}) {  // 3, 4 and 5 levels
     const CsrMatrix<T> a = Csr<T>(side, side, ModelProblem(1, side, false));
     const Multigrid<T> m = Geometric(a, 1, side, o);
+    ASSERT_EQ(m.levels(), side == 7 ? 3 : side == 15 ? 4 : 5);
     for (const MultigridCycle c :
          {MultigridCycle::kV, MultigridCycle::kW, MultigridCycle::kF}) {
       Array<T, 1> b = HostVector<T>(std::vector<double>(side, 1.0));
@@ -147,38 +150,117 @@ TYPED_TEST(CyclesTest, VisitsOfFullMultigrid) {
     }
     EXPECT_EQ(r.visits[3], 1 + (c * 3));
   }
+  // W- and F-cycles: a cycle started on level k of L levels visits level
+  // j as a cycle of its kind on L - k levels visits level j - k; level k
+  // runs c of them; the first coarsest solve adds 1.
+  for (const MultigridCycle kind : {MultigridCycle::kW, MultigridCycle::kF}) {
+    const std::int64_t c = 2;
+    Array<T, 1> b = HostVector<T>(std::vector<double>(side, 1.0));
+    Array<T, 1> x = HostVector<T>(std::vector<double>(side, 0.0));
+    FullMultigridOptions fo;
+    fo.cycle = kind;
+    fo.cycles_per_level = c;
+    MultigridSolveReport r;
+    ASSERT_TRUE(SolveFullMultigrid<T>(m, b.view(), x.view(), fo, r).ok());
+    const std::int64_t levels = m.levels();
+    std::vector<std::int64_t> want(static_cast<std::size_t>(levels), 0);
+    want.back() = 1;
+    for (std::int64_t k = 0; k + 1 < levels; ++k) {
+      const std::vector<std::int64_t> one = ExpectedVisits(kind, levels - k);
+      for (std::int64_t j = k; j < levels; ++j) {
+        want[static_cast<std::size_t>(j)] +=
+            c * one[static_cast<std::size_t>(j - k)];
+      }
+    }
+    for (std::int64_t j = 0; j < levels; ++j) {
+      EXPECT_EQ(r.visits[static_cast<std::size_t>(j)],
+                want[static_cast<std::size_t>(j)])
+          << "cycle " << static_cast<int>(kind) << " level " << j;
+    }
+  }
 }
 
-// One two-level cycle from x0 formed here from the definition.
-template <class T>
-std::vector<long double> TwoLevelCycle(const Multigrid<T>& m,
-                                       const std::vector<double>& b,
-                                       const std::vector<double>& x0) {
-  const MultigridOptions& o = m.options();
-  const std::vector<long double> a = Dense(m.matrix(0));
-  const std::vector<long double> p = Dense(m.prolongation(0));
-  const std::vector<long double> r = Dense(m.restriction(0));
-  const std::vector<long double> ac = Dense(m.matrix(1));
-  const std::size_t n = b.size();
-  const auto nc = static_cast<std::size_t>(m.matrix(1).rows());
-  std::vector<long double> x(x0.begin(), x0.end());
-  const auto residual = [&]() {
+// The cycles of the definition (multigrid.h), formed here in long double
+// from the hierarchy's matrices and the requested options: on the coarsest
+// level an exact solve (Gaussian elimination); otherwise pre-smoothing,
+// the residual, b_{l+1} = R_l r_l, x_{l+1} = 0, the coarse correction (one
+// exact solve when level l + 1 is the coarsest; else one V-cycle, two
+// W-cycles the second continuing from the first, or an F-cycle and then a
+// V-cycle), x_l += P_l x_{l+1}, post-smoothing.
+class Reference {
+ public:
+  template <class T>
+  Reference(const Multigrid<T>& m, const MultigridOptions& o) : o_(o) {
+    for (std::int64_t l = 0; l < m.levels(); ++l) {
+      a_.push_back(Dense(m.matrix(l)));
+      p_.push_back(Dense(m.prolongation(l)));
+      r_.push_back(Dense(m.restriction(l)));
+      n_.push_back(static_cast<std::size_t>(m.matrix(l).rows()));
+    }
+  }
+
+  // One cycle of `kind` on level l from x with right-hand side b.
+  void Cycle(std::size_t l, MultigridCycle kind,
+             const std::vector<long double>& b,
+             std::vector<long double>& x) const {
+    if (l + 1 == n_.size()) {
+      x = Solve(l, b);
+      return;
+    }
+    Smooth(l, o_.pre_smoothing, true, b, x);
+    const std::vector<long double> res = Residual(l, b, x);
+    const std::size_t n = n_[l];
+    const std::size_t nc = n_[l + 1];
+    std::vector<long double> bc(nc, 0.0L);
+    for (std::size_t i = 0; i < nc; ++i) {
+      for (std::size_t j = 0; j < n; ++j) {
+        bc[i] += r_[l][(i * n) + j] * res[j];
+      }
+    }
+    std::vector<long double> xc(nc, 0.0L);
+    if (l + 2 == n_.size() || kind == MultigridCycle::kV) {
+      Cycle(l + 1, MultigridCycle::kV, bc, xc);
+    } else if (kind == MultigridCycle::kW) {
+      Cycle(l + 1, MultigridCycle::kW, bc, xc);
+      Cycle(l + 1, MultigridCycle::kW, bc, xc);
+    } else {
+      Cycle(l + 1, MultigridCycle::kF, bc, xc);
+      Cycle(l + 1, MultigridCycle::kV, bc, xc);
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+      for (std::size_t j = 0; j < nc; ++j) {
+        x[i] += p_[l][(i * nc) + j] * xc[j];
+      }
+    }
+    Smooth(l, o_.post_smoothing, false, b, x);
+  }
+
+ private:
+  [[nodiscard]] std::vector<long double> Residual(
+      std::size_t l, const std::vector<long double>& b,
+      const std::vector<long double>& x) const {
+    const std::size_t n = n_[l];
     std::vector<long double> res(n);
     for (std::size_t i = 0; i < n; ++i) {
       long double s = b[i];
       for (std::size_t j = 0; j < n; ++j) {
-        s -= a[(i * n) + j] * x[j];
+        s -= a_[l][(i * n) + j] * x[j];
       }
       res[i] = s;
     }
     return res;
-  };
-  const auto smooth = [&](std::int64_t steps, bool forward) {
+  }
+
+  void Smooth(std::size_t l, std::int64_t steps, bool forward,
+              const std::vector<long double>& b,
+              std::vector<long double>& x) const {
+    const std::size_t n = n_[l];
+    const std::vector<long double>& a = a_[l];
     for (std::int64_t s = 0; s < steps; ++s) {
-      if (o.smoother == MultigridSmoother::kJacobi) {
-        const std::vector<long double> res = residual();
+      if (o_.smoother == MultigridSmoother::kJacobi) {
+        const std::vector<long double> res = Residual(l, b, x);
         for (std::size_t i = 0; i < n; ++i) {
-          x[i] += static_cast<long double>(o.jacobi_weight) * res[i] /
+          x[i] += static_cast<long double>(o_.jacobi_weight) * res[i] /
                   a[(i * n) + i];
         }
         continue;
@@ -192,42 +274,63 @@ std::vector<long double> TwoLevelCycle(const Multigrid<T>& m,
         x[i] = v / a[(i * n) + i];
       }
     }
-  };
-  smooth(o.pre_smoothing, true);
-  const std::vector<long double> res = residual();
-  std::vector<long double> bc(nc, 0.0L);
-  for (std::size_t i = 0; i < nc; ++i) {
-    for (std::size_t j = 0; j < n; ++j) {
-      bc[i] += r[(i * n) + j] * res[j];
-    }
   }
-  // The coarse solve by Gaussian elimination in long double.
-  std::vector<long double> g = ac;
-  for (std::size_t k = 0; k < nc; ++k) {
-    for (std::size_t i = k + 1; i < nc; ++i) {
-      const long double f = g[(i * nc) + k] / g[(k * nc) + k];
-      for (std::size_t j = k; j < nc; ++j) {
-        g[(i * nc) + j] -= f * g[(k * nc) + j];
+
+  [[nodiscard]] std::vector<long double> Solve(
+      std::size_t l, std::vector<long double> b) const {
+    const std::size_t n = n_[l];
+    std::vector<long double> g = a_[l];
+    for (std::size_t k = 0; k < n; ++k) {
+      for (std::size_t i = k + 1; i < n; ++i) {
+        const long double f = g[(i * n) + k] / g[(k * n) + k];
+        for (std::size_t j = k; j < n; ++j) {
+          g[(i * n) + j] -= f * g[(k * n) + j];
+        }
+        b[i] -= f * b[k];
       }
-      bc[i] -= f * bc[k];
     }
-  }
-  std::vector<long double> xc(nc, 0.0L);
-  for (std::size_t step = 0; step < nc; ++step) {
-    const std::size_t i = nc - 1 - step;
-    long double s = bc[i];
-    for (std::size_t j = i + 1; j < nc; ++j) {
-      s -= g[(i * nc) + j] * xc[j];
+    std::vector<long double> x(n, 0.0L);
+    for (std::size_t step = 0; step < n; ++step) {
+      const std::size_t i = n - 1 - step;
+      long double v = b[i];
+      for (std::size_t j = i + 1; j < n; ++j) {
+        v -= g[(i * n) + j] * x[j];
+      }
+      x[i] = v / g[(i * n) + i];
     }
-    xc[i] = s / g[(i * nc) + i];
+    return x;
   }
-  for (std::size_t i = 0; i < n; ++i) {
-    for (std::size_t j = 0; j < nc; ++j) {
-      x[i] += p[(i * nc) + j] * xc[j];
-    }
+
+  MultigridOptions o_;
+  std::vector<std::vector<long double>> a_;
+  std::vector<std::vector<long double>> p_;
+  std::vector<std::vector<long double>> r_;
+  std::vector<std::size_t> n_;
+};
+
+// The vector `got` within `tolerance` times the largest magnitude of
+// `expected`, every entry finite.
+void ExpectClose(const std::vector<double>& got,
+                 const std::vector<long double>& expected,
+                 long double tolerance) {
+  ASSERT_EQ(got.size(), expected.size());
+  ASSERT_TRUE(AllFinite(expected));
+  const long double bound = tolerance * MaxAbs(expected);
+  for (std::size_t i = 0; i < got.size(); ++i) {
+    ASSERT_TRUE(std::isfinite(got[i]));
+    EXPECT_LE(std::fabs(static_cast<long double>(got[i]) - expected[i]), bound)
+        << "point " << i;
   }
-  smooth(o.post_smoothing, false);
-  return x;
+}
+
+// b as stored in T, in long double.
+template <class T>
+std::vector<long double> Stored(const std::vector<double>& b) {
+  std::vector<long double> out(b.size());
+  for (std::size_t i = 0; i < b.size(); ++i) {
+    out[i] = static_cast<long double>(static_cast<T>(b[i]));
+  }
+  return out;
 }
 
 TYPED_TEST(CyclesTest, TwoLevelCycleFollowsItsDefinition) {
@@ -264,21 +367,73 @@ TYPED_TEST(CyclesTest, TwoLevelCycleFollowsItsDefinition) {
     MultigridSolveReport r;
     ASSERT_EQ(SolveMultigrid<T>(m, bv.view(), xv.view(), so, r).code(),
               ErrorCode::kNumerical);
-    // The reference starts from x0 and b as stored in T.
-    std::vector<double> bt(b.size());
-    std::vector<double> xt(x0.size());
-    for (std::size_t i = 0; i < b.size(); ++i) {
-      bt[i] = static_cast<double>(static_cast<T>(b[i]));
-      xt[i] = static_cast<double>(static_cast<T>(x0[i]));
-    }
-    const std::vector<long double> expected = TwoLevelCycle(m, bt, xt);
-    const std::vector<double> got = Values(xv);
-    const long double bound = Tolerance<T>() * MaxAbs(expected);
-    for (std::size_t i = 0; i < got.size(); ++i) {
-      ASSERT_TRUE(std::isfinite(got[i]));
-      EXPECT_LE(std::fabs(static_cast<long double>(got[i]) - expected[i]),
-                bound)
-          << "point " << i;
+    // The reference starts from x0 and b as stored in T, with the options
+    // requested here.
+    std::vector<long double> expected = Stored<T>(x0);
+    Reference(m, o).Cycle(0, MultigridCycle::kV, Stored<T>(b), expected);
+    ExpectClose(Values(xv), expected, Tolerance<T>());
+  }
+}
+
+// V-, W- and F-cycles on four levels (2D, 15 x 15, heterogeneous) and five
+// levels (1D, N = 31) against the reference, within 2^-40 (double) or
+// 2^-12 (float) times its largest magnitude: one cycle of SolveMultigrid()
+// from x0, and the preconditioner's Apply() (one cycle from zero).
+TYPED_TEST(CyclesTest, MultilevelCyclesFollowTheirDefinition) {
+  using T = TypeParam;
+  struct Grid {
+    int d;
+    index_t side;
+    std::int64_t levels;
+  };
+  struct Smoothing {
+    MultigridSmoother smoother;
+    double weight;
+    std::int64_t pre;
+    std::int64_t post;
+  };
+  for (const Grid& g : {Grid{2, 15, 4}, Grid{1, 31, 5}}) {
+    const index_t n = Order(g.d, g.side);
+    const CsrMatrix<T> a = Csr<T>(n, n, ModelProblem(g.d, g.side, true));
+    const std::vector<double> b = multigrid_test::PseudoRandom(n, 13);
+    const std::vector<double> x0 = multigrid_test::PseudoRandom(n, 17);
+    for (const Smoothing& k :
+         {Smoothing{MultigridSmoother::kGaussSeidel, 0.5, 1, 1},
+          Smoothing{MultigridSmoother::kGaussSeidel, 0.5, 2, 1},
+          Smoothing{MultigridSmoother::kJacobi, 0.6, 1, 2}}) {
+      MultigridOptions o;
+      o.smoother = k.smoother;
+      o.jacobi_weight = k.weight;
+      o.pre_smoothing = k.pre;
+      o.post_smoothing = k.post;
+      o.max_coarse_order = 1;
+      const Multigrid<T> m = Geometric(a, g.d, g.side, o);
+      ASSERT_EQ(m.levels(), g.levels);
+      const Reference reference(m, o);
+      for (const MultigridCycle c :
+           {MultigridCycle::kV, MultigridCycle::kW, MultigridCycle::kF}) {
+        Array<T, 1> bv = HostVector<T>(b);
+        Array<T, 1> xv = HostVector<T>(x0);
+        MultigridSolveOptions so;
+        so.cycle = c;
+        so.relative_tolerance = 0.0;
+        so.max_cycles = 1;
+        MultigridSolveReport r;
+        ASSERT_EQ(SolveMultigrid<T>(m, bv.view(), xv.view(), so, r).code(),
+                  ErrorCode::kNumerical);
+        std::vector<long double> expected = Stored<T>(x0);
+        reference.Cycle(0, c, Stored<T>(b), expected);
+        ExpectClose(Values(xv), expected, SymmetryTolerance<T>());
+        Result<MultigridPreconditioner<T>> pc =
+            MakeMultigridPreconditioner<T>(m, c);
+        ASSERT_TRUE(pc.ok());
+        Array<T, 1> z = HostVector<T>(std::vector<double>(b.size(), 0.0));
+        ASSERT_TRUE(
+            pc->Apply(Transpose::kNo, T{1}, bv.view(), T{0}, z.view()).ok());
+        std::vector<long double> from_zero(b.size(), 0.0L);
+        reference.Cycle(0, c, Stored<T>(b), from_zero);
+        ExpectClose(Values(z), from_zero, SymmetryTolerance<T>());
+      }
     }
   }
 }
@@ -485,6 +640,47 @@ TYPED_TEST(CyclesTest, SolveReportsTrueResiduals) {
   for (std::size_t k = 0; k + 1 < r.residual_norms.size(); ++k) {
     EXPECT_GT(r.residual_norms[k], r.threshold);
   }
+  // Every entry: the iterate x_k again, by a solve from x0 stopped after k
+  // cycles (tolerance 0). Its history is the first k + 1 entries, bit for
+  // bit, and its last entry is the true residual of x_k recomputed here in
+  // long double, within the rounding of its evaluation in double: (q + 2)
+  // 2^-53 || |b| + |A| |x_k| ||_2 + n 2^-52 r_k, q = 5 the most entries of
+  // a row.
+  const std::size_t size = b.size();
+  for (std::int64_t k = 0; k <= r.cycles; ++k) {
+    Array<T, 1> xk = HostVector<T>(x0);
+    MultigridSolveOptions sk = so;
+    sk.relative_tolerance = 0.0;
+    sk.absolute_tolerance = 0.0;
+    sk.max_cycles = k;
+    MultigridSolveReport rk_report;
+    ASSERT_EQ(SolveMultigrid<T>(m, bv.view(), xk.view(), sk, rk_report).code(),
+              ErrorCode::kNumerical);
+    ASSERT_EQ(rk_report.residual_norms.size(), static_cast<std::size_t>(k) + 1);
+    for (std::size_t q = 0; q <= static_cast<std::size_t>(k); ++q) {
+      EXPECT_EQ(multigrid_test::BitsOf(rk_report.residual_norms[q]),
+                multigrid_test::BitsOf(r.residual_norms[q]));
+    }
+    const std::vector<double> xs = Values(xk);
+    const long double truth = norm(xs);
+    long double scale = 0.0L;
+    for (std::size_t i = 0; i < size; ++i) {
+      long double s = std::fabs(static_cast<long double>(static_cast<T>(b[i])));
+      for (std::size_t j = 0; j < size; ++j) {
+        s += std::fabs(ad[(i * size) + j] * xs[j]);
+      }
+      scale += s * s;
+    }
+    const long double bound =
+        (7.0L * 0x1p-53L * std::sqrt(scale)) +
+        (static_cast<long double>(size) * 0x1p-52L * truth);
+    EXPECT_LE(std::fabs(r.residual_norms[static_cast<std::size_t>(k)] - truth),
+              bound)
+        << "cycle " << k;
+    if (k == r.cycles) {
+      EXPECT_EQ(multigrid_test::BitsOf(xk), multigrid_test::BitsOf(xv));
+    }
+  }
   // Started at the result, it stops before any cycle.
   MultigridSolveReport again;
   ASSERT_TRUE(SolveMultigrid<T>(m, bv.view(), xv.view(), so, again).ok());
@@ -533,14 +729,14 @@ TEST(FullMultigridTest, AlgebraicErrorBelowDiscretisationError) {
         SolveFullMultigrid<double>(m, bv.view(), xv.view(), fo, r).ok());
     long double discretisation = 0.0L;
     long double algebraic = 0.0L;
+    const std::vector<double> x = Values(xv);
     for (std::size_t i = 0; i < u.size(); ++i) {
       // x_h from the stored right-hand side b_i = d pi^2 u_i (rounded).
       const long double xh = static_cast<long double>(b[i]) / lambda;
+      ASSERT_TRUE(std::isfinite(x[i])) << "point " << i;
       discretisation = std::max(discretisation, std::fabs(u[i] - xh));
-      algebraic = std::max(algebraic,
-                           std::fabs(static_cast<long double>(
-                                         xv.view()(static_cast<index_t>(i))) -
-                                     xh));
+      algebraic =
+          std::max(algebraic, std::fabs(static_cast<long double>(x[i]) - xh));
     }
     EXPECT_LE(algebraic, 0.25L * discretisation)
         << "d " << k.d << " N " << k.side;
