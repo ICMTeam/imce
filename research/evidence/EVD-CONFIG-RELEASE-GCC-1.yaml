@@ -1,0 +1,69 @@
+kind: Evidence
+id: EVD-CONFIG-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: b23e834472de82244bcf2efb66b7f3dad025eeac
+command: rm -rf build/cpu-release-g++-15 && export CXX=g++-15 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release --timeout 7200 && ctest --test-dir build/cpu-release-g++-15
+  --timeout 7200 -R '^imce[.]foundation[.]io[.]config[.]' -V
+recorded_at: '2026-12-31T11:36:49+00:00'
+sources:
+- path: .imce-evidence/CTX-F-CONFIG/release-gcc-1.log
+  sha256: 9882d5386f8dabafda8d375334f7cbd6271b3690b59b00e0442c80aac94f81cf
+  size: 168113
+  excerpt: '49: [==========] 13 tests from 1 test suite ran. (141 ms total)
+
+    49: [  PASSED  ] 13 tests.
+
+    5/7 Test #49: imce.foundation.io.config.text ............   Passed    0.14 sec
+
+    test 50
+
+    50: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-release-g++-15"
+    "--target" "imce_foundation_io_config_no_exceptions"
+
+    50: Test timeout computed to be: 7200
+
+    6/7 Test #50: imce.foundation.io.config.no_exceptions ...   Passed    0.10 sec
+
+    test 51
+
+    51: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/foundation/io/config/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-release-g++-15" "-DWORK=<remote>/work/build/cpu-release-g++-15/found
+
+    51: Test timeout computed to be: 7200
+
+    51: doxygen exit: 0
+
+    7/7 Test #51: imce.foundation.io.config.docs ............   Passed    0.10 sec
+
+    The following tests passed:
+
+    100% tests passed out of 7
+
+    Label Time Summary:
+
+    docs          =   0.10 sec*proc (1 test)
+
+    foundation    =   3.69 sec*proc (7 tests)
+
+    Total Test time (real) =   3.72 sec
+
+    == imce-os remote e6d351c6c4ef5517837273d2cc38cda0 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 88ec86180b9fbbaad7a62313565745ebad7b81559c7232e5d7aac51643552521
+    on the host before and after'
+tested_inputs:
+  foundation: 91ae7b92a538c4688731add1aa8ae5c257ecfd87f1eda20cb5a32e3d5edd60f3
+  foundation/io: dbca0b6ea5f4a2dbb3ed423f42fd708a5b0f320c5bd8ed277f5638b85706599c
+  foundation/io/config: 43939e10a7c8f9503aed84c9c836d45d73c246cf66052d888161ea539ba5f9f0
+supports:
+- CLM-CONFIG
+claim_specs:
+  CLM-CONFIG: 7186ef953d8a4e820ff6fcaff56f67d7a05962f56ea4088e3b80311bd547fabf
+config: gcc-15
+input_exports:
+  CTX-F-IO: 5fa728adb27968b7e04f27ac9e9ada279f95582585b11aa47cb0e440024115ab
+subject: 0b822c15018a32e76e29fa939c50a6e53756b227660a384818b2ed26033a6fdd
