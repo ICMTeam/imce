@@ -34,10 +34,13 @@ statement: |-
   test), and configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every
   cache variable of the table in the configured cache. imce-cuda is written, compared and
   listed, not configured, built or run: the test hosts have no CUDA toolchain the presets
-  accept; that run is owed to the M1 layer-end round. The sanitizer, coverage and OpenMP
-  presets were also built, with the package and foundation tests run, in unrecorded trials
-  on the remote test host; no recorded result covers those builds, and the claim does not
-  say that the whole test suite passes in them.
+  accept; that run is owed to the M1 layer-end round. In unrecorded trials on the remote
+  test host (no recorded result covers them), imce-asan, imce-ubsan, imce-coverage and
+  imce-openmp built the whole tree and ran the package and foundation tests, the package
+  tests passing; imce-tsan and imce-lsan stopped at linking imce.foundation.core.allocation_test,
+  a test of another node whose replaced operator new and delete the ThreadSanitizer and
+  LeakSanitizer runtimes also define. The claim does not say that the test suite passes,
+  or that the tree builds, in any of these presets.
 
   Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
   461 strong global symbols (types T, D, B and R of nm --format=posix, mangled), written
