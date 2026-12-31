@@ -1,0 +1,20 @@
+kind: Evidence
+id: EVD-CONFIG-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: c26b2a3235808e85e7d8d8808dbd004890d0fe44
+command: tools/imce-os review CTX-F-CONFIG --notes notes1.md
+recorded_at: '2026-12-31T09:00:54+00:00'
+sources:
+- path: research/evidence/files/CTX-F-CONFIG/review-c26b2a3.md
+  sha256: 725fb0be099e7efc84bcd1f68aec595213567bf25c1f73da8519161fa3ae6df9
+tested_inputs:
+  foundation/io/config: 5a21a30f86556de23d4b836c6c127918844a7697b15fd16a3b241a9dfadd4514
+supports:
+- CLM-CONFIG
+claim_specs:
+  CLM-CONFIG: 3ca28b5d3678e1c4623045af72608975fe41b17214f5b67c35ade63d3d4c09fb
+input_exports:
+  CTX-F-IO: 5fa728adb27968b7e04f27ac9e9ada279f95582585b11aa47cb0e440024115ab
+subject: 3b879297d30509961c54243d5c51d303d9e2ffe02ec8fbb1d14940ebe7d7ba66
