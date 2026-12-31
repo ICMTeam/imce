@@ -26,14 +26,16 @@ statement: 'kernels/algebra/decomposition (domain_decomposition.h, substructurin
   = 0): classified floating when r_s <= tau_lo = min(64 m u, tau_hi / 2^5) = 64 min(m, 2^16)
   u (m the most stored entries of a row, u = 2^-53), anchored when r_s >= tau_hi = 2^-26,
   and DecompositionFailure::kAmbiguousAnchoring (kNumerical, the substructure named) in between,
-  the three regions disjoint for every m and the class available as ClassifyAnchoring(); the
-  classification is numerical, not the null-space property: a classified-floating substructure
-  is treated as having the constants as its null space, its Neumann solves pinning its last
-  local unknown (exact only when K_s 1 = 0 and the load sums to zero), and a positive definite
-  K_s with r_s <= tau_lo is treated as floating and can end in kFloatingIsolated or a singular
-  G^T G; every matrix the object reads is a private copy and assembled() returns a copy),
-  the Schur complement S = sum R^T (K_GG - K_GI K_II^-1 K_IG) R applied matrix-free as (K_s
-  E x)_G (MakeSchurComplement()), the interface right-hand side and the interior recovery
+  the three regions disjoint for every m (the cap limits the margin left for rounding: sufficiently
+  wide rows can put an exactly singular matrix in the ambiguous band, which is refused by
+  name) and the class available as ClassifyAnchoring(); the classification is numerical, not
+  the null-space property: a classified-floating substructure is treated as having the constants
+  as its null space, its Neumann solves pinning its last local unknown (when K_s 1 = 0 and
+  1^T r = 0, the pinned solve also satisfies the omitted equation in exact arithmetic, provided
+  the retained principal block is nonsingular), and a positive definite K_s with r_s <= tau_lo
+  is treated as floating and can end in kFloatingIsolated or a singular G^T G; assembled()
+  returns a copy), the Schur complement S = sum R^T (K_GG - K_GI K_II^-1 K_IG) R applied matrix-free
+  as (K_s E x)_G (MakeSchurComplement()), the interface right-hand side and the interior recovery
   (SchurRightHandSide(), RecoverInterior()), the balancing Neumann-Neumann preconditioner
   M = Q + (I - Q S) M_N (I - S Q), M_N = sum R^T D_s S_s^+ D_s R, D_s the reciprocal multiplicities,
   Z the columns R^T D_s 1 of the floating substructures (MakeBdd()), SolveBdd() (PCG on S
@@ -222,7 +224,8 @@ statement: 'kernels/algebra/decomposition (domain_decomposition.h, substructurin
   -> kInvalidArgument.
 
 
-  R8 ClassifyAnchoring(): a matrix not square, or with no row -> kShape.'
+  R8 ClassifyAnchoring(): a matrix not square, or with no row (default-constructed, or zero
+  rows with one stored offset) -> kShape.'
 status: proposed
 inputs:
 - kernels/algebra/decomposition

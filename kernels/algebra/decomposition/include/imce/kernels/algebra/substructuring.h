@@ -32,19 +32,20 @@
  * 2^5) = 64 \min(m, 2^{16})\,u@f$, anchored when @f$r_s \ge \tau_{hi} =
  * 2^{-26}@f$, and for @f$\tau_{lo} < r_s < \tau_{hi}@f$
  * MakeSubstructuring() fails with DecompositionFailure::kAmbiguousAnchoring;
- * the three regions are disjoint for every @f$m@f$. @f$\tau_{lo}@f$ covers
- * the rounding of an assembled matrix whose rows sum to exactly zero.
+ * the three regions are disjoint for every @f$m@f$. The cap limits the
+ * margin left for rounding: sufficiently wide rows can put an exactly
+ * singular matrix in the ambiguous band, which is refused by name.
  * The classification is numerical: a classified-floating substructure is
- * treated as if its null space were the constants (scalar diffusion, where
- * a substructure that touches no Dirichlet boundary has exactly that null
- * space), whether or not @f$K_s 1 = 0@f$ holds exactly. Its Neumann solves
+ * treated as if its null space were the constants, whether or not
+ * @f$K_s 1 = 0@f$ holds. Its Neumann solves
  * fix its last local unknown to zero: @f$K_s^+ r@f$ solves the system
- * without that row and column, which solves @f$K_s v = r@f$ exactly only
- * when @f$K_s 1 = 0@f$ and @f$1^T r = 0@f$. For an anchored substructure
+ * without that row and column. When @f$K_s 1 = 0@f$ and @f$1^T r = 0@f$,
+ * the pinned solve also satisfies the omitted equation in exact
+ * arithmetic, provided the retained principal block is nonsingular. For an
+ * anchored substructure
  * @f$K_s^+ = K_s^{-1}@f$. A positive definite @f$K_s@f$ classified
- * floating (its smallest eigenvalue at most about @f$\tau_{lo} \|K_s\|@f$)
- * can make a positive definite input fail with kFloatingIsolated or with
- * a singular @f$G^T G@f$ (below), or perturb the solution by the error
+ * floating can make a positive definite input fail with kFloatingIsolated or
+ * with a singular @f$G^T G@f$ (below), or perturb the solution by the error
  * that the reported residual shows.
  *
  * **Schur complement.** @f$S = \sum_s R_{\Gamma s}^T S_s R_{\Gamma s}@f$,
@@ -91,11 +92,7 @@
  * (FetiPreconditioner::kLumped) on @f$\Gamma_s@f$, or @f$M = I@f$
  * (FetiPreconditioner::kNone). MakeFetiOperator() and
  * MakeFetiPreconditioner() give @f$P F P@f$ and @f$P M P@f$ as operators.
- * When every classified-floating @f$K_s@f$ has @f$K_s 1 = 0@f$ exactly and
- * @f$A@f$ is positive definite, @f$G^T G@f$ is nonsingular (a vector
- * @f$c \ne 0@f$ with @f$G c = 0@f$ would make the piecewise constant field
- * @f$c_s@f$ on the floating substructures and 0 elsewhere a null vector of
- * @f$A@f$). Otherwise it can be singular: a Cholesky pivot of @f$G^T G@f$
+ * @f$G^T G@f$ can be singular: a Cholesky pivot of @f$G^T G@f$
  * at most @f$4\,q\,u@f$ times its diagonal entry gives
  * ErrorCode::kNumerical, @f$x@f$ unwritten.
  *
@@ -111,8 +108,7 @@
  * kSingularInterior (@f$K_{II}@f$), kSingularSubdomain (the Neumann
  * matrix, pinned for a floating substructure) or kSingularCoarse, with the
  * substructure; a classified-floating substructure without interface
- * unknowns as kFloatingIsolated (the assembled matrix is then singular if
- * @f$K_s 1 = 0@f$ exactly); an anchoring in the band as
+ * unknowns as kFloatingIsolated; an anchoring in the band as
  * kAmbiguousAnchoring, each with
  * ErrorCode::kNumerical (or the refusal of the factorisation, returned
  * unchanged).
@@ -133,8 +129,7 @@
  * or not in host memory (ErrorCode::kMemoryAccess), @f$x@f$ overlapping
  * @f$b@f$ or the report, @f$b@f$ overlapping the report, and options
  * outside their ranges (ErrorCode::kInvalidArgument), writing nothing.
- * Every matrix the methods read is a private copy: no output can overlap
- * it.
+ * assembled() returns a copy of @f$A@f$, not the substructuring's own.
  *
  * **Determinism.** Sequential: the same input gives the same bits. No
  * parallel speed is claimed.
@@ -217,7 +212,8 @@ class Access;
 class Substructuring {
  public:
   /**
-   * @brief An empty substructuring, refused by every function.
+   * @brief An empty substructuring: the solves, SchurRightHandSide(),
+   *   RecoverInterior(), the Make functions and assembled() refuse it.
    * @ingroup imce_kernels
    */
   Substructuring() noexcept;

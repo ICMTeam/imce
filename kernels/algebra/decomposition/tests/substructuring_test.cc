@@ -265,9 +265,19 @@ TEST(Substructuring, ClassifyAnchoringAtTheWidthCap) {
   Array<double, 1> wv = HostArrayOf(std::vector<double>{1.0});
   const Result<CsrMatrix<double>> wide = MakeCsr<double>(1, 2, wo, wc, wv);
   ASSERT_TRUE(wide.ok());
+  const std::vector<std::uint64_t> wide_bits = CsrBits(*wide);
   EXPECT_EQ(ClassifyAnchoring(*wide).status().code(), ErrorCode::kShape);
-  EXPECT_EQ(ClassifyAnchoring(CsrMatrix<double>()).status().code(),
-            ErrorCode::kShape);
+  EXPECT_EQ(CsrBits(*wide), wide_bits);
+  const CsrMatrix<double> empty;
+  const std::vector<std::uint64_t> empty_bits = CsrBits(empty);
+  EXPECT_EQ(ClassifyAnchoring(empty).status().code(), ErrorCode::kShape);
+  EXPECT_EQ(CsrBits(empty), empty_bits);
+  // Zero rows with one stored offset.
+  const CsrMatrix<double> zero_rows = Csr(0, Entries{});
+  const std::vector<std::uint64_t> zero_bits = CsrBits(zero_rows);
+  ASSERT_EQ(zero_rows.row_offsets().extent(0), 1);
+  EXPECT_EQ(ClassifyAnchoring(zero_rows).status().code(), ErrorCode::kShape);
+  EXPECT_EQ(CsrBits(zero_rows), zero_bits);
 }
 
 // The dense quantities of the test's own assembled matrix (fe.assembled)
@@ -1289,8 +1299,9 @@ TEST(Substructuring, MakeRefusalsWriteNothing) {
     wide.matrix = *MakeCsr<double>(1, 2, o, c, v);
     wide.unknowns = {0};
   }
-  // Table R5, one refusal per case: every other condition of the case
-  // holds (coverage included), so the named check is the one that refuses.
+  // Table R5, one refusal per case: every other condition that can be
+  // isolated holds (coverage included); n = 0 and no substructure are
+  // validation-precedence cases (a later condition also fails).
   struct Case {
     index_t n = 0;
     std::vector<Substructure> subs;
