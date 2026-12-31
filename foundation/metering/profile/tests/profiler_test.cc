@@ -903,12 +903,18 @@ TEST(Profiler, ConcurrentRecordingCountsExactly) {
 // and waits for it (at most one second) before it returns.
 class RacingProbe final : public MemoryProbe {
  public:
-  explicit RacingProbe(Profiler* profiler) : profiler_(profiler) {}
+  RacingProbe() = default;
   RacingProbe(const RacingProbe&) = delete;
   RacingProbe& operator=(const RacingProbe&) = delete;
+  RacingProbe(RacingProbe&&) = delete;
+  RacingProbe& operator=(RacingProbe&&) = delete;
   ~RacingProbe() override { Join(); }
 
-  void Arm() { armed_.store(true); }
+  // The next host reading starts the worker on `profiler`.
+  void Arm(Profiler* profiler) {
+    profiler_ = profiler;
+    armed_.store(true);
+  }
   void Join() {
     if (worker_.joinable()) {
       worker_.join();
@@ -938,7 +944,7 @@ class RacingProbe final : public MemoryProbe {
   }
 
  private:
-  Profiler* profiler_;
+  Profiler* profiler_ = nullptr;
   mutable std::atomic<bool> armed_{false};
   mutable std::thread worker_;
   mutable std::mutex mutex_;
@@ -952,12 +958,12 @@ TEST(Profiler, AReportIsOneSnapshotWithItsMemoryReading) {
   // report, so the report holds no thread. Were the reading taken before the
   // lock, the worker would record "w" first and the report would show it.
   ManualClock clock;
-  Profiler profiler;
-  RacingProbe probe(&profiler);
+  // The probe outlives the profiler, as profiler.h requires.
+  RacingProbe probe;
   ProfilerOptions options;
   options.memory = &probe;
-  profiler = Make(clock, options);
-  probe.Arm();
+  Profiler profiler = Make(clock, options);
+  probe.Arm(&profiler);
   const Result<ProfileReport> first = profiler.Report();
   ASSERT_TRUE(first.ok());
   probe.Join();
