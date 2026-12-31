@@ -4,7 +4,7 @@
 # 2027-01-01 from installations of this node's content in cpu-debug and
 # cpu-release with g++ 15.2.0 and clang++ 21.1.8: the symbols the four have in
 # common (clang++ also defines some typeinfo symbols as
-# strong ones. A symbol added later is reported by imce.package.symbols, not
+# strong ones). A symbol added later is reported by imce.package.symbols, not
 # refused. Lines starting with # are comments.
 _ZN4imce10ByteSourceD0Ev
 _ZN4imce10ByteSourceD1Ev
