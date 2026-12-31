@@ -6,18 +6,24 @@
 #include "imce/foundation/metering/profile/benchmark.h"
 
 #include <gtest/gtest.h>
+// newlocale and uselocale are POSIX, declared in <locale.h> only.
+#include <locale.h>  // NOLINT(modernize-deprecated-headers)
 #include <unistd.h>
 
 #include <array>
+#include <clocale>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <ios>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -65,6 +71,13 @@ TEST(BenchmarkOptions, DefaultsAndEveryOption) {
   const Result<BenchmarkOptions> leading = Parse({"--repetitions=007"});
   ASSERT_TRUE(leading.ok());
   EXPECT_EQ(leading->repetitions, 7);
+  // Leading zeros do not count against the range.
+  const Result<BenchmarkOptions> zeros =
+      Parse({"--repetitions=00000000000000000000001000000",
+             "--warmup=0000000000000000000000000"});
+  ASSERT_TRUE(zeros.ok()) << zeros.status().message();
+  EXPECT_EQ(zeros->repetitions, 1000000);
+  EXPECT_EQ(zeros->warmup, 0);
 }
 
 TEST(BenchmarkOptions, EveryRefusalNamesItsArgument) {
@@ -81,6 +94,8 @@ TEST(BenchmarkOptions, EveryRefusalNamesItsArgument) {
       {"--repetitions=1e3"},
       {"--repetitions= 5"},
       {"--repetitions=12345678"},
+      {"--repetitions=000000001000001"},
+      {"--warmup=99999999999999999999999999"},
       {"--warmup=-1"},
       {"--warmup=1000001"},
       {"--size=large"},
@@ -229,6 +244,33 @@ TEST(RunBenchmark, CountsWarmupAndRepetitionsAndTimesOnlyTheRepetitions) {
   EXPECT_EQ(result->summary.max_ns, 30.0);
 }
 
+// A clock that counts its readings; the time is the manual clock's.
+class CountingClock final : public Clock {
+ public:
+  explicit CountingClock(const ManualClock& time) : time_(&time) {}
+  [[nodiscard]] Nanoseconds Now() const noexcept override {
+    ++readings_;
+    return time_->Now();
+  }
+  [[nodiscard]] std::int64_t readings() const { return readings_; }
+
+ private:
+  const ManualClock* time_;
+  mutable std::int64_t readings_ = 0;
+};
+
+TEST(RunBenchmark, WarmupRunsDoNotReadTheClock) {
+  ManualClock time;
+  const CountingClock clock(time);
+  ScriptedCase scripted(time, {1000, 2000, 30, 10, 20});
+  const Result<BenchmarkResult> result =
+      RunBenchmark(scripted, clock, Options(2, 3), nullptr);
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(scripted.calls_, "Prrrrrc");
+  // Two readings around each of the three timed runs, none for warm-up.
+  EXPECT_EQ(clock.readings(), 6);
+}
+
 TEST(RunBenchmark, FailuresStopTheCaseAndAreKept) {
   ManualClock clock;
   {
@@ -352,6 +394,81 @@ TEST(BenchmarkResultsJson, WritesQuarterNanosecondsExactly) {
       << *json;
 }
 
+TEST(BenchmarkResultsJson, WritesLargeFiniteValuesInFullAndRefusesOthers) {
+  BenchmarkResult result;
+  result.summary = SampleSummary{1, 0.0, 1e100, 0.0, 0.0};
+  std::array<BenchmarkResult, 1> results = {result};
+  const Result<std::string> json =
+      BenchmarkResultsJson(results, BenchmarkEnvironment{});
+  ASSERT_TRUE(json.ok());
+  // The decimal digits of the double nearest 1e100 (Python: '%.2f' % 1e100).
+  EXPECT_NE(json->find("\"median_ns\":10000000000000000159028911097599180468"
+                       "360808563945281389781327557747838772170381060813469"
+                       "985856815104.00,"),
+            std::string::npos)
+      << *json;
+  for (const double bad : {std::numeric_limits<double>::quiet_NaN(),
+                           std::numeric_limits<double>::infinity(),
+                           -std::numeric_limits<double>::infinity()}) {
+    results[0].summary.mad_ns = bad;
+    EXPECT_EQ(
+        BenchmarkResultsJson(results, BenchmarkEnvironment{}).status().code(),
+        ErrorCode::kInvalidArgument);
+  }
+}
+
+TEST(BenchmarkResultsJson, ReplacesInvalidUtf8) {
+  BenchmarkResult result;
+  result.family =
+      "a\xFF"
+      "b";
+  result.name = "\xC3\xA9\xE2\x82";
+  result.problem = "\xF0\x9F\x98\x80";
+  const std::array<BenchmarkResult, 1> results = {result};
+  const Result<std::string> json =
+      BenchmarkResultsJson(results, BenchmarkEnvironment{"\xC0\xAF", "", ""});
+  ASSERT_TRUE(json.ok());
+  // U+FFFD is EF BF BD; a truncated sequence gives one per byte.
+  EXPECT_NE(json->find("\"compiler\":\"\xEF\xBF\xBD\xEF\xBF\xBD\""),
+            std::string::npos)
+      << *json;
+  EXPECT_NE(json->find("\"family\":\"a\xEF\xBF\xBD"
+                       "b\",\"name\":\"\xC3\xA9"
+                       "\xEF\xBF\xBD\xEF\xBF\xBD\",\"problem\":\"\xF0\x9F\x98"
+                       "\x80\""),
+            std::string::npos)
+      << *json;
+}
+
+TEST(BenchmarkResultsJson, IgnoresTheNumericLocale) {
+  // Set by the test's CMake from the locales it builds (as foundation.io).
+  // No thread runs yet that could change the environment.
+  // NOLINTNEXTLINE(concurrency-mt-unsafe)
+  const char* name = std::getenv("IMCE_PROFILE_TEST_LOCALE");
+  if (name == nullptr || *name == '\0') {
+    GTEST_SKIP() << "no test locale was built (IMCE_PROFILE_TEST_LOCALE)";
+  }
+  using LocaleHandle = decltype(uselocale(nullptr));
+  const LocaleHandle locale = newlocale(LC_NUMERIC_MASK, name, nullptr);
+  ASSERT_NE(locale, nullptr) << name;
+  const LocaleHandle previous = uselocale(locale);
+  // Only this thread's locale changes.
+  // NOLINTNEXTLINE(concurrency-mt-unsafe)
+  EXPECT_STREQ(localeconv()->decimal_point, ",") << name;
+  BenchmarkResult result;
+  result.summary = SampleSummary{2, 2.0, 2.5, 0.5, 3.0};
+  const std::array<BenchmarkResult, 1> results = {result};
+  const Result<std::string> json =
+      BenchmarkResultsJson(results, BenchmarkEnvironment{});
+  uselocale(previous);
+  freelocale(locale);
+  ASSERT_TRUE(json.ok());
+  EXPECT_NE(json->find("\"min_ns\":2.00,\"median_ns\":2.50,\"mad_ns\":0.50,"
+                       "\"max_ns\":3.00,"),
+            std::string::npos)
+      << *json;
+}
+
 class Suite : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -420,26 +537,43 @@ TEST_F(Suite, RunsTheSelectedCasesAndWritesLinesAndFiles) {
             "ok blas3.gemm n=4 reps=3 min_ns=0.00 median_ns=0.00 "
             "mad_ns=0.00 max_ns=8.00\n"
             "benchmarks: 2 passed, 0 failed\n");
-  // The result file holds the same results as BenchmarkResultsJson.
-  BenchmarkResult first;
-  first.family = "blas1";
-  first.name = "dot";
-  first.problem = "n=4";
-  first.warmup = 1;
-  first.samples = {Nanoseconds(10), Nanoseconds(30), Nanoseconds(20)};
-  first.summary = SampleSummary{3, 10.0, 20.0, 10.0, 30.0};
-  BenchmarkResult second = first;
-  second.family = "blas3";
-  second.name = "gemm";
-  second.samples = {Nanoseconds(8), Nanoseconds(0), Nanoseconds(0)};
-  second.summary = SampleSummary{3, 0.0, 0.0, 0.0, 8.0};
-  const std::array<BenchmarkResult, 2> expected = {first, second};
-  const Result<std::string> json = BenchmarkResultsJson(expected, environment_);
-  ASSERT_TRUE(json.ok());
-  EXPECT_EQ(Read(directory_ / "result.json"), *json);
-  const std::string trace = Read(directory_ / "trace.json");
-  EXPECT_EQ(trace.rfind("{\"traceEvents\":[{\"name\":\"blas1.dot\",", 0), 0U)
-      << trace;
+  // The result file and the trace, written by hand from the script.
+  EXPECT_EQ(Read(directory_ / "result.json"),
+            "{\"schema\":\"imce.benchmark/1\",\"environment\":{\"compiler\":"
+            "\"cc 1\",\"build_type\":\"Debug\",\"flags\":\"\"},\"cases\":["
+            "{\"family\":\"blas1\",\"name\":\"dot\",\"problem\":\"n=4\","
+            "\"warmup\":1,\"repetitions\":3,\"samples_ns\":[10,30,20],"
+            "\"min_ns\":10.00,\"median_ns\":20.00,\"mad_ns\":10.00,"
+            "\"max_ns\":30.00,\"check\":\"pass\",\"message\":\"\"},"
+            "{\"family\":\"blas3\",\"name\":\"gemm\",\"problem\":\"n=4\","
+            "\"warmup\":1,\"repetitions\":3,\"samples_ns\":[8,0,0],"
+            "\"min_ns\":0.00,\"median_ns\":0.00,\"mad_ns\":0.00,"
+            "\"max_ns\":8.00,\"check\":\"pass\",\"message\":\"\"}]}");
+  // dot: warm-up [0, 100) ns, measure [100, 160); gemm: warm-up
+  // [160, 167), measure [167, 175).
+  const std::vector<std::tuple<std::string, char, std::string>> events = {
+      {"blas1.dot", 'B', "0.000"},  {"prepare", 'B', "0.000"},
+      {"prepare", 'E', "0.000"},    {"warmup", 'B', "0.000"},
+      {"warmup", 'E', "0.100"},     {"measure", 'B', "0.100"},
+      {"measure", 'E', "0.160"},    {"check", 'B', "0.160"},
+      {"check", 'E', "0.160"},      {"blas1.dot", 'E', "0.160"},
+      {"blas3.gemm", 'B', "0.160"}, {"prepare", 'B', "0.160"},
+      {"prepare", 'E', "0.160"},    {"warmup", 'B', "0.160"},
+      {"warmup", 'E', "0.167"},     {"measure", 'B', "0.167"},
+      {"measure", 'E', "0.175"},    {"check", 'B', "0.175"},
+      {"check", 'E', "0.175"},      {"blas3.gemm", 'E', "0.175"}};
+  std::string trace = R"({"traceEvents":[)";
+  for (std::size_t k = 0; k < events.size(); ++k) {
+    const auto& [name, phase, ts] = events[k];
+    trace.append(k > 0 ? "," : "")
+        .append(R"({"name":")")
+        .append(name)
+        .append(R"(","ph":")")
+        .push_back(phase);
+    trace.append(R"(","ts":)").append(ts).append(R"(,"pid":1,"tid":0})");
+  }
+  trace += R"(],"displayTimeUnit":"ns","otherData":{"dropped_events":0}})";
+  EXPECT_EQ(Read(directory_ / "trace.json"), trace);
 }
 
 TEST_F(Suite, ListsTheSelectedCases) {
@@ -496,6 +630,51 @@ TEST_F(Suite, RefusalsAreNamed) {
                 .code(),
             ErrorCode::kIo);
   EXPECT_TRUE(std::filesystem::is_empty(directory_));
+}
+
+TEST_F(Suite, ConflictingOutputsAreRefusedBeforeAnyCaseRuns) {
+  ManualClock clock;
+  ScriptedCase a(clock, {1});
+  const std::array<BenchmarkCase*, 1> cases = {&a};
+  const std::string x = (directory_ / "x").string();
+  const std::vector<std::pair<std::string, std::string>> conflicts = {
+      {x, x},
+      {x + ".partial", x},
+      {x, x + ".partial"},
+      {(directory_ / "." / "x").string(), x},
+      {(directory_ / "sub" / ".." / "x").string(), x}};
+  for (const auto& [out, trace] : conflicts) {
+    BenchmarkOptions options = Options(0, 1);
+    options.out = out;
+    options.trace = trace;
+    EXPECT_EQ(
+        RunBenchmarkSuite(cases, options, environment_, clock, out_).code(),
+        ErrorCode::kInvalidArgument)
+        << out << " " << trace;
+  }
+  EXPECT_EQ(a.calls_, "");
+  EXPECT_EQ(Written(), "");
+  EXPECT_TRUE(std::filesystem::is_empty(directory_));
+}
+
+TEST_F(Suite, AFailedFlushIsReported) {
+  ManualClock clock;
+  ScriptedCase a(clock, {1});
+  const std::array<BenchmarkCase*, 1> cases = {&a};
+  for (const bool list : {true, false}) {
+    // A fully buffered stream on /dev/full: the lines fit in the buffer and
+    // fail only when flushed.
+    const std::unique_ptr<std::FILE, int (*)(std::FILE*)> full(
+        std::fopen("/dev/full", "w"), &std::fclose);
+    ASSERT_NE(full, nullptr);
+    ASSERT_EQ(std::setvbuf(full.get(), nullptr, _IOFBF, 1 << 16), 0);
+    BenchmarkOptions options = Options(0, 1);
+    options.list = list;
+    EXPECT_EQ(RunBenchmarkSuite(cases, options, environment_, clock, full.get())
+                  .code(),
+              ErrorCode::kIo)
+        << list;
+  }
 }
 
 }  // namespace

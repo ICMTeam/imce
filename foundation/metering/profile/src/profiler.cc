@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "imce/foundation/metering/profile/profiler.h"
 
+#include <fcntl.h>
+#include <sys/types.h>
+#include <unistd.h>
+
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cinttypes>
 #include <cstddef>
@@ -16,7 +21,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -24,6 +28,7 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/metering/clock.h"
 #include "imce/foundation/metering/resources.h"
+#include "utf8_internal.h"
 
 namespace imce {
 namespace internal_metering_profiler {
@@ -31,57 +36,6 @@ namespace {
 
 constexpr std::size_t kMaxNameBytes = 256;
 constexpr std::size_t kNoParent = std::numeric_limits<std::size_t>::max();
-
-// The length of the UTF-8 sequence that starts with `lead`, or 0 when
-// `lead` cannot start one.
-std::size_t SequenceLength(unsigned char lead) noexcept {
-  if (lead < 0x80U) {
-    return 1;
-  }
-  if (lead >= 0xC2U && lead <= 0xDFU) {
-    return 2;
-  }
-  if (lead >= 0xE0U && lead <= 0xEFU) {
-    return 3;
-  }
-  if (lead >= 0xF0U && lead <= 0xF4U) {
-    return 4;
-  }
-  return 0;
-}
-
-// Whether the sequence of `length` bytes at `text[at]` is well-formed UTF-8
-// (Unicode table 3-7: no overlong form, no surrogate, at most U+10FFFF).
-bool WellFormedSequence(std::string_view text, std::size_t at,
-                        std::size_t length) noexcept {
-  if (text.size() - at < length) {
-    return false;
-  }
-  const auto lead = static_cast<unsigned char>(text[at]);
-  for (std::size_t k = 1; k < length; ++k) {
-    const auto byte = static_cast<unsigned char>(text[at + k]);
-    if (byte < 0x80U || byte > 0xBFU) {
-      return false;
-    }
-  }
-  if (length < 3) {
-    return true;
-  }
-  const auto second = static_cast<unsigned char>(text[at + 1]);
-  if (lead == 0xE0U) {
-    return second >= 0xA0U;
-  }
-  if (lead == 0xEDU) {
-    return second <= 0x9FU;
-  }
-  if (lead == 0xF0U) {
-    return second >= 0x90U;
-  }
-  if (lead == 0xF4U) {
-    return second <= 0x8FU;
-  }
-  return true;
-}
 
 bool ValidName(std::string_view name) noexcept {
   if (name.empty() || name.size() > kMaxNameBytes) {
@@ -93,8 +47,9 @@ bool ValidName(std::string_view name) noexcept {
     if (lead < 0x20U || lead == 0x7FU) {
       return false;
     }
-    const std::size_t length = SequenceLength(lead);
-    if (length == 0 || !WellFormedSequence(name, at, length)) {
+    const std::size_t length = internal_metering_utf8::SequenceLength(lead);
+    if (length == 0 ||
+        !internal_metering_utf8::WellFormedSequence(name, at, length)) {
       return false;
     }
     at += length;
@@ -119,16 +74,26 @@ void Raise(std::optional<std::uint64_t>& peak,
   }
 }
 
-std::optional<std::uint64_t> Read(const Result<ByteAmount>& reading) noexcept {
+// One reading: the measured bytes, or why there are none (the reading's
+// error code, kUnsupported for an estimated amount); kOk without a probe.
+struct Reading {
+  std::optional<std::uint64_t> bytes;
+  ErrorCode failure = ErrorCode::kOk;
+};
+
+Reading Read(const Result<ByteAmount>& reading) noexcept {
   if (!reading.ok()) {
-    return std::nullopt;
+    return {std::nullopt, reading.status().code()};
   }
-  return reading.value().bytes();
+  if (!reading.value().measured()) {
+    return {std::nullopt, ErrorCode::kUnsupported};
+  }
+  return {reading.value().bytes(), ErrorCode::kOk};
 }
 
 struct Sample {
-  std::optional<std::uint64_t> host;
-  std::optional<std::uint64_t> device;
+  Reading host;
+  Reading device;
 };
 
 Sample TakeSample(const MemoryProbe* probe) noexcept {
@@ -136,6 +101,23 @@ Sample TakeSample(const MemoryProbe* probe) noexcept {
     return {};
   }
   return {Read(probe->HostBytes()), Read(probe->DeviceBytes())};
+}
+
+// Keeps a reading in the request's record of one kind of memory.
+void Record(MemoryUse& use, const Reading& reading) noexcept {
+  if (reading.failure != ErrorCode::kOk) {
+    ++use.left_out;
+    use.last_failure = reading.failure;
+  }
+  Raise(use.peak_bytes, reading.bytes);
+}
+
+// The token of the calling thread: unique for the life of the process,
+// unlike std::thread::id, which a later thread may reuse.
+std::uint64_t ThreadToken() noexcept {
+  static std::atomic<std::uint64_t> next{0};
+  thread_local const std::uint64_t token = next.fetch_add(1);
+  return token;
 }
 
 struct Node {
@@ -223,14 +205,15 @@ struct Profiler::Impl {
   const MemoryProbe* probe;
   std::size_t capacity;
   std::int64_t start_time = 0;
-  internal_metering_profiler::Sample start_sample;
-  std::optional<std::uint64_t> host_peak;
-  std::optional<std::uint64_t> device_peak;
+  // The request's memory: start, peak and left-out readings; Report keeps
+  // its reading here too.
+  mutable MemoryUse host;
+  mutable MemoryUse device;
 
   mutable std::mutex mutex;
   std::vector<std::string> names;
   std::map<std::string, std::uint32_t, std::less<>> name_index;
-  std::map<std::thread::id, std::size_t> thread_index;
+  std::map<std::uint64_t, std::size_t> thread_index;
   std::vector<ThreadState> threads;
   std::vector<Event> events;
   std::size_t pending_ends = 0;
@@ -255,7 +238,7 @@ struct Profiler::Impl {
 
   // The calling thread's state, made if new. Throws std::bad_alloc.
   std::pair<std::size_t, ThreadState*> CurrentThread() {
-    const std::thread::id id = std::this_thread::get_id();
+    const std::uint64_t id = internal_metering_profiler::ThreadToken();
     const auto found = thread_index.find(id);
     if (found != thread_index.end()) {
       return {found->second, &threads[found->second]};
@@ -273,12 +256,14 @@ struct Profiler::Impl {
   // The memory readings of every open frame and the request.
   void Absorb(ThreadState& state,
               const internal_metering_profiler::Sample& sample) noexcept {
-    internal_metering_profiler::Raise(host_peak, sample.host);
-    internal_metering_profiler::Raise(device_peak, sample.device);
+    internal_metering_profiler::Record(host, sample.host);
+    internal_metering_profiler::Record(device, sample.device);
     for (const Frame& frame : state.frames) {
       Node& node = state.nodes[frame.node];
-      internal_metering_profiler::Raise(node.host.peak_bytes, sample.host);
-      internal_metering_profiler::Raise(node.device.peak_bytes, sample.device);
+      internal_metering_profiler::Raise(node.host.peak_bytes,
+                                        sample.host.bytes);
+      internal_metering_profiler::Raise(node.device.peak_bytes,
+                                        sample.device.bytes);
     }
   }
 
@@ -330,8 +315,8 @@ struct Profiler::Impl {
     Node& entered = state->nodes[node];
     if (!entered.entered) {
       entered.entered = true;
-      entered.host.start_bytes = sample.host;
-      entered.device.start_bytes = sample.device;
+      entered.host.start_bytes = sample.host.bytes;
+      entered.device.start_bytes = sample.device.bytes;
     }
     state->frames.push_back(Frame{node, now, 0, traced});
     Absorb(*state, sample);
@@ -348,7 +333,8 @@ struct Profiler::Impl {
   Status Exit(std::string_view name) {
     const std::lock_guard<std::mutex> lock(mutex);
     const std::int64_t now = clock->Now().count();
-    const auto found = thread_index.find(std::this_thread::get_id());
+    const auto found =
+        thread_index.find(internal_metering_profiler::ThreadToken());
     if (found == thread_index.end() || threads[found->second].frames.empty()) {
       return Status(ErrorCode::kInvalidState,
                     "profiler: Exit without an open region on this thread");
@@ -381,8 +367,8 @@ struct Profiler::Impl {
     node.min = node.calls == 0 ? duration : std::min(node.min, duration);
     node.max = node.calls == 0 ? duration : std::max(node.max, duration);
     ++node.calls;
-    node.host.end_bytes = sample.host;
-    node.device.end_bytes = sample.device;
+    node.host.end_bytes = sample.host.bytes;
+    node.device.end_bytes = sample.device.bytes;
     state.frames.pop_back();
     if (nested) {
       state.frames.back().child_time = parent_child_time;
@@ -458,9 +444,13 @@ struct Profiler::Impl {
   }
 
   ProfileReport Report() const {
+    const std::lock_guard<std::mutex> lock(mutex);
     const internal_metering_profiler::Sample end =
         internal_metering_profiler::TakeSample(probe);
-    const std::lock_guard<std::mutex> lock(mutex);
+    internal_metering_profiler::Record(host, end.host);
+    internal_metering_profiler::Record(device, end.device);
+    host.end_bytes = end.host.bytes;
+    device.end_bytes = end.device.bytes;
     ProfileReport report;
     for (std::size_t t = 0; t < threads.size(); ++t) {
       const ThreadState& state = threads[t];
@@ -478,10 +468,8 @@ struct Profiler::Impl {
       thread.open_regions = state.frames.size();
       report.threads.push_back(std::move(thread));
     }
-    report.host = MemoryUse{start_sample.host, end.host, host_peak};
-    report.device = MemoryUse{start_sample.device, end.device, device_peak};
-    internal_metering_profiler::Raise(report.host.peak_bytes, end.host);
-    internal_metering_profiler::Raise(report.device.peak_bytes, end.device);
+    report.host = host;
+    report.device = device;
     report.trace_events = events.size();
     report.dropped_events = dropped;
     return report;
@@ -629,8 +617,9 @@ Status Profiler::WriteTrace(const std::string& path) const noexcept {
 
 Status WriteFileAtomically(const std::string& path,
                            std::string_view text) noexcept {
-  if (path.empty()) {
-    return Status(ErrorCode::kInvalidArgument, "write: empty path");
+  if (path.empty() || path.find('\0') != std::string::npos) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "write: the path is empty or holds a NUL byte");
   }
   std::string partial;
   try {
@@ -638,21 +627,37 @@ Status WriteFileAtomically(const std::string& path,
   } catch (const std::exception&) {
     return internal_metering_profiler::NoMemory();
   }
-  std::FILE* file = std::fopen(partial.c_str(), "wb");
-  if (file == nullptr) {
+  const int file =
+      ::open(partial.c_str(),
+             O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+  if (file < 0) {
     return Status(ErrorCode::kIo, "write: cannot create the .partial file", {},
                   errno);
   }
-  const bool written =
-      std::fwrite(text.data(), 1, text.size(), file) == text.size();
-  const bool closed = std::fclose(file) == 0;
-  if (!written || !closed) {
-    static_cast<void>(std::remove(partial.c_str()));
-    return Status(ErrorCode::kIo, "write: cannot write the .partial file");
+  int error = 0;
+  std::size_t done = 0;
+  while (done < text.size() && error == 0) {
+    const ssize_t written =
+        ::write(file, text.data() + done, text.size() - done);
+    if (written > 0) {
+      done += static_cast<std::size_t>(written);
+    } else if (written == 0) {
+      error = EIO;
+    } else if (errno != EINTR) {
+      error = errno;
+    }
   }
-  if (std::rename(partial.c_str(), path.c_str()) != 0) {
-    const int error = errno;
-    static_cast<void>(std::remove(partial.c_str()));
+  if (::close(file) != 0 && error == 0) {
+    error = errno;
+  }
+  if (error != 0) {
+    static_cast<void>(::unlink(partial.c_str()));
+    return Status(ErrorCode::kIo, "write: cannot write the .partial file", {},
+                  error);
+  }
+  if (::rename(partial.c_str(), path.c_str()) != 0) {
+    error = errno;
+    static_cast<void>(::unlink(partial.c_str()));
     return Status(ErrorCode::kIo, "write: cannot rename the .partial file", {},
                   error);
   }
@@ -666,9 +671,11 @@ struct Factory {
                                const ProfilerOptions& options) {
     auto impl = std::make_unique<Profiler::Impl>(clock, options);
     impl->events.reserve(options.trace_capacity);
-    impl->start_sample = TakeSample(impl->probe);
-    impl->host_peak = impl->start_sample.host;
-    impl->device_peak = impl->start_sample.device;
+    const Sample start = TakeSample(impl->probe);
+    impl->host.start_bytes = start.host.bytes;
+    impl->device.start_bytes = start.device.bytes;
+    Record(impl->host, start.host);
+    Record(impl->device, start.device);
     impl->start_time = clock.Now().count();
     return Profiler(std::move(impl));
   }

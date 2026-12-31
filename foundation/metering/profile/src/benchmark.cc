@@ -2,10 +2,14 @@
 #include "imce/foundation/metering/profile/benchmark.h"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
+#include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
@@ -16,6 +20,7 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/metering/clock.h"
 #include "imce/foundation/metering/profile/profiler.h"
+#include "utf8_internal.h"
 
 namespace imce {
 namespace internal_metering_benchmark {
@@ -32,10 +37,11 @@ Status BadArgument(std::string_view argument, std::string_view why) {
   return Status(ErrorCode::kInvalidArgument, message);
 }
 
-// The decimal number `text` if it is digits only and in [low, high].
+// The decimal number `text` if it is digits only (leading zeros allowed)
+// and in [low, high], high < 2^62.
 bool ParseCount(std::string_view text, std::int64_t low, std::int64_t high,
                 std::int64_t& value) noexcept {
-  if (text.empty() || text.size() > 7) {
+  if (text.empty()) {
     return false;
   }
   std::int64_t parsed = 0;
@@ -44,6 +50,9 @@ bool ParseCount(std::string_view text, std::int64_t low, std::int64_t high,
       return false;
     }
     parsed = (parsed * 10) + (c - '0');
+    if (parsed > high) {
+      return false;
+    }
   }
   if (parsed < low || parsed > high) {
     return false;
@@ -61,10 +70,24 @@ double SortedMedian(const std::vector<double>& values) noexcept {
   return (values[(n / 2) - 1] + values[n / 2]) / 2.0;
 }
 
+// Appends `text` as a JSON string; a byte that does not begin a
+// well-formed UTF-8 sequence is written as U+FFFD.
 void AppendJsonString(std::string& out, std::string_view text) {
   out.push_back('"');
-  for (const char c : text) {
+  for (std::size_t at = 0; at < text.size(); ++at) {
+    const char c = text[at];
     const auto byte = static_cast<unsigned char>(c);
+    if (byte >= 0x80U) {
+      const std::size_t length = internal_metering_utf8::SequenceLength(byte);
+      if (length == 0 ||
+          !internal_metering_utf8::WellFormedSequence(text, at, length)) {
+        out += "\xEF\xBF\xBD";
+      } else {
+        out.append(text.substr(at, length));
+        at += length - 1;
+      }
+      continue;
+    }
     switch (c) {
       case '"':
         out += R"(\")";
@@ -101,10 +124,21 @@ void AppendJsonString(std::string& out, std::string_view text) {
   out.push_back('"');
 }
 
+// Appends a finite `value` with two digits after the point, independent of
+// the locale (std::to_chars).
 void AppendFixed(std::string& out, double value) {
-  char buffer[64];
-  const int written = std::snprintf(buffer, sizeof(buffer), "%.2f", value);
-  out.append(buffer, static_cast<std::size_t>(written));
+  // The longest fixed form of a finite double: 309 digits, a sign, a point
+  // and two decimals.
+  std::array<char, 400> buffer{};
+  const std::to_chars_result written =
+      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value,
+                    std::chars_format::fixed, 2);
+  out.append(buffer.data(), written.ptr);
+}
+
+bool FiniteSummary(const SampleSummary& summary) noexcept {
+  return std::isfinite(summary.min_ns) && std::isfinite(summary.median_ns) &&
+         std::isfinite(summary.mad_ns) && std::isfinite(summary.max_ns);
 }
 
 std::string Qualified(const BenchmarkCase& benchmark) {
@@ -122,6 +156,24 @@ Status WriteLine(std::FILE* out, const std::string& line) noexcept {
     return Failure("benchmark: cannot write the output");
   }
   return Status::Ok();
+}
+
+// Flushes `out`; a buffered write that fails shows here.
+Status Flush(std::FILE* out) noexcept {
+  if (std::fflush(out) != 0 || std::ferror(out) != 0) {
+    return Failure("benchmark: cannot write the output");
+  }
+  return Status::Ok();
+}
+
+// Whether two output paths name the same file, or one is the other's
+// .partial file, after std::filesystem::weakly_canonical.
+bool Conflicting(const std::string& a, const std::string& b) {
+  namespace fs = std::filesystem;
+  const fs::path x = fs::weakly_canonical(fs::path(a));
+  const fs::path y = fs::weakly_canonical(fs::path(b));
+  return x == y || x.native() == y.native() + ".partial" ||
+         y.native() == x.native() + ".partial";
 }
 
 std::string CaseLine(const BenchmarkResult& result) {
@@ -148,15 +200,20 @@ std::string CaseLine(const BenchmarkResult& result) {
 Status Repeat(BenchmarkCase& benchmark, const Clock& clock, std::int64_t count,
               std::vector<Nanoseconds>* samples) {
   for (std::int64_t k = 0; k < count; ++k) {
+    if (samples == nullptr) {
+      Status status = benchmark.Run();
+      if (!status.ok()) {
+        return status;
+      }
+      continue;
+    }
     const Nanoseconds start = clock.Now();
-    const Status status = benchmark.Run();
+    Status status = benchmark.Run();
     const Nanoseconds stop = clock.Now();
     if (!status.ok()) {
       return status;
     }
-    if (samples != nullptr) {
-      samples->push_back(stop - start);
-    }
+    samples->push_back(stop - start);
   }
   return Status::Ok();
 }
@@ -207,6 +264,38 @@ BenchmarkResult RunCase(BenchmarkCase& benchmark, const Clock& clock,
     }
   }
   return result;
+}
+
+// Writes the qualified names of the selected cases, one per line.
+Status ListCases(const std::vector<BenchmarkCase*>& selected, std::FILE* out) {
+  for (const BenchmarkCase* benchmark : selected) {
+    const Status written = WriteLine(out, Qualified(*benchmark));
+    if (!written.ok()) {
+      return written;
+    }
+  }
+  return Flush(out);
+}
+
+// Writes the result file and the trace file that the options ask for.
+Status WriteFiles(const std::vector<BenchmarkResult>& results,
+                  const BenchmarkOptions& options,
+                  const BenchmarkEnvironment& environment,
+                  const Profiler& profiler) {
+  if (!options.out.empty()) {
+    const Result<std::string> text = BenchmarkResultsJson(results, environment);
+    if (!text.ok()) {
+      return text.status();
+    }
+    const Status written = WriteFileAtomically(options.out, text.value());
+    if (!written.ok()) {
+      return written;
+    }
+  }
+  if (!options.trace.empty()) {
+    return profiler.WriteTrace(options.trace);
+  }
+  return Status::Ok();
 }
 
 }  // namespace
@@ -363,6 +452,10 @@ Result<std::string> BenchmarkResultsJson(
     out += R"(},"cases":[)";
     for (std::size_t i = 0; i < results.size(); ++i) {
       const BenchmarkResult& result = results[i];
+      if (!internal_metering_benchmark::FiniteSummary(result.summary)) {
+        return Status(ErrorCode::kInvalidArgument,
+                      "benchmark: a statistic is not finite");
+      }
       if (i > 0) {
         out.push_back(',');
       }
@@ -419,13 +512,13 @@ Status RunBenchmarkSuite(std::span<BenchmarkCase* const> cases,
                     "benchmark: the filter selects no case");
     }
     if (options.list) {
-      for (const BenchmarkCase* benchmark : selected) {
-        const Status written = WriteLine(out, Qualified(*benchmark));
-        if (!written.ok()) {
-          return written;
-        }
-      }
-      return Status::Ok();
+      return internal_metering_benchmark::ListCases(selected, out);
+    }
+    if (!options.out.empty() && !options.trace.empty() &&
+        internal_metering_benchmark::Conflicting(options.out, options.trace)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "benchmark: the result file and the trace file are one "
+                    "file or one is the other's .partial file");
     }
     ProfilerOptions profiler_options;
     profiler_options.enabled = !options.trace.empty();
@@ -456,22 +549,14 @@ Status RunBenchmarkSuite(std::span<BenchmarkCase* const> cases,
     if (!summary.ok()) {
       return summary;
     }
-    if (!options.out.empty()) {
-      const Result<std::string> text =
-          BenchmarkResultsJson(results, environment);
-      if (!text.ok()) {
-        return text.status();
-      }
-      const Status written = WriteFileAtomically(options.out, text.value());
-      if (!written.ok()) {
-        return written;
-      }
+    Status flushed = internal_metering_benchmark::Flush(out);
+    if (!flushed.ok()) {
+      return flushed;
     }
-    if (!options.trace.empty()) {
-      const Status written = profiler->WriteTrace(options.trace);
-      if (!written.ok()) {
-        return written;
-      }
+    Status files = internal_metering_benchmark::WriteFiles(
+        results, options, environment, profiler.value());
+    if (!files.ok()) {
+      return files;
     }
     if (failed > 0) {
       return Status(ErrorCode::kNumerical, "benchmark: a case failed");

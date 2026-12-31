@@ -13,6 +13,11 @@
 #                         problems (--size=small --repetitions=1
 #                         --warmup=0) and checks each result against its
 #                         independent value; it measures nothing
+#   imce.foundation.metering.profile.locales
+#                         a fixture of .benchmark: builds the de_DE locale
+#                         (decimal separator ',') with foundation.io's
+#                         script, for the test that the result file ignores
+#                         the numeric locale
 #   imce.foundation.metering.profile.no_exceptions
 #                         the public headers compile with exceptions
 #                         disabled (CODING_STANDARD 3.8)
@@ -33,6 +38,26 @@ foreach(_target IN LISTS _targets)
     target_link_libraries("${_target}" PRIVATE GTest::gtest_main)
   endif()
 endforeach()
+
+# The locale of the test that the result file ignores the numeric locale:
+# de_DE (decimal separator ','), built into the build tree with localedef
+# by foundation.io's script, as foundation.io does for its JSON test;
+# without localedef or the locale sources the test skips itself.
+find_program(IMCE_LOCALEDEF NAMES localedef)
+set(_locale_sources /usr/share/i18n/locales)
+if(IMCE_LOCALEDEF AND EXISTS "${_locale_sources}/de_DE")
+  set(_locales "${CMAKE_CURRENT_BINARY_DIR}/locales")
+  add_test(NAME imce.foundation.metering.profile.locales
+    COMMAND "${CMAKE_COMMAND}" "-DLOCALEDEF=${IMCE_LOCALEDEF}"
+            "-DDIR=${_locales}" -DNAMES=de_DE
+            -P "${PROJECT_SOURCE_DIR}/foundation/io/cmake/make_locales.cmake")
+  set_tests_properties(imce.foundation.metering.profile.locales PROPERTIES
+    FIXTURES_SETUP imce_foundation_metering_profile_locales
+    LABELS foundation)
+  set_tests_properties(imce.foundation.metering.profile.benchmark PROPERTIES
+    FIXTURES_REQUIRED imce_foundation_metering_profile_locales
+    ENVIRONMENT "LOCPATH=${_locales};IMCE_PROFILE_TEST_LOCALE=de_DE.UTF-8")
+endif()
 
 # The replaced operator new of the profiler test, which counts allocations,
 # is a translation unit of its own (tests/support).

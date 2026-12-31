@@ -28,8 +28,14 @@
  * - Overflow: a duration, total time or counter that would leave the int64
  *   range is refused with kOverflow; Exit then leaves the region open.
  * - Memory: with a probe, the probe is read at MakeProfiler (request start),
- *   at each Enter and Exit, and at Report (request end); a reading that
- *   fails is left out.
+ *   at each Enter and Exit, and at each Report (request end so far), under
+ *   the recording lock. Only measured readings are kept (the
+ *   ByteAmount::Measured of foundation.metering); a reading that fails or
+ *   is estimated is left out, and the request counts it and names the last
+ *   reason (the failure's ErrorCode, kUnsupported for an estimate).
+ * - Threads are told apart by a token of their own, so a thread started
+ *   after another has ended is a new thread even when the system reuses its
+ *   std::thread::id.
  * - Trace: at most `trace_capacity` events are kept. An Enter is traced
  *   when its event and the event of its Exit both fit, so the trace stays
  *   balanced; each event not kept is counted in `dropped_events`. Region
@@ -164,6 +170,13 @@ struct MemoryUse {
   /// (its Enter and Exit and those of the regions nested in it on the same
   /// thread).
   std::optional<std::uint64_t> peak_bytes;
+  /// Readings left out (failed or estimated); counted for the request only,
+  /// 0 for a region.
+  std::int64_t left_out = 0;
+  /// Why the last left-out reading was left out: its ErrorCode, or
+  /// kUnsupported for an estimated amount; kOk when none was left out. For
+  /// the request only.
+  ErrorCode last_failure = ErrorCode::kOk;
 };
 
 /**
@@ -309,7 +322,8 @@ class Profiler {
 
   /**
    * @brief The profile so far; reads the memory probe for the request's
-   *   end.
+   *   end and keeps that reading in the request's peak and left-out
+   *   count.
    * @return The report; kAllocation when memory for it cannot be had.
    * @ingroup imce_foundation
    */
@@ -335,13 +349,9 @@ class Profiler {
   /**
    * @brief Writes TraceJson() to the file `path`.
    *
-   * The text is written to `path` followed by `.partial` and renamed to
-   * `path` once complete, so `path` holds either its earlier content or
-   * the complete trace.
+   * As WriteFileAtomically(path, TraceJson()).
    * @param[in] path The file to write.
-   * @return OK; kInvalidArgument for an empty path; kIo when the file
-   *   cannot be written or renamed (the `.partial` file is then removed);
-   *   kAllocation as TraceJson().
+   * @return As WriteFileAtomically(); kAllocation as TraceJson().
    * @ingroup imce_foundation
    */
   [[nodiscard]] Status WriteTrace(const std::string& path) const noexcept;
@@ -366,12 +376,20 @@ class Profiler {
     const Clock& clock, const ProfilerOptions& options) noexcept;
 
 /**
- * @brief Writes `text` to the file `path` through `path.partial`, renamed
- *   once complete.
+ * @brief Writes `text` to the file `path` so that `path` holds either its
+ *   earlier content or all of `text`.
+ *
+ * Creates `path` followed by `.partial` as a new file (O_CREAT | O_EXCL |
+ * O_NOFOLLOW: an existing file or link of that name is not opened and not
+ * removed), writes `text` to it, and renames it to `path`. On a failure
+ * after the creation the `.partial` file this call created is removed. Two
+ * concurrent calls for one path do not share the `.partial` file: the
+ * second is refused.
  * @param[in] path The file.
  * @param[in] text Its new content.
- * @return OK; kInvalidArgument for an empty path; kIo when it cannot be
- *   written or renamed (the `.partial` file is then removed).
+ * @return OK; kInvalidArgument for an empty path or one holding a NUL
+ *   byte; kIo, with the system's error number as native code, when the
+ *   `.partial` file exists or cannot be created, written or renamed.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Status WriteFileAtomically(const std::string& path,

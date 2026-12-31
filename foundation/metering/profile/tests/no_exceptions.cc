@@ -5,12 +5,29 @@
 // must compile without exceptions (CODING_STANDARD 3.8).
 #include <array>
 #include <cstdio>
+#include <string>
 #include <string_view>
 
 #include "imce/foundation.h"
 
 namespace imce {
 namespace {
+
+class NoCase final : public BenchmarkCase {
+ public:
+  [[nodiscard]] std::string_view family() const noexcept override {
+    return "none";
+  }
+  [[nodiscard]] std::string_view name() const noexcept override {
+    return "none.case";
+  }
+  [[nodiscard]] Status Prepare(BenchmarkSize /*size*/) noexcept override {
+    return Status::Ok();
+  }
+  [[nodiscard]] std::string Problem() const override { return "none"; }
+  [[nodiscard]] Status Run() noexcept override { return Status::Ok(); }
+  [[nodiscard]] Status Check() noexcept override { return Status::Ok(); }
+};
 
 [[maybe_unused]] Status UsesEveryFunction() {
   ProfilerOptions options;
@@ -34,10 +51,13 @@ namespace {
   const std::array<std::string_view, 1> arguments = {"--list"};
   const Result<BenchmarkOptions> parsed = ParseBenchmarkArguments(arguments);
   const std::array<Nanoseconds, 1> samples = {Nanoseconds(1)};
+  NoCase one;
+  std::FILE* const out = stdout;
   if (!parsed.ok() || !SummarizeSamples(samples).ok() ||
+      !RunBenchmark(one, SteadyClock(), *parsed, &profiler.value()).ok() ||
       !BenchmarkResultsJson({}, BenchmarkEnvironment{}).ok() ||
       !RunBenchmarkSuite({}, *parsed, BenchmarkEnvironment{}, SteadyClock(),
-                         stdout)
+                         out)
            .ok()) {
     return Status(ErrorCode::kInternal, "benchmark");
   }

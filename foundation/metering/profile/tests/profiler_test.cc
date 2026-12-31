@@ -88,9 +88,11 @@ std::string Describe(const ProfileReport& report) {
       out << " counter " << counter.name << " " << counter.total << "\n";
     }
   }
-  out << "host " << Memory(report.host) << " device " << Memory(report.device)
-      << " events " << report.trace_events << " dropped "
-      << report.dropped_events << "\n";
+  out << "host " << Memory(report.host) << " left " << report.host.left_out
+      << " code " << static_cast<int>(report.host.last_failure) << " device "
+      << Memory(report.device) << " left " << report.device.left_out << " code "
+      << static_cast<int>(report.device.last_failure) << " events "
+      << report.trace_events << " dropped " << report.dropped_events << "\n";
   return out.str();
 }
 
@@ -152,7 +154,8 @@ TEST(Profiler, NestedRegionsHaveExactTimesAndSelfTimes) {
             "device -/-/-\n"
             " region b calls 1 total 1 self 1 min 1 max 1 host -/-/- "
             "device -/-/-\n"
-            "host -/-/- device -/-/- events 10 dropped 0\n");
+            "host -/-/- left 0 code 0 device -/-/- left 0 code 0 events 10 "
+            "dropped 0\n");
   // The self times add up to the time of the top-level regions.
   std::int64_t self = 0;
   for (const RegionStats& region : report->threads[0].regions) {
@@ -381,12 +384,21 @@ TEST(Profiler, CounterTotalsAndTheirOverflow) {
   EXPECT_EQ(counters[2].total, 0);
 }
 
-// Returns scripted readings in call order; an empty entry fails with
-// kUnavailable.
+// One scripted reading: measured bytes, estimated bytes, or none (a
+// failure with kUnavailable).
+struct Scripted {
+  std::optional<std::uint64_t> bytes;
+  bool estimated = false;
+};
+
+Scripted Measured(std::uint64_t bytes) { return {bytes, false}; }
+Scripted Estimated(std::uint64_t bytes) { return {bytes, true}; }
+constexpr Scripted kFails{};
+
+// Returns scripted readings in call order; past the script it fails.
 class ScriptedProbe final : public MemoryProbe {
  public:
-  ScriptedProbe(std::vector<std::optional<std::uint64_t>> host,
-                std::vector<std::optional<std::uint64_t>> device)
+  ScriptedProbe(std::vector<Scripted> host, std::vector<Scripted> device)
       : host_(std::move(host)), device_(std::move(device)) {}
 
   [[nodiscard]] Result<ByteAmount> HostBytes() const noexcept override {
@@ -396,30 +408,32 @@ class ScriptedProbe final : public MemoryProbe {
     return Next(device_, device_calls_);
   }
   [[nodiscard]] std::size_t host_calls() const { return host_calls_; }
+  [[nodiscard]] std::size_t device_calls() const { return device_calls_; }
 
  private:
-  static Result<ByteAmount> Next(
-      const std::vector<std::optional<std::uint64_t>>& script,
-      std::size_t& calls) noexcept {
+  static Result<ByteAmount> Next(const std::vector<Scripted>& script,
+                                 std::size_t& calls) noexcept {
     const std::size_t k = calls++;
-    const std::optional<std::uint64_t> reading =
-        k < script.size() ? script[k] : std::nullopt;
-    if (!reading.has_value()) {
+    const Scripted reading = k < script.size() ? script[k] : kFails;
+    if (!reading.bytes.has_value()) {
       return Status(ErrorCode::kUnavailable, "no reading");
     }
-    return ByteAmount::Measured(*reading);
+    return reading.estimated ? ByteAmount::Estimated(*reading.bytes)
+                             : ByteAmount::Measured(*reading.bytes);
   }
 
-  std::vector<std::optional<std::uint64_t>> host_;
-  std::vector<std::optional<std::uint64_t>> device_;
+  std::vector<Scripted> host_;
+  std::vector<Scripted> device_;
   mutable std::size_t host_calls_ = 0;
   mutable std::size_t device_calls_ = 0;
 };
 
 TEST(Profiler, MemoryIsReadAtTheRequestAndRegionBoundaries) {
   // Readings at MakeProfiler, Enter a, Enter b, Exit b, Exit a, Report.
-  const ScriptedProbe probe({100, 150, 400, 120, 130, 110},
-                            {7, 9, 8, std::nullopt, 5, 6});
+  const ScriptedProbe probe({Measured(100), Measured(150), Measured(400),
+                             Measured(120), Measured(130), Measured(110)},
+                            {Measured(7), Measured(9), Measured(8), kFails,
+                             Measured(5), Measured(6)});
   ManualClock clock;
   ProfilerOptions options;
   options.memory = &probe;
@@ -431,30 +445,100 @@ TEST(Profiler, MemoryIsReadAtTheRequestAndRegionBoundaries) {
   const Result<ProfileReport> report = profiler.Report();
   ASSERT_TRUE(report.ok());
   EXPECT_EQ(probe.host_calls(), 6U);
+  EXPECT_EQ(probe.device_calls(), 6U);
+  // kUnavailable is 10.
   EXPECT_EQ(Describe(*report),
             "thread 0 open 0\n"
             " region a calls 1 total 0 self 0 min 0 max 0 host 150/130/400 "
             "device 9/5/9\n"
             " region a b calls 1 total 0 self 0 min 0 max 0 host 400/120/400 "
             "device 8/-/8\n"
-            "host 100/110/400 device 7/6/9 events 4 dropped 0\n");
+            "host 100/110/400 left 0 code 0 device 7/6/9 left 1 code 10 "
+            "events 4 dropped 0\n");
 }
 
-TEST(Profiler, UnavailableMemoryIsLeftOut) {
-  const ScriptedProbe probe({}, {});
+TEST(Profiler, EachReportKeepsItsReadingInTheRequest) {
+  // Readings at MakeProfiler and at two reports.
+  const ScriptedProbe probe({Measured(100), Measured(400), Measured(120)},
+                            {Measured(1), kFails, Measured(2)});
+  ManualClock clock;
+  ProfilerOptions options;
+  options.memory = &probe;
+  const Profiler profiler = Make(clock, options);
+  const Result<ProfileReport> first = profiler.Report();
+  ASSERT_TRUE(first.ok());
+  EXPECT_EQ(Describe(*first),
+            "host 100/400/400 left 0 code 0 device 1/-/1 left 1 code 10 "
+            "events 0 dropped 0\n");
+  const Result<ProfileReport> second = profiler.Report();
+  ASSERT_TRUE(second.ok());
+  EXPECT_EQ(Describe(*second),
+            "host 100/120/400 left 0 code 0 device 1/2/2 left 1 code 10 "
+            "events 0 dropped 0\n");
+}
+
+TEST(Profiler, EstimatedReadingsAreLeftOutAndNamed) {
+  // Readings at MakeProfiler, Enter a, Exit a, Report; the device fails at
+  // each of them.
+  const ScriptedProbe probe(
+      {Measured(100), Estimated(500), Measured(150), Measured(120)}, {});
   ManualClock clock;
   ProfilerOptions options;
   options.memory = &probe;
   Profiler profiler = Make(clock, options);
   ASSERT_TRUE(profiler.Enter("a").ok());
+  Advance(clock, 3);
   ASSERT_TRUE(profiler.Exit("a").ok());
   const Result<ProfileReport> report = profiler.Report();
   ASSERT_TRUE(report.ok());
+  // kUnsupported is 9, kUnavailable 10.
   EXPECT_EQ(Describe(*report),
             "thread 0 open 0\n"
-            " region a calls 1 total 0 self 0 min 0 max 0 host -/-/- "
+            " region a calls 1 total 3 self 3 min 3 max 3 host -/150/150 "
             "device -/-/-\n"
-            "host -/-/- device -/-/- events 2 dropped 0\n");
+            "host 100/120/150 left 1 code 9 device -/-/- left 4 code 10 "
+            "events 2 dropped 0\n");
+}
+
+TEST(Profiler, AnUnavailableDeviceIsNamedAndTheRestOfTheRecordStands) {
+  const Result<DeviceMemory> measured = MeasureDeviceMemory();
+  ManualClock clock;
+  ProfilerOptions options;
+  options.memory = &SystemMemoryProbe();
+  Profiler profiler = Make(clock, options);
+  ASSERT_TRUE(profiler.Enter("a").ok());
+  Advance(clock, 7);
+  ASSERT_TRUE(profiler.Exit("a").ok());
+  const Result<ProfileReport> report = profiler.Report();
+  ASSERT_TRUE(report.ok());
+  // Host readings at MakeProfiler, Enter, Exit and Report.
+  EXPECT_TRUE(report->host.start_bytes.has_value());
+  EXPECT_TRUE(report->host.end_bytes.has_value());
+  EXPECT_TRUE(report->host.peak_bytes.has_value());
+  EXPECT_EQ(report->host.left_out, 0);
+  EXPECT_EQ(report->host.last_failure, ErrorCode::kOk);
+  ASSERT_EQ(report->threads.size(), 1U);
+  ASSERT_EQ(report->threads[0].regions.size(), 1U);
+  const RegionStats& region = report->threads[0].regions[0];
+  EXPECT_EQ(region.calls, 1);
+  EXPECT_EQ(region.total, 7ns);
+  EXPECT_TRUE(region.host.start_bytes.has_value());
+  EXPECT_TRUE(region.host.end_bytes.has_value());
+  EXPECT_TRUE(region.host.peak_bytes.has_value());
+  EXPECT_EQ(report->trace_events, 2U);
+  if (measured.ok()) {
+    EXPECT_EQ(report->device.left_out, 0);
+    EXPECT_TRUE(report->device.peak_bytes.has_value());
+    return;
+  }
+  // Without a device every device reading is left out and named.
+  EXPECT_EQ(measured.status().code(), ErrorCode::kUnavailable);
+  EXPECT_EQ(report->device.left_out, 4);
+  EXPECT_EQ(report->device.last_failure, measured.status().code());
+  EXPECT_FALSE(report->device.start_bytes.has_value());
+  EXPECT_FALSE(report->device.end_bytes.has_value());
+  EXPECT_FALSE(report->device.peak_bytes.has_value());
+  EXPECT_FALSE(region.device.peak_bytes.has_value());
 }
 
 TEST(Profiler, SystemProbeReadsTheHostAndAgreesWithTheDeviceMeasurement) {
@@ -479,37 +563,52 @@ TEST(Profiler, TraceCapacityKeepsTheTraceBalancedAndCountsDrops) {
   options.trace_capacity = 5;
   Profiler profiler = Make(clock, options);
   // Kept: B a, B b, C c (5 slots with the two pending E). Dropped: B d,
-  // C e, E d. Kept: E b, E a. Dropped: B f, E f.
+  // C e, E d. Kept: E b, E a. Dropped: B f, E f. Times in ns:
+  // a [0, 20), b [1, 12), d [2, 9), f [20, 24).
   ASSERT_TRUE(profiler.Enter("a").ok());
+  Advance(clock, 1);
   ASSERT_TRUE(profiler.Enter("b").ok());
-  ASSERT_TRUE(profiler.Count("c", 1).ok());
+  ASSERT_TRUE(profiler.Count("c", 4).ok());
+  Advance(clock, 1);
   ASSERT_TRUE(profiler.Enter("d").ok());
-  ASSERT_TRUE(profiler.Count("e", 1).ok());
+  Advance(clock, 3);
+  ASSERT_TRUE(profiler.Count("e", 6).ok());
+  Advance(clock, 4);
   ASSERT_TRUE(profiler.Exit("d").ok());
+  Advance(clock, 3);
   ASSERT_TRUE(profiler.Exit("b").ok());
+  Advance(clock, 8);
   ASSERT_TRUE(profiler.Exit("a").ok());
   ASSERT_TRUE(profiler.Enter("f").ok());
+  Advance(clock, 4);
   ASSERT_TRUE(profiler.Exit("f").ok());
   const Result<ProfileReport> report = profiler.Report();
   ASSERT_TRUE(report.ok());
-  EXPECT_EQ(report->trace_events, 5U);
-  EXPECT_EQ(report->dropped_events, 5U);
   // Statistics are kept for the calls that were not traced.
-  ASSERT_NE(Find(report->threads[0], {"a", "b", "d"}), nullptr);
-  EXPECT_EQ(Find(report->threads[0], {"a", "b", "d"})->calls, 1);
-  ASSERT_NE(Find(report->threads[0], {"f"}), nullptr);
-  EXPECT_EQ(Find(report->threads[0], {"f"})->calls, 1);
-  EXPECT_EQ(report->threads[0].counters.size(), 2U);
+  EXPECT_EQ(Describe(*report),
+            "thread 0 open 0\n"
+            " region a calls 1 total 20 self 9 min 20 max 20 host -/-/- "
+            "device -/-/-\n"
+            " region a b calls 1 total 11 self 4 min 11 max 11 host -/-/- "
+            "device -/-/-\n"
+            " region a b d calls 1 total 7 self 7 min 7 max 7 host -/-/- "
+            "device -/-/-\n"
+            " region f calls 1 total 4 self 4 min 4 max 4 host -/-/- "
+            "device -/-/-\n"
+            " counter c 4\n"
+            " counter e 6\n"
+            "host -/-/- left 0 code 0 device -/-/- left 0 code 0 events 5 "
+            "dropped 5\n");
   const Result<std::string> trace = profiler.TraceJson();
   ASSERT_TRUE(trace.ok());
   EXPECT_EQ(*trace,
             "{\"traceEvents\":["
             "{\"name\":\"a\",\"ph\":\"B\",\"ts\":0.000,\"pid\":1,\"tid\":0},"
-            "{\"name\":\"b\",\"ph\":\"B\",\"ts\":0.000,\"pid\":1,\"tid\":0},"
-            "{\"name\":\"c\",\"ph\":\"C\",\"ts\":0.000,\"pid\":1,\"tid\":0,"
-            "\"args\":{\"value\":1}},"
-            "{\"name\":\"b\",\"ph\":\"E\",\"ts\":0.000,\"pid\":1,\"tid\":0},"
-            "{\"name\":\"a\",\"ph\":\"E\",\"ts\":0.000,\"pid\":1,\"tid\":0}"
+            "{\"name\":\"b\",\"ph\":\"B\",\"ts\":0.001,\"pid\":1,\"tid\":0},"
+            "{\"name\":\"c\",\"ph\":\"C\",\"ts\":0.001,\"pid\":1,\"tid\":0,"
+            "\"args\":{\"value\":4}},"
+            "{\"name\":\"b\",\"ph\":\"E\",\"ts\":0.012,\"pid\":1,\"tid\":0},"
+            "{\"name\":\"a\",\"ph\":\"E\",\"ts\":0.020,\"pid\":1,\"tid\":0}"
             "],\"displayTimeUnit\":\"ns\",\"otherData\":{\"dropped_events\":5}"
             "}");
 }
@@ -540,38 +639,39 @@ TEST(Profiler, AnUnallocatableTraceBufferIsRefused) {
 
 TEST(Profiler, DisabledProfilerRecordsNothingAndDoesNotAllocate) {
   ManualClock clock;
-  const ScriptedProbe probe({1}, {1});
+  const ScriptedProbe probe({Measured(1)}, {Measured(1)});
   ProfilerOptions options;
   options.enabled = false;
   options.memory = &probe;
-  std::int64_t counted = 0;
-  {
-    internal_profile_allocation_counter::StartCounting();
-    Result<Profiler> made = MakeProfiler(clock, options);
-    bool all_ok = made.ok() && !made->enabled();
-    if (made.ok()) {
-      Profiler& profiler = made.value();
-      all_ok = all_ok && profiler.Enter("a").ok() &&
-               profiler.Count("c", 1).ok() && profiler.Exit("a").ok() &&
-               profiler.Exit("never entered").ok() && profiler.Enter("").ok();
-      {
-        const ScopedRegion region(&profiler, "scoped");
-        all_ok = all_ok && region.status().ok();
-      }
-      const ScopedRegion null_region(nullptr, "null");
-      all_ok = all_ok && null_region.status().ok();
+  internal_profile_allocation_counter::StartCounting();
+  Result<Profiler> made = MakeProfiler(clock, options);
+  bool all_ok = made.ok() && !made->enabled();
+  if (made.ok()) {
+    Profiler& profiler = made.value();
+    all_ok = all_ok && profiler.Enter("a").ok() &&
+             profiler.Count("c", 1).ok() && profiler.Exit("a").ok() &&
+             profiler.Exit("never entered").ok() && profiler.Enter("").ok();
+    {
+      const ScopedRegion region(&profiler, "scoped");
+      all_ok = all_ok && region.status().ok();
     }
-    counted = internal_profile_allocation_counter::StopCounting();
-    ASSERT_TRUE(all_ok);
+    const ScopedRegion null_region(nullptr, "null");
+    all_ok = all_ok && null_region.status().ok();
   }
+  const std::int64_t counted =
+      internal_profile_allocation_counter::StopCounting();
+  ASSERT_TRUE(all_ok);
   EXPECT_EQ(counted, 0);
   EXPECT_EQ(probe.host_calls(), 0U);
-  Result<Profiler> made = MakeProfiler(clock, options);
-  ASSERT_TRUE(made.ok());
+  EXPECT_EQ(probe.device_calls(), 0U);
+  // The profiler that received the calls holds nothing.
   EXPECT_EQ(State(made.value()),
-            "host -/-/- device -/-/- events 0 dropped 0\n"
+            "host -/-/- left 0 code 0 device -/-/- left 0 code 0 events 0 "
+            "dropped 0\n"
             "{\"traceEvents\":[],\"displayTimeUnit\":\"ns\",\"otherData\":"
             "{\"dropped_events\":0}}");
+  EXPECT_EQ(probe.host_calls(), 0U);
+  EXPECT_EQ(probe.device_calls(), 0U);
 }
 
 TEST(Profiler, AMovedFromProfilerIsDisabled) {
@@ -672,7 +772,8 @@ TEST(Profiler, ThreadsAreAttributedAndOrderedByTheirFirstCall) {
             " region w calls 1 total 7 self 7 min 7 max 7 host -/-/- "
             "device -/-/-\n"
             " counter items 3\n"
-            "host -/-/- device -/-/- events 5 dropped 0\n");
+            "host -/-/- left 0 code 0 device -/-/- left 0 code 0 events 5 "
+            "dropped 0\n");
   const Result<std::string> trace = profiler.TraceJson();
   ASSERT_TRUE(trace.ok());
   EXPECT_EQ(*trace,
@@ -685,6 +786,41 @@ TEST(Profiler, ThreadsAreAttributedAndOrderedByTheirFirstCall) {
             "{\"name\":\"w\",\"ph\":\"E\",\"ts\":0.017,\"pid\":1,\"tid\":1}"
             "],\"displayTimeUnit\":\"ns\",\"otherData\":{\"dropped_events\":0}"
             "}");
+}
+
+TEST(Profiler, AThreadStartedAfterAnotherEndedIsANewThread) {
+  ManualClock clock;
+  Profiler profiler = Make(clock);
+  Status first_enter;
+  Status first_count;
+  std::thread first([&] {
+    first_enter = profiler.Enter("left open");
+    first_count = profiler.Count("n", 5);
+  });
+  first.join();
+  Status second_exit;
+  Status second_count;
+  std::thread second([&] {
+    second_exit = profiler.Exit("left open");
+    second_count = profiler.Count("n", 1);
+  });
+  second.join();
+  EXPECT_TRUE(first_enter.ok());
+  EXPECT_TRUE(first_count.ok());
+  // The region of the first thread is not the second thread's to close.
+  EXPECT_EQ(second_exit.code(), ErrorCode::kInvalidState);
+  EXPECT_TRUE(second_count.ok());
+  const Result<ProfileReport> report = profiler.Report();
+  ASSERT_TRUE(report.ok());
+  EXPECT_EQ(Describe(*report),
+            "thread 0 open 1\n"
+            " region left open calls 0 total 0 self 0 min 0 max 0 host -/-/- "
+            "device -/-/-\n"
+            " counter n 5\n"
+            "thread 1 open 0\n"
+            " counter n 1\n"
+            "host -/-/- left 0 code 0 device -/-/- left 0 code 0 events 3 "
+            "dropped 0\n");
 }
 
 TEST(Profiler, ConcurrentRecordingCountsExactly) {
@@ -779,27 +915,42 @@ class TraceFile : public ::testing::Test {
   std::filesystem::path directory_;
 };
 
+// The trace of Enter a at 0 ns and Exit a at 2 ns, written by hand.
+constexpr std::string_view kSmallTrace =
+    "{\"traceEvents\":["
+    "{\"name\":\"a\",\"ph\":\"B\",\"ts\":0.000,\"pid\":1,\"tid\":0},"
+    "{\"name\":\"a\",\"ph\":\"E\",\"ts\":0.002,\"pid\":1,\"tid\":0}"
+    "],\"displayTimeUnit\":\"ns\",\"otherData\":{\"dropped_events\":0}}";
+
+Profiler SmallTrace(ManualClock& clock) {
+  Profiler profiler = Make(clock);
+  EXPECT_TRUE(profiler.Enter("a").ok());
+  Advance(clock, 2);
+  EXPECT_TRUE(profiler.Exit("a").ok());
+  return profiler;
+}
+
 TEST_F(TraceFile, WritesTheTraceAndReplacesAnEarlierFile) {
   ManualClock clock;
-  Profiler profiler = Make(clock);
-  ASSERT_TRUE(profiler.Enter("a").ok());
-  ASSERT_TRUE(profiler.Exit("a").ok());
+  const Profiler profiler = SmallTrace(clock);
   const std::filesystem::path path = directory_ / "trace.json";
   {
     std::ofstream earlier(path);
     earlier << "earlier content that is longer than nothing";
   }
   ASSERT_TRUE(profiler.WriteTrace(path.string()).ok());
-  const Result<std::string> trace = profiler.TraceJson();
-  ASSERT_TRUE(trace.ok());
-  EXPECT_EQ(Read(path), *trace);
+  EXPECT_EQ(Read(path), kSmallTrace);
   EXPECT_EQ(Listing(), std::vector<std::string>{"trace.json"});
 }
 
 TEST_F(TraceFile, FailuresAreNamedAndLeaveNoFile) {
   ManualClock clock;
-  Profiler profiler = Make(clock);
+  const Profiler profiler = SmallTrace(clock);
   EXPECT_EQ(profiler.WriteTrace("").code(), ErrorCode::kInvalidArgument);
+  const std::string with_nul =
+      (directory_ / "a").string() + std::string(1, '\0') + "b";
+  EXPECT_EQ(profiler.WriteTrace(with_nul).code(), ErrorCode::kInvalidArgument);
+  EXPECT_TRUE(Listing().empty());
   // A directory that does not exist: nothing can be created.
   const Status missing =
       profiler.WriteTrace((directory_ / "missing" / "trace.json").string());
@@ -813,6 +964,30 @@ TEST_F(TraceFile, FailuresAreNamedAndLeaveNoFile) {
   EXPECT_EQ(Listing(), std::vector<std::string>{"target"});
   EXPECT_TRUE(std::filesystem::is_directory(target));
   EXPECT_TRUE(std::filesystem::is_empty(target));
+}
+
+TEST_F(TraceFile, AnOccupiedPartialNameIsRefusedAndKept) {
+  ManualClock clock;
+  const Profiler profiler = SmallTrace(clock);
+  const std::filesystem::path path = directory_ / "trace.json";
+  const std::filesystem::path partial = directory_ / "trace.json.partial";
+  {
+    std::ofstream earlier(path);
+    earlier << "earlier";
+    std::ofstream other(partial);
+    other << "another writer";
+  }
+  EXPECT_EQ(profiler.WriteTrace(path.string()).code(), ErrorCode::kIo);
+  EXPECT_EQ(Read(path), "earlier");
+  EXPECT_EQ(Read(partial), "another writer");
+  // A link of the .partial name to the destination is not followed.
+  std::filesystem::remove(partial);
+  std::filesystem::create_symlink(path, partial);
+  EXPECT_EQ(profiler.WriteTrace(path.string()).code(), ErrorCode::kIo);
+  EXPECT_EQ(Read(path), "earlier");
+  EXPECT_TRUE(std::filesystem::is_symlink(partial));
+  EXPECT_TRUE(
+      std::filesystem::is_regular_file(std::filesystem::symlink_status(path)));
 }
 
 }  // namespace

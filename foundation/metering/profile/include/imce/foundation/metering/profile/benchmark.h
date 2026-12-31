@@ -74,7 +74,8 @@ struct BenchmarkOptions {
  *
  * Accepted forms: `--repetitions=N`, `--warmup=N`, `--filter=TEXT`,
  * `--out=PATH`, `--trace=PATH`, `--size=small` or `--size=default`, and
- * `--list`. N is written in decimal digits only. Options left out keep the
+ * `--list`. N is written in decimal digits only, leading zeros allowed.
+ * Options left out keep the
  * defaults of BenchmarkOptions.
  * @param[in] arguments The arguments, without the program name.
  * @return The options; kInvalidArgument, with the argument in the
@@ -261,11 +262,14 @@ struct BenchmarkEnvironment {
  * "samples_ns":[N,...],"min_ns":D,"median_ns":D,"mad_ns":D,"max_ns":D,
  * "check":"pass"|"fail","message":S}]}`, where S is a JSON string (`"`,
  * `\` and the control characters escaped, `\u00XX` for those without a
- * short escape), N a decimal integer and D a decimal with two digits after
- * the point (exact for the statistics of SummarizeSamples).
+ * short escape, a byte that does not begin a well-formed UTF-8 sequence as
+ * U+FFFD), N a decimal integer and D a decimal with two digits after the
+ * point written independently of the locale (exact for the statistics of
+ * SummarizeSamples).
  * @param[in] results The cases' results.
  * @param[in] environment The build.
- * @return The JSON text; kAllocation when memory for it cannot be had.
+ * @return The JSON text; kInvalidArgument when a statistic is not finite;
+ *   kAllocation when memory for it cannot be had.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<std::string> BenchmarkResultsJson(
@@ -280,14 +284,18 @@ struct BenchmarkEnvironment {
  * line per case: `ok family.name problem reps=R min_ns=D median_ns=D
  * mad_ns=D max_ns=D`, or `FAILED family.name problem: message`; then the
  * line `benchmarks: P passed, F failed`. Writes the result file and the
- * trace when the options name them.
+ * trace when the options name them. The lines are flushed before the call
+ * returns OK. Warm-up runs do not read the clock.
  * @param[in] cases The cases of the suite.
  * @param[in] options The options.
  * @param[in] environment The build.
  * @param[in] clock The clock of the samples and of the trace.
  * @param[in,out] out Where the lines go.
  * @return OK when every selected case passed; kNumerical when one failed;
- *   kInvalidArgument when the filter selects no case; kIo when a line or
+ *   kInvalidArgument, before any case runs, when the filter selects no
+ *   case or when the result and trace files are one file or one is the
+ *   other's `.partial` file (compared after
+ *   std::filesystem::weakly_canonical); kIo when a line, its flush or a
  *   file cannot be written; kAllocation.
  * @ingroup imce_foundation
  */
