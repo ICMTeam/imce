@@ -123,7 +123,9 @@ struct MatrixMarketMatrix {
  * "Matrix Market: invalid number" (also for `nan` and `inf`); "Matrix
  * Market: number out of range" (as for CSV); "Matrix Market: bad entry
  * line" (another number of fields, or an empty line among the entries);
- * "Matrix Market: missing entries" (fewer entry lines than stated);
+ * "Matrix Market: missing entries" (fewer entry lines than stated, or
+ * fewer bytes after the size line than the stated entries need at 6 bytes
+ * per coordinate line and 2 per array line);
  * "Matrix Market: trailing data" (more lines). With kUnsupported: "Matrix
  * Market: unsupported object" (`vector`), "unsupported field" (`integer`,
  * `complex`, `pattern`), "unsupported symmetry" (`skew-symmetric`,

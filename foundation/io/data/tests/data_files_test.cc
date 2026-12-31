@@ -344,14 +344,15 @@ struct Simulation {
     random ^= random << 13U;
     random ^= random >> 7U;
     random ^= random << 17U;
-    const double noise = static_cast<double>(random >> 11U) * 0x1.0p-53 - 0.5;
+    const double noise = (static_cast<double>(random >> 11U) * 0x1.0p-53) - 0.5;
     std::vector<double> next(u.size());
     const std::size_t n = u.size();
     for (std::size_t i = 0; i < n; ++i) {
       const double left = u[(i + n - 1) % n];
       const double right = u[(i + 1) % n];
-      next[i] = u[i] + kStep * (left - 2.0 * u[i] + right - u[i] * u[i] * u[i] +
-                                1e-3 * noise);
+      const double laplacian = left - (2.0 * u[i]) + right;
+      next[i] =
+          u[i] + (kStep * (laplacian - (u[i] * u[i] * u[i]) + (1e-3 * noise)));
     }
     u = next;
     time += kStep;
@@ -395,6 +396,7 @@ struct Simulation {
 
 std::vector<std::uint64_t> Bits(const Simulation& s) {
   std::vector<std::uint64_t> bits;
+  bits.reserve(s.u.size() + 3);
   for (const double v : s.u) {
     bits.push_back(std::bit_cast<std::uint64_t>(v));
   }
@@ -481,7 +483,7 @@ TEST(Checkpoint, RefusesEachDefectByName) {
   ASSERT_TRUE(WriteCheckpoint(path, Checkpoint{}).ok());
   const Result<DataFile> written = ReadDataFile(path, kLimit);
   ASSERT_TRUE(written.ok());
-  const DataFile good = *written;
+  const DataFile& good = *written;
   struct Case {
     std::string label;
     DataFile file;

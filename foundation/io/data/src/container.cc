@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <filesystem>
 #include <limits>
 #include <new>
 #include <span>
@@ -57,22 +56,25 @@ Result<std::uint64_t> CountElements(std::span<const std::int64_t> extents,
 template <typename T>
 struct ElementTraits;
 
-#define IMCE_DATAIO_ELEMENT(Type, Code, Scalar)                            \
-  template <>                                                              \
-  struct ElementTraits<Type> {                                             \
-    using ScalarType = Scalar;                                             \
-    static constexpr ElementType kType = Code;                             \
-    static constexpr std::size_t kScalars = sizeof(Type) / sizeof(Scalar); \
+#define IMCE_DATAIO_ELEMENT(Type, Code, Scalar, Parts) \
+  template <>                                          \
+  struct ElementTraits<Type> {                         \
+    using ScalarType = Scalar;                         \
+    static constexpr ElementType kType = Code;         \
+    static constexpr std::size_t kScalars = Parts;     \
   }
-IMCE_DATAIO_ELEMENT(std::uint8_t, ElementType::kUint8, std::uint8_t);
-IMCE_DATAIO_ELEMENT(std::int32_t, ElementType::kInt32, std::int32_t);
-IMCE_DATAIO_ELEMENT(std::int64_t, ElementType::kInt64, std::int64_t);
-IMCE_DATAIO_ELEMENT(std::uint64_t, ElementType::kUint64, std::uint64_t);
-IMCE_DATAIO_ELEMENT(float, ElementType::kFloat32, float);
-IMCE_DATAIO_ELEMENT(double, ElementType::kFloat64, double);
-IMCE_DATAIO_ELEMENT(Complex<float>, ElementType::kComplex64, float);
-IMCE_DATAIO_ELEMENT(Complex<double>, ElementType::kComplex128, double);
+IMCE_DATAIO_ELEMENT(std::uint8_t, ElementType::kUint8, std::uint8_t, 1);
+IMCE_DATAIO_ELEMENT(std::int32_t, ElementType::kInt32, std::int32_t, 1);
+IMCE_DATAIO_ELEMENT(std::int64_t, ElementType::kInt64, std::int64_t, 1);
+IMCE_DATAIO_ELEMENT(std::uint64_t, ElementType::kUint64, std::uint64_t, 1);
+IMCE_DATAIO_ELEMENT(float, ElementType::kFloat32, float, 1);
+IMCE_DATAIO_ELEMENT(double, ElementType::kFloat64, double, 1);
+IMCE_DATAIO_ELEMENT(Complex<float>, ElementType::kComplex64, float, 2);
+IMCE_DATAIO_ELEMENT(Complex<double>, ElementType::kComplex128, double, 2);
 #undef IMCE_DATAIO_ELEMENT
+
+static_assert(sizeof(Complex<float>) == 2 * sizeof(float) &&
+              sizeof(Complex<double>) == 2 * sizeof(double));
 
 // The scalar parts of an element: itself, or its real and imaginary part.
 template <typename T>

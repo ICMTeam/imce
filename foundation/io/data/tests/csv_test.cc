@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
 #include <random>
 #include <string>
 #include <string_view>
@@ -22,6 +23,7 @@
 #include "data_test_support.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
+#include "imce/foundation/io/file.h"
 
 namespace imce {
 namespace {
@@ -163,10 +165,12 @@ TEST(Csv, WriterRefusesEachDefectByName) {
        "CSV: values do not fill the rows"},
       {{{"a b"}, {}}, ErrorCode::kInvalidArgument, "CSV: invalid name"},
       {{{"a", "a"}, {}}, ErrorCode::kInvalidArgument, "CSV: duplicate name"},
-      {{{"a"}, {INFINITY}},
+      {{{"a"}, {std::numeric_limits<double>::infinity()}},
        ErrorCode::kInvalidArgument,
        "CSV: non-finite value"},
-      {{{"a"}, {NAN}}, ErrorCode::kInvalidArgument, "CSV: non-finite value"},
+      {{{"a"}, {std::numeric_limits<double>::quiet_NaN()}},
+       ErrorCode::kInvalidArgument,
+       "CSV: non-finite value"},
   };
   const TemporaryDirectory directory;
   const std::filesystem::path path = directory.path() / "t.csv";

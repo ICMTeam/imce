@@ -5,12 +5,12 @@
 
 #include <gtest/gtest.h>
 
-#include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "data_test_support.h"
@@ -205,20 +205,25 @@ TEST(Vtk, RefusesEachDefectByName) {
                    FormatVtk("t", Grid(), p,
                              fields([](auto& f) { f[0].values.resize(3); })),
                    kShape, "VTK: field length"});
-  cases.push_back(
-      {"field nan",
-       FormatVtk("t", Grid(), fields([](auto& f) { f[0].values[2] = NAN; }), c),
-       kInvalidArgument, "VTK: non-finite value"});
+  cases.push_back({"field nan",
+                   FormatVtk("t", Grid(), fields([](auto& f) {
+                               f[0].values[2] =
+                                   std::numeric_limits<double>::quiet_NaN();
+                             }),
+                             c),
+                   kInvalidArgument, "VTK: non-finite value"});
   cases.push_back({"empty axis",
                    FormatVtk("t", grid([](auto& g) { g.z.clear(); }), p, c),
                    kShape, "VTK: empty coordinates"});
   cases.push_back({"not increasing",
                    FormatVtk("t", grid([](auto& g) { g.y[1] = 0.0; }), p, c),
                    kShape, "VTK: coordinates not increasing"});
-  cases.push_back(
-      {"coordinate inf",
-       FormatVtk("t", grid([](auto& g) { g.x[1] = INFINITY; }), p, c),
-       kInvalidArgument, "VTK: non-finite value"});
+  cases.push_back({"coordinate inf",
+                   FormatVtk("t", grid([](auto& g) {
+                               g.x[1] = std::numeric_limits<double>::infinity();
+                             }),
+                             p, c),
+                   kInvalidArgument, "VTK: non-finite value"});
   cases.push_back({"single point",
                    FormatVtk("t", VtkRectilinearGrid{{0}, {0}, {0}}, {}, {}),
                    kShape, "VTK: grid has no cell"});
@@ -226,10 +231,13 @@ TEST(Vtk, RefusesEachDefectByName) {
       {"points length",
        FormatVtk("t", mesh([](auto& m) { m.points.pop_back(); }), {}, {}),
        kShape, "VTK: points length"});
-  cases.push_back(
-      {"point nan",
-       FormatVtk("t", mesh([](auto& m) { m.points[4] = NAN; }), {}, {}),
-       kInvalidArgument, "VTK: non-finite value"});
+  cases.push_back({"point nan",
+                   FormatVtk("t", mesh([](auto& m) {
+                               m.points[4] =
+                                   std::numeric_limits<double>::quiet_NaN();
+                             }),
+                             {}, {}),
+                   kInvalidArgument, "VTK: non-finite value"});
   cases.push_back(
       {"offsets count",
        FormatVtk("t", mesh([](auto& m) { m.offsets.pop_back(); }), {}, {}),
@@ -253,7 +261,7 @@ TEST(Vtk, RefusesEachDefectByName) {
        kShape, "VTK: cell node count"});
   cases.push_back({"cell type 2",
                    FormatVtk("t", mesh([](auto& m) {
-                               m.types[0] = static_cast<VtkCellType>(2);
+                               m.types[0] = data_test::Unnamed<VtkCellType>(2);
                              }),
                              {}, {}),
                    kInvalidArgument, "VTK: unknown cell type"});

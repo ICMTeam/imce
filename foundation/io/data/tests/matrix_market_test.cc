@@ -7,9 +7,9 @@
 
 #include <bit>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -24,6 +24,7 @@ using data_test::TemporaryDirectory;
 
 std::vector<std::uint64_t> Bits(const std::vector<double>& values) {
   std::vector<std::uint64_t> bits;
+  bits.reserve(values.size());
   for (const double v : values) {
     bits.push_back(std::bit_cast<std::uint64_t>(v));
   }
@@ -210,7 +211,9 @@ TEST(MatrixMarket, ReaderRefusesEachDefectByName) {
       {g + "2 2 1\n1 1 1\n\n", kEncoding, "Matrix Market: trailing data"},
       {g + "2 2 2\n1 1 1\n\n2 2 2\n", kEncoding,
        "Matrix Market: bad entry line"},
-      {g + "2 2 1\n1 1\n", kEncoding, "Matrix Market: bad entry line"},
+      {g + "2 2 1\n1 1   \n", kEncoding, "Matrix Market: bad entry line"},
+      // Fewer bytes than the shortest entry line ("1 1 0\n") needs.
+      {g + "2 2 1\n1 1\n", kEncoding, "Matrix Market: missing entries"},
       {g + "2 2 1\n1 1 1 1\n", kEncoding, "Matrix Market: bad entry line"},
       {a + "1 1\n1 2\n", kEncoding, "Matrix Market: bad entry line"},
       {g + "2 2 1\n1 x 1\n", kEncoding, "Matrix Market: invalid integer"},
@@ -271,11 +274,11 @@ TEST(MatrixMarket, WriterRefusesEachDefectByName) {
   };
   const std::vector<Case> cases = {
       {"format", edited([](MatrixMarketMatrix& m) {
-         m.format = static_cast<MatrixMarketFormat>(2);
+         m.format = data_test::Unnamed<MatrixMarketFormat>(2);
        }),
        kInvalidArgument, "Matrix Market: unknown format"},
       {"symmetry", edited([](MatrixMarketMatrix& m) {
-         m.symmetry = static_cast<MatrixMarketSymmetry>(2);
+         m.symmetry = data_test::Unnamed<MatrixMarketSymmetry>(2);
        }),
        kInvalidArgument, "Matrix Market: unknown symmetry"},
       {"array symmetric", edited([](MatrixMarketMatrix& m) {
@@ -320,9 +323,13 @@ TEST(MatrixMarket, WriterRefusesEachDefectByName) {
          m.column_indices = {1};
        }),
        kIndex, "Matrix Market: entry above the diagonal"},
-      {"nan", edited([](MatrixMarketMatrix& m) { m.values = {NAN}; }),
+      {"nan", edited([](MatrixMarketMatrix& m) {
+         m.values = {std::numeric_limits<double>::quiet_NaN()};
+       }),
        kInvalidArgument, "Matrix Market: non-finite value"},
-      {"inf", edited([](MatrixMarketMatrix& m) { m.values = {-INFINITY}; }),
+      {"inf", edited([](MatrixMarketMatrix& m) {
+         m.values = {-std::numeric_limits<double>::infinity()};
+       }),
        kInvalidArgument, "Matrix Market: non-finite value"},
   };
   ASSERT_TRUE(FormatMatrixMarket(good).ok());

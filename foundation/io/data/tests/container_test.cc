@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 
 #include <array>
 #include <bit>
@@ -18,13 +19,13 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "data_test_support.h"
 #include "imce/foundation/array/scalars/complex.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
-#include "imce/foundation/io/file.h"
 
 namespace imce {
 namespace {
@@ -155,8 +156,8 @@ TEST(DataContainer, PayloadBytesOfEachElementType) {
       FromHex("000000000000e03f0000000000000040"));
   EXPECT_EQ(ElementSize(ElementType::kUint8), 1U);
   EXPECT_EQ(ElementSize(ElementType::kComplex128), 16U);
-  EXPECT_EQ(ElementSize(static_cast<ElementType>(0)), 0U);
-  EXPECT_EQ(ElementSize(static_cast<ElementType>(9)), 0U);
+  EXPECT_EQ(ElementSize(data_test::Unnamed<ElementType>(0)), 0U);
+  EXPECT_EQ(ElementSize(data_test::Unnamed<ElementType>(9)), 0U);
 }
 
 // Encodes `values` in a dataset of extents {n} (or {} for one value), writes
@@ -186,6 +187,7 @@ std::vector<T> RoundTrip(const std::vector<T>& values,
 template <typename T, typename Bits>
 std::vector<Bits> BitsOf(const std::vector<T>& values) {
   std::vector<Bits> bits;
+  bits.reserve(values.size());
   for (const T& v : values) {
     bits.push_back(std::bit_cast<Bits>(v));
   }
@@ -362,7 +364,8 @@ std::vector<std::byte> Body(std::uint32_t attributes, std::uint32_t datasets,
   return b.Finish();
 }
 
-std::vector<DecodeCase> DecodeCases() {
+// Defects of the header, the length and the trailer.
+std::vector<DecodeCase> HeaderCases() {
   using enum ErrorCode;
   std::vector<DecodeCase> cases;
   const std::vector<std::byte> good = Image();
@@ -449,6 +452,13 @@ std::vector<DecodeCase> DecodeCases() {
                    "data file: unused bytes in the body"});
   cases.push_back({"name length past body", set_u32(40, 1000), kEncoding,
                    "data file: section extends past the body"});
+  return cases;
+}
+
+// Defects inside the body of a file whose header and checksum hold.
+std::vector<DecodeCase> BodyCases() {
+  using enum ErrorCode;
+  std::vector<DecodeCase> cases;
   cases.push_back(
       {"empty name",
        Body(1, 0, [](ImageBuilder& b) { b.Name("").U32(1).I64(1); }), kEncoding,
@@ -580,7 +590,11 @@ std::vector<DecodeCase> DecodeCases() {
 
 TEST(DataContainer, DecoderRefusesEachDefectByName) {
   ASSERT_TRUE(DecodeDataFile(Image()).ok());
-  for (const DecodeCase& c : DecodeCases()) {
+  std::vector<DecodeCase> cases = HeaderCases();
+  for (DecodeCase& c : BodyCases()) {
+    cases.push_back(std::move(c));
+  }
+  for (const DecodeCase& c : cases) {
     const Result<DataFile> file = DecodeDataFile(c.image);
     ASSERT_FALSE(file.ok()) << c.label;
     EXPECT_EQ(file.status().code(), c.code) << c.label;
@@ -618,11 +632,11 @@ std::vector<EncodeCase> EncodeCases() {
     return file;
   };
   cases.push_back({"kind 0", edited([](DataFile& f) {
-                     f.kind = static_cast<DataFileKind>(0);
+                     f.kind = data_test::Unnamed<DataFileKind>(0);
                    }),
                    kInvalidArgument, "data file: unknown kind"});
   cases.push_back({"kind 5", edited([](DataFile& f) {
-                     f.kind = static_cast<DataFileKind>(5);
+                     f.kind = data_test::Unnamed<DataFileKind>(5);
                    }),
                    kInvalidArgument, "data file: unknown kind"});
   cases.push_back({"65536 attributes",
@@ -635,7 +649,8 @@ std::vector<EncodeCase> EncodeCases() {
                    edited([](DataFile& f) { f.attributes[0].name = "a/b"; }),
                    kInvalidArgument, "data file: invalid name"});
   cases.push_back({"attribute type", edited([](DataFile& f) {
-                     f.attributes[0].type = static_cast<AttributeType>(4);
+                     f.attributes[0].type =
+                         data_test::Unnamed<AttributeType>(4);
                    }),
                    kInvalidArgument, "data file: unknown attribute type"});
   cases.push_back({"text byte",
@@ -652,7 +667,7 @@ std::vector<EncodeCase> EncodeCases() {
                    edited([](DataFile& f) { f.datasets[0].name.clear(); }),
                    kInvalidArgument, "data file: invalid name"});
   cases.push_back({"element type", edited([](DataFile& f) {
-                     f.datasets[0].type = static_cast<ElementType>(9);
+                     f.datasets[0].type = data_test::Unnamed<ElementType>(9);
                    }),
                    kInvalidArgument, "data file: unknown element type"});
   cases.push_back({"rank 9", edited([](DataFile& f) {

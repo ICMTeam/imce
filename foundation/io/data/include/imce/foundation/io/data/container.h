@@ -162,75 +162,274 @@ struct DataFile {
 };
 
 /**
- * @name Datasets from values
- * @brief Builds a dataset named `name` with `extents` from `values`
- *   (first index fastest), encoding each element bit for bit.
+ * @brief Builds a dataset of `std::uint8_t` elements named `name` with
+ * `extents` from `values` (first index fastest), encoding each element bit for
+ * bit.
  * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
  * @param[in] extents At most 8 extents, each in [0, 2^62].
  * @param[in] values Exactly the product of the extents values.
- * @return The dataset; kInvalidArgument for an invalid name; kShape for
- *   more than 8 extents or an extent outside [0, 2^62]; kOverflow when the
- *   product of the extents or the byte count overflows; kShape when
- *   `values` holds another number of elements; kAllocation.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
  * @ingroup imce_foundation
- * @{
  */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const std::uint8_t> values) noexcept;
+
+/**
+ * @brief Builds a dataset of `std::int32_t` elements named `name` with
+ * `extents` from `values` (first index fastest), encoding each element bit for
+ * bit.
+ * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
+ * @param[in] extents At most 8 extents, each in [0, 2^62].
+ * @param[in] values Exactly the product of the extents values.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const std::int32_t> values) noexcept;
+
+/**
+ * @brief Builds a dataset of `std::int64_t` elements named `name` with
+ * `extents` from `values` (first index fastest), encoding each element bit for
+ * bit.
+ * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
+ * @param[in] extents At most 8 extents, each in [0, 2^62].
+ * @param[in] values Exactly the product of the extents values.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const std::int64_t> values) noexcept;
+
+/**
+ * @brief Builds a dataset of `std::uint64_t` elements named `name` with
+ * `extents` from `values` (first index fastest), encoding each element bit for
+ * bit.
+ * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
+ * @param[in] extents At most 8 extents, each in [0, 2^62].
+ * @param[in] values Exactly the product of the extents values.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const std::uint64_t> values) noexcept;
+
+/**
+ * @brief Builds a dataset of `float` elements named `name` with `extents`
+ *   from `values` (first index fastest), encoding each element bit for bit.
+ * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
+ * @param[in] extents At most 8 extents, each in [0, 2^62].
+ * @param[in] values Exactly the product of the extents values.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const float> values) noexcept;
+
+/**
+ * @brief Builds a dataset of `double` elements named `name` with `extents`
+ *   from `values` (first index fastest), encoding each element bit for bit.
+ * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
+ * @param[in] extents At most 8 extents, each in [0, 2^62].
+ * @param[in] values Exactly the product of the extents values.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const double> values) noexcept;
+
+/**
+ * @brief Builds a dataset of `Complex<float>` elements named `name` with
+ * `extents` from `values` (first index fastest), encoding each element bit for
+ * bit.
+ * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
+ * @param[in] extents At most 8 extents, each in [0, 2^62].
+ * @param[in] values Exactly the product of the extents values.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const Complex<float>> values) noexcept;
+
+/**
+ * @brief Builds a dataset of `Complex<double>` elements named `name` with
+ * `extents` from `values` (first index fastest), encoding each element bit for
+ * bit.
+ * @param[in] name The name: 1 to 255 bytes of `A-Z a-z 0-9 _ . -`.
+ * @param[in] extents At most 8 extents, each in [0, 2^62].
+ * @param[in] values Exactly the product of the extents values.
+ * @return The dataset; kInvalidArgument "data file: invalid name"; kShape
+ *   "data file: rank above 8" or "data file: extent out of range";
+ *   kOverflow "data file: element count overflows" when the product of the
+ *   extents, or that times the element size, exceeds 2^62; kShape "data
+ *   file: values do not match the extents"; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Result<Dataset> MakeDataset(
     std::string_view name, std::span<const std::int64_t> extents,
     std::span<const Complex<double>> values) noexcept;
-/** @} */
 
 /**
- * @name Values from datasets
- * @brief Decodes the elements of `dataset` into `values`, bit for bit.
+ * @brief Decodes the `std::uint8_t` elements of `dataset` into `values`, bit
+ * for bit.
  * @param[in] dataset The dataset.
  * @param[out] values Replaced by the elements on success; unchanged on
  *   failure.
- * @return OK; kInvalidArgument when the dataset's element type is not the
- *   type of `values`; kShape when its extents are invalid (as for
- *   MakeDataset()) or `bytes` does not hold exactly their product
- *   elements; kAllocation.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `std::uint8_t`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
  * @ingroup imce_foundation
- * @{
  */
 [[nodiscard]] Status DatasetValues(const Dataset& dataset,
                                    std::vector<std::uint8_t>& values) noexcept;
+
+/**
+ * @brief Decodes the `std::int32_t` elements of `dataset` into `values`, bit
+ * for bit.
+ * @param[in] dataset The dataset.
+ * @param[out] values Replaced by the elements on success; unchanged on
+ *   failure.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `std::int32_t`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Status DatasetValues(const Dataset& dataset,
                                    std::vector<std::int32_t>& values) noexcept;
+
+/**
+ * @brief Decodes the `std::int64_t` elements of `dataset` into `values`, bit
+ * for bit.
+ * @param[in] dataset The dataset.
+ * @param[out] values Replaced by the elements on success; unchanged on
+ *   failure.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `std::int64_t`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Status DatasetValues(const Dataset& dataset,
                                    std::vector<std::int64_t>& values) noexcept;
+
+/**
+ * @brief Decodes the `std::uint64_t` elements of `dataset` into `values`, bit
+ * for bit.
+ * @param[in] dataset The dataset.
+ * @param[out] values Replaced by the elements on success; unchanged on
+ *   failure.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `std::uint64_t`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Status DatasetValues(const Dataset& dataset,
                                    std::vector<std::uint64_t>& values) noexcept;
+
+/**
+ * @brief Decodes the `float` elements of `dataset` into `values`, bit for
+ *   bit.
+ * @param[in] dataset The dataset.
+ * @param[out] values Replaced by the elements on success; unchanged on
+ *   failure.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `float`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Status DatasetValues(const Dataset& dataset,
                                    std::vector<float>& values) noexcept;
+
+/**
+ * @brief Decodes the `double` elements of `dataset` into `values`, bit for
+ *   bit.
+ * @param[in] dataset The dataset.
+ * @param[out] values Replaced by the elements on success; unchanged on
+ *   failure.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `double`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Status DatasetValues(const Dataset& dataset,
                                    std::vector<double>& values) noexcept;
+
+/**
+ * @brief Decodes the `Complex<float>` elements of `dataset` into `values`, bit
+ * for bit.
+ * @param[in] dataset The dataset.
+ * @param[out] values Replaced by the elements on success; unchanged on
+ *   failure.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `Complex<float>`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Status DatasetValues(
     const Dataset& dataset, std::vector<Complex<float>>& values) noexcept;
+
+/**
+ * @brief Decodes the `Complex<double>` elements of `dataset` into `values`, bit
+ * for bit.
+ * @param[in] dataset The dataset.
+ * @param[out] values Replaced by the elements on success; unchanged on
+ *   failure.
+ * @return OK; kInvalidArgument "data file: element type differs" when the
+ *   dataset's element type is not `Complex<double>`; kShape with the message of
+ *   MakeDataset() for invalid extents (an overflowing count included), or
+ *   "data file: payload length mismatch" when `bytes` does not hold exactly
+ *   the product of the extents elements; kAllocation.
+ * @ingroup imce_foundation
+ */
 [[nodiscard]] Status DatasetValues(
     const Dataset& dataset, std::vector<Complex<double>>& values) noexcept;
-/** @} */
 
 /**
  * @brief Encodes `file` in the byte layout of version 1 (see the file

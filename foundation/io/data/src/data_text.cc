@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "data_text.h"
 
+#include <sys/types.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <charconv>
@@ -63,13 +65,10 @@ bool IsValidName(std::string_view name) noexcept {
   if (name.empty() || name.size() > kMaximumNameBytes) {
     return false;
   }
-  for (const char c : name) {
+  return std::all_of(name.begin(), name.end(), [](char c) {
     const bool letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
-    if (!letter && !IsDigit(c) && c != '_' && c != '.' && c != '-') {
-      return false;
-    }
-  }
-  return true;
+    return letter || IsDigit(c) || c == '_' || c == '.' || c == '-';
+  });
 }
 
 void AppendDouble(std::string& text, double value) {

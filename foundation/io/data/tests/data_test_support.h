@@ -10,6 +10,7 @@
 #include <sys/resource.h>
 
 #include <algorithm>
+#include <bit>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
@@ -19,12 +20,20 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <type_traits>
 #include <vector>
 
 #include "imce/foundation/io/file.h"
 #include "imce/foundation/io/sha256.h"
 
 namespace imce::data_test {
+
+/// The enumeration value of `E` with the underlying value `value`, also
+/// one outside its enumerators (the inputs of the refusals under test).
+template <typename E>
+E Unnamed(std::underlying_type_t<E> value) {
+  return std::bit_cast<E>(value);
+}
 
 /// A new directory under the system's temporary directory, removed with
 /// everything in it when the object is destroyed.
