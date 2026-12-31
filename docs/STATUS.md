@@ -6,17 +6,17 @@ Updated 2026-12-31 · target IMCE v1.0 by 2027-07-11 (192 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 151.5 of 394 node-days (38 %) |
-| Nodes glued | 64 of 145 |
+| Work glued | 153 of 394 node-days (39 %) |
+| Nodes glued | 65 of 145 |
 | Remaining critical path | 64 node-days |
-| Remaining work over 3 parallel lanes | 80.8 days |
-| Forecast | on track (80.8 of 192 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 80.3 days |
+| Forecast | on track (80.3 of 192 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 30/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 17/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
@@ -38,7 +38,7 @@ Updated 2026-12-31 · target IMCE v1.0 by 2027-07-11 (192 calendar days left)
 | CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
 | CTX-F-CORE | M0 | 1 | ✅ glued | foundation.core |
 | CTX-F-IO | M0 | 1.5 | ✅ glued | foundation.io |
-| CTX-F-CONFIG | M0 | 1.5 | · planned | foundation.io: configuration schema and command-line parsing |
+| CTX-F-CONFIG | M0 | 1.5 | ✅ glued | foundation.io: configuration schema and command-line parsing |
 | CTX-F-PACKAGE | M0 | 2.5 | · planned | Installation, export, components and hardening presets |
 | CTX-F-RECORDS | M0 | 2 | ✅ glued | foundation.records |
 | CTX-E-ASSESS | M6 | 1 | ✅ glued | engine.assess |
@@ -195,18 +195,18 @@ CTX-K-BASIS → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-31T12:06:34+00:00 | glue | CTX-F-CONFIG | e857b9c94d7980839e6ba715545575fd250b9167c44ce95a45aebbe7065fcd31 |
+| 2026-12-31T12:06:29+00:00 | claim:seal | CTX-F-CONFIG | CLM-CONFIG |
+| 2026-12-31T12:05:53+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-RELEASE-CLANG-1 test by claude |
+| 2026-12-31T11:36:49+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-RELEASE-GCC-1 test by claude |
+| 2026-12-31T11:08:18+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-DEBUG-CLANG-1 test by claude |
+| 2026-12-31T10:14:45+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-DEBUG-GCC-1 test by claude |
+| 2026-12-31T09:18:28+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-REVIEW-3 review by codex |
+| 2026-12-31T09:13:49+00:00 | evidence:fail | CTX-F-CONFIG | EVD-CONFIG-REVIEW-2 review by codex |
+| 2026-12-31T09:00:54+00:00 | evidence:fail | CTX-F-CONFIG | EVD-CONFIG-REVIEW-1 review by codex |
+| 2026-12-31T08:23:08+00:00 | status:active | CTX-F-CONFIG |  |
 | 2026-12-31T06:06:31+00:00 | glue | CTX-K-DD | 3ba12d5d717c017f5eab75f2f335ca1dbe7e4ebc5db04186b80d7d60ffe2c70f |
 | 2026-12-31T06:06:24+00:00 | claim:seal | CTX-K-DD | CLM-DD-METHODS |
 | 2026-12-31T06:06:02+00:00 | evidence:pass | CTX-K-DD | EVD-DD-RELEASE-CLANG-1 test by claude |
 | 2026-12-31T05:37:03+00:00 | evidence:pass | CTX-K-DD | EVD-DD-RELEASE-GCC-1 test by claude |
 | 2026-12-31T05:06:50+00:00 | evidence:pass | CTX-K-DD | EVD-DD-DEBUG-CLANG-1 test by claude |
-| 2026-12-31T04:06:50+00:00 | evidence:pass | CTX-K-DD | EVD-DD-DEBUG-GCC-1 test by claude |
-| 2026-12-31T03:06:09+00:00 | evidence:pass | CTX-K-DD | EVD-DD-REVIEW-5 review by codex |
-| 2026-12-31T03:00:12+00:00 | evidence:fail | CTX-K-DD | EVD-DD-REVIEW-4 review by codex |
-| 2026-12-31T02:29:35+00:00 | evidence:fail | CTX-K-DD | EVD-DD-REVIEW-3 review by codex |
-| 2026-12-31T01:51:58+00:00 | evidence:fail | CTX-K-DD | EVD-DD-REVIEW-2 review by codex |
-| 2026-12-31T01:06:14+00:00 | evidence:fail | CTX-K-DD | EVD-DD-REVIEW-1 review by codex |
-| 2026-12-30T23:30:19+00:00 | status:active | CTX-K-DD |  |
-| 2026-12-30T21:47:15+00:00 | glue | CTX-K-OPTIMIZE | 3c51510e04d09d8985f2d314e6b474c511e052fa74cc9895c8a3337fbcd3d688 |
-| 2026-12-30T21:47:08+00:00 | claim:seal | CTX-K-OPTIMIZE | CLM-OPTIMIZE-METHODS |
-| 2026-12-30T21:46:48+00:00 | evidence:pass | CTX-K-OPTIMIZE | EVD-OPTIMIZE-RELEASE-CLANG-1 test by claude |
