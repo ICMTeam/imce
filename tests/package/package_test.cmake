@@ -149,7 +149,9 @@ if(STEP STREQUAL "install")
     message(FATAL_ERROR "package_test: configuring again changed "
                         "cmake_install.cmake")
   endif()
-  string(REGEX MATCHALL "IMCETargets\\.cmake\"" _exports "${_rules_after}")
+  # The install rule of the export set names its file once.
+  string(REGEX MATCHALL "TYPE FILE FILES \"[^\"]*/IMCETargets\\.cmake\""
+         _exports "${_rules_after}")
   list(LENGTH _exports _count)
   if(NOT _count EQUAL 1)
     message(FATAL_ERROR "package_test: the export is installed ${_count} "
