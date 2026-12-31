@@ -1,0 +1,75 @@
+kind: Evidence
+id: EVD-DD-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 319dbfaabd709608f423880540e539ff965d1915
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]decomposition[.]' -V
+recorded_at: '2026-12-31T05:06:49+00:00'
+sources:
+- path: .imce-evidence/CTX-K-DD/debug-clang-1.log
+  sha256: f9b734b9e5b33d02de1c9132aa28b6873930914df502e1acf47b67605cd77483
+  size: 170933
+  excerpt: '195: [==========] 23 tests from 1 test suite ran. (4084 ms total)
+
+    195: [  PASSED  ] 23 tests.
+
+    5/7 Test #195: imce.kernels.algebra.decomposition.substructuring ..............   Passed    4.09
+    sec
+
+    test 196
+
+    196: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-clang++-21"
+    "--target" "imce_kernels_algebra_decomposition_no_exceptions"
+
+    196: Test timeout computed to be: 7200
+
+    6/7 Test #196: imce.kernels.algebra.decomposition.no_exceptions ...............   Passed    0.10
+    sec
+
+    test 197
+
+    197: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/algebra/decomposition/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-clang++-21" "-DWORK=<remote>/work/build/cpu-debug-cl
+
+    197: Test timeout computed to be: 7200
+
+    197: doxygen exit: 0
+
+    7/7 Test #197: imce.kernels.algebra.decomposition.docs ........................   Passed    0.12
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 7
+
+    Label Time Summary:
+
+    docs       =   0.12 sec*proc (1 test)
+
+    kernels    = 324.82 sec*proc (7 tests)
+
+    Total Test time (real) = 324.85 sec
+
+    == imce-os remote f127c53363e6770d50b3108e72ab5e05 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 68c314b2a6d219b494a1699bc09b63015c7ea47371342307fea540f72385752b
+    on the host before and after'
+tested_inputs:
+  kernels: de82bcd15dc9b97ad0cf05ec9ecda1ed369fb6bea790bcf769ef5a1644af6adf
+  kernels/algebra: 88e39e5270a90875ebdbcf2034e7569f322d68ddd61ce612f7bb16b25fa53350
+  kernels/algebra/decomposition: 7a3b425681fddcbf86d8279bbc084615cfe0a674d39a72a668fe3087b4afe17b
+supports:
+- CLM-DD-METHODS
+claim_specs:
+  CLM-DD-METHODS: 5278c5f1f474375c4bc31cb0c3cedd35078c6174954a509d3f810326bec66cd1
+config: clang-21
+input_exports:
+  CTX-K-MULTIGRID: a72947b6c6dc76b09aff91b39dc9c4f9c48e4c27c9d3b2a6d424e68220a2544b
+  CTX-K-MESH-SIMPLEX: 6bf8bce04196009f57114eda48a1fb7bb45ad9b44aa345cba2ba1e583560fb3b
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+  CTX-K-DIRECT: ca1a102071392044d806c40aedcc9c8a1c5396a37f9dea16b28ff793bb8598ba
+subject: e4b39ec91a571c9e6cc46df9ccbc39aa9d8a760f78224a0abec8b35d7cc1fea0
