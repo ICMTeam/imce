@@ -48,8 +48,8 @@ endforeach()
 # The refused controls: a baseline entry the installation lacks.
 string(REPLACE ";" "|" _command "${_step}")
 foreach(_case IN ITEMS
-    "headers|imce/foundation/no_such_header.h|headers of the baseline missing: imce/foundation/no_such_header.h"
-    "symbols|_ZN4imce13NoSuchSymbolEv|symbols of the baseline missing: _ZN4imce13NoSuchSymbolEv")
+    "headers|imce/foundation/no_such_header.h|headers of the baseline missing:.*imce/foundation/no_such_header\\.h"
+    "symbols|_ZN4imce13NoSuchSymbolEv|symbols of the baseline missing:.*_ZN4imce13NoSuchSymbolEv")
   string(REPLACE "|" ";" _parts "${_case}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _extra)

@@ -204,8 +204,9 @@ elseif(STEP STREQUAL "find_package")
   message(STATUS "package_test find_package: ${RUN_OUTPUT}")
 
 # A consumer that adds the source tree with add_subdirectory and the route
-# builds and runs, and its install of component IMCE gives the same files
-# as the tree of step install (here IMCE's BUILD_TESTING is on).
+# builds and runs, and the install of component IMCE from its imce build
+# directory gives the same files as the tree of step install (here IMCE's
+# BUILD_TESTING is on).
 elseif(STEP STREQUAL "subdirectory")
   set(_tree "${WORK}/subdirectory")
   file(REMOVE_RECURSE "${_tree}" "${WORK}/prefix-sub")
@@ -223,7 +224,10 @@ elseif(STEP STREQUAL "subdirectory")
   if(NOT RUN_OUTPUT STREQUAL "imce consumer: ok\n")
     message(FATAL_ERROR "package_test: the consumer wrote ${RUN_OUTPUT}")
   endif()
-  run("install component IMCE" "${CMAKE_COMMAND}" --install "${_tree}"
+  # CMake leaves the install scripts of an EXCLUDE_FROM_ALL directory out of
+  # the top-level one, so the consumer installs IMCE from IMCE's own build
+  # directory.
+  run("install component IMCE" "${CMAKE_COMMAND}" --install "${_tree}/imce"
       --component IMCE --prefix "${WORK}/prefix-sub")
   files_below(_sub "${WORK}/prefix-sub")
   file(STRINGS "${WORK}/installed.txt" _installed)
@@ -264,8 +268,8 @@ elseif(STEP STREQUAL "components")
     "missing cuda|COMPONENTS,cuda|pass|IMCE was built without the component cuda.*IMCE_FOUND=0"
     "missing required|REQUIRED,COMPONENTS,cufft,lapack|fail|IMCE was built without the component cufft, lapack"
     "both|REQUIRED,COMPONENTS,x,openmp|fail|IMCE has no component x\\. IMCE was built without the component openmp"
-    "version 0.2|0.2,REQUIRED|fail|IMCE.*0\\.1\\.0.*0\\.2|0\\.2.*0\\.1\\.0"
-    "version 1.0|1.0,REQUIRED|fail|IMCE.*0\\.1\\.0.*1\\.0|1\\.0.*0\\.1\\.0")
+    "version 0.2|0.2,REQUIRED|fail|compatible with requested version \"0\\.2\"\\..*IMCEConfig\\.cmake, version: 0\\.1\\.0"
+    "version 1.0|1.0,REQUIRED|fail|compatible with requested version \"1\\.0\"\\..*IMCEConfig\\.cmake, version: 0\\.1\\.0")
   set(_n 0)
   foreach(_case IN LISTS _cases)
     string(REPLACE "|" ";" _parts "${_case}")
