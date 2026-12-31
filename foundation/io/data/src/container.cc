@@ -271,9 +271,9 @@ Status CheckForEncoding(const DataFile& file) noexcept {
 // kOverflow beyond SIZE_MAX.
 Result<std::size_t> EncodedSize(const DataFile& file) noexcept {
   std::uint64_t total = kMinimumBytes;
-  const std::uint64_t limit = std::numeric_limits<std::size_t>::max();
-  const auto add = [&total, limit](std::uint64_t bytes) {
-    if (bytes > limit - total) {
+  const auto add = [&total](std::uint64_t bytes) {
+    constexpr std::uint64_t kLimit = std::numeric_limits<std::size_t>::max();
+    if (bytes > kLimit - total) {
       return false;
     }
     total += bytes;
