@@ -24,20 +24,24 @@
  * interior to their substructure. Within @f$s@f$, @f$I@f$ and
  * @f$\Gamma_s@f$ are its interior and interface unknowns, in local order.
  *
- * **Floating substructures.** @f$s@f$ is floating when every row of
- * @f$K_s@f$ has @f$|\sum_j k_{ij}| \le 2^{-32} \sum_j |k_{ij}|@f$: its
- * null space is then taken to be the constants (the problem class is
- * scalar diffusion, where a substructure that touches no Dirichlet
- * boundary has exactly that null space). Its Neumann solves fix its last
- * local unknown to zero: @f$K_s^+ r@f$ solves the system without that row
- * and column (exact for a right-hand side orthogonal to the constants).
- * For a substructure that is not floating @f$K_s^+ = K_s^{-1}@f$. The rule
- * is a precondition on the input, not a test of singularity: a
- * substructure that meets it must have exactly the constants as its null
- * space (@f$K_s 1 = 0@f$ in exact arithmetic). One that meets it while
- * nonsingular (a row anchored by less than @f$2^{-32}@f$ of its magnitude)
- * is outside the problem class: its solves can return an @f$x@f$ with a
- * large residual, which the report's residual norm shows.
+ * **Floating substructures (a decision margin).** With @f$r_s = \max_i
+ * |\sum_j k_{ij}| / \max_i \sum_j |k_{ij}|@f$ (the sums in double, in
+ * stored order; @f$r_s = 0@f$ for @f$K_s = 0@f$), @f$m@f$ the most stored
+ * entries of a row of @f$K_s@f$ and @f$u = 2^{-53}@f$, @f$s@f$ is
+ * floating when @f$r_s \le \tau_{lo} = 64\,m\,u@f$, anchored when
+ * @f$r_s \ge \tau_{hi} = 2^{-26}@f$, and for @f$\tau_{lo} < r_s <
+ * \tau_{hi}@f$ MakeSubstructuring() fails with
+ * DecompositionFailure::kAmbiguousAnchoring. @f$\tau_{lo}@f$ covers the
+ * rounding of an assembled singular matrix (each row sum of exactly zero
+ * computed with at most a few times @f$m@f$ roundings); a matrix anchored
+ * by less than @f$\tau_{hi}@f$ is neither treated as singular nor
+ * factored as if well anchored. A floating substructure's null space is
+ * taken to be the constants (scalar diffusion, where a substructure that
+ * touches no Dirichlet boundary has exactly that null space). Its Neumann
+ * solves fix its last local unknown to zero: @f$K_s^+ r@f$ solves the
+ * system without that row and column (exact for a right-hand side
+ * orthogonal to the constants). For an anchored substructure @f$K_s^+ =
+ * K_s^{-1}@f$.
  *
  * **Schur complement.** @f$S = \sum_s R_{\Gamma s}^T S_s R_{\Gamma s}@f$,
  * @f$S_s = K_{\Gamma\Gamma} - K_{\Gamma I} K_{II}^{-1} K_{I\Gamma}@f$,
@@ -95,12 +99,14 @@
  * write @f$x@f$ only when the Krylov solve converged.
  *
  * **Problem class.** Symmetric positive semi-definite local matrices
- * whose assembled matrix is positive definite (scalar diffusion). A
+ * whose assembled matrix is positive definite (scalar diffusion), each
+ * floating or anchored by the margin above. A
  * failure of a factorisation is reported as DecompositionFailure::
  * kSingularInterior (@f$K_{II}@f$), kSingularSubdomain (the Neumann
  * matrix, pinned for a floating substructure) or kSingularCoarse, with the
  * substructure; a floating substructure without interface unknowns (the
- * assembled matrix is then singular) as kFloatingIsolated, each with
+ * assembled matrix is then singular) as kFloatingIsolated; an anchoring
+ * in the band as kAmbiguousAnchoring, each with
  * ErrorCode::kNumerical (or the refusal of the factorisation, returned
  * unchanged).
  *
@@ -389,7 +395,10 @@ class BddPreconditioner final : public Preconditioner<double> {
  public:
   /**
    * @brief Moves the preconditioner; `other` keeps its order but no data,
-   *   and its Apply() then fails with ErrorCode::kInvalidState.
+   *   and its Apply() then fails with ErrorCode::kInvalidState
+   *   whenever it needs the data (an Apply() with @f$\alpha = 0@f$ only
+   *   scales @f$y@f$ by @f$\beta@f$, as for every LinearOperator, and
+   *   returns OK).
    * @param[in,out] other The source.
    * @ingroup imce_kernels
    */
@@ -453,7 +462,10 @@ class FetiOperator final : public LinearOperator<double> {
  public:
   /**
    * @brief Moves the operator; `other` keeps its order but no data, and
-   *   its Apply() and Diagonal() then fail with ErrorCode::kInvalidState.
+   *   its Apply() and Diagonal() then fail with ErrorCode::kInvalidState
+   *   whenever they need the data (an Apply() with @f$\alpha = 0@f$ only
+   *   scales @f$y@f$ by @f$\beta@f$, as for every LinearOperator, and
+   *   returns OK).
    * @param[in,out] other The source.
    * @ingroup imce_kernels
    */
@@ -501,7 +513,10 @@ class FetiProjectedPreconditioner final : public Preconditioner<double> {
  public:
   /**
    * @brief Moves the preconditioner; `other` keeps its order but no data,
-   *   and its Apply() then fails with ErrorCode::kInvalidState.
+   *   and its Apply() then fails with ErrorCode::kInvalidState
+   *   whenever it needs the data (an Apply() with @f$\alpha = 0@f$ only
+   *   scales @f$y@f$ by @f$\beta@f$, as for every LinearOperator, and
+   *   returns OK).
    * @param[in,out] other The source.
    * @ingroup imce_kernels
    */

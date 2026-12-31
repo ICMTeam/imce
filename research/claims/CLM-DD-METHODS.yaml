@@ -21,91 +21,103 @@ statement: 'kernels/algebra/decomposition (domain_decomposition.h, substructurin
   the indicator of its core), A_0 = Z^T A Z by dense Cholesky, Q = Z A_0^-1 Z^T, and M = M_1
   (kNone), Q + M_1 (kAdditive) or Q + (I - Q A) M_1 (I - A Q) (kBalanced); and substructuring
   of symmetric local matrices K_s with global unknown lists (MakeSubstructuring(): assembled
-  A = sum R_s^T K_s R_s, interface = unknowns of multiplicity >= 2, a substructure floating
-  when every row of K_s has |sum_j k_ij| <= 2^-32 sum_j |k_ij|, its null space then taken
-  to be the constants and its Neumann solves pinning its last local unknown; the rule is a
-  precondition: a nonsingular K_s that meets it is outside the class, and the solves then
-  return OK with the residual norm of their x in the report, which shows a violation that
-  affects x; every matrix the object reads is a private copy and assembled() returns a copy),
-  the Schur complement S = sum R^T (K_GG - K_GI K_II^-1 K_IG) R applied matrix-free as (K_s
-  E x)_G (MakeSchurComplement()), the interface right-hand side and the interior recovery
-  (SchurRightHandSide(), RecoverInterior()), the balancing Neumann-Neumann preconditioner
-  M = Q + (I - Q S) M_N (I - S Q), M_N = sum R^T D_s S_s^+ D_s R, D_s the reciprocal multiplicities,
-  Z the columns R^T D_s 1 of the floating substructures (MakeBdd()), SolveBdd() (PCG on S
-  from 0, then recovery), the FETI operators P F P (MakeFetiOperator()) and P M P (MakeFetiPreconditioner())
-  and SolveFeti() (FETI-1: one multiplier per pair s < t sharing an interface unknown, B_D
-  = B / multiplicity, load f_s = D_s R_s b, G = B Z (the floating substructures), lambda_0
-  = G (G^T G)^-1 e, PCG on P F P with P M P from 0, M the Dirichlet (S_s on the interface),
-  lumped (K_GG) or no (I) preconditioner, alpha = (G^T G)^-1 G^T (F lambda - d), x the average
-  of the copies; G^T G is nonsingular in the class, and outside it a pivot d_k <= 4 q u (G^T
-  G)_kk gives kNumerical with x unwritten). The problem class is symmetric positive definite
-  A (Schwarz; RAS and ORAS also run on others under GMRES, nothing is claimed for them) and
-  symmetric positive semi-definite K_s with positive definite assembled matrix, scalar diffusion
-  (substructuring); symmetry of A is a precondition of the Schwarz methods, symmetry of each
-  K_s is checked exactly. Other inputs fail only by the names of table F, each with ErrorCode::kNumerical
-  (or the refusal of the factorisation returned unchanged) and a report of the failure and
-  subdomain. The inputs refused are exactly the rows of table R (and no other refusal is claimed),
-  each with the code it names, writing nothing. Every setup and application is sequential,
-  so the same input gives the same bits; no parallel speed is claimed. The tests check, with
-  expected values formed in long double by the tests from the definitions (never from the
-  code): GridPartition() owners derived by hand in 1, 2 and 3 directions, 4096 boxes accepted;
-  CoordinateBisection() owners derived by hand (1D alternating points into 2, 3 and 6 parts,
-  a 4 x 2 grid into 4, three equal points, a 3D set split along z) and the part sizes 6, 6,
-  6, 7 of the 25 vertices of a 4 x 4 box mesh; MakeSubdomainPartition() subdomains and multiplicities
-  derived by hand on a path of 6 with delta = 0, 1, 2 and a 4 x 4 grid in four boxes with
-  delta = 1 (and |Omega_0| = 13 for delta = 2), with the restriction identities (every unknown
-  owned by exactly one subdomain containing it, sum R~_s^T R_s = I, and contained in as many
-  as its multiplicity, sum R_s^T R_s = diag(m)), the graph symmetrised from a one-sided entry
-  and an explicit zero not an edge (a core disconnected by it refused); the entries of the
-  Schwarz test matrices exactly symmetric (a_ij = a_ji bit for bit); the Schwarz preconditioner
-  applied to unit vectors equal within 2^-40 times the largest entry to the matrix of its
-  definition formed by the test (its own breadth-first growth, local inverses by Gaussian
-  elimination, the coarse matrix and corrections) for all three methods and three coarse options
-  (ORAS with theta = 0.3) and delta = 0, 1, 2 on a 1D path of 10 in 3 parts, a 4 x 4 grid
-  with coefficient 1 + x + 2y in 2 x 2 boxes and a 3 x 3 x 3 grid in 2 x 2 x 2 boxes; AS (all
-  coarse options) symmetric within 2^-40 and positive definite (a long double Cholesky of
-  the symmetric part), RAS and ORAS without coarse space and delta > 0 not symmetric (asymmetry
-  >= 1e-3 of the largest entry); bit for bit: RAS = AS at delta = 0, ORAS with theta = 1 =
-  RAS, two builds equal; the report (subdomains 3, unknowns 10, subdomain unknowns 14, coarse
-  order 3 or 0, factor entries 25 in 1D; 4 subdomains of 32 unknowns in 2D); the substructuring
-  of 4 x 4 P1 triangles in 2 x 2 boxes with interface {1, 3, 4, 5, 7}, multiplicities, 10
-  multipliers and no floating substructure, and of 6 x 6 cells in 3 x 3 boxes with 16 interface
-  unknowns, the multiplicities 2^k, 36 multipliers and only the centre floating, derived by
-  hand; the assembled matrix equal bit for bit to the sum the test forms, and a copy: with
-  two substructures [1] sharing unknown 0, the values of an assembled() copy used as the output
-  x of each solve (b = [6], x = 3, residual 0) leave assembled() equal to [2]; the floating
-  rule at its threshold (a row perturbed by 2^-30 of its magnitude sum not floating, by 2^-34
-  floating); on those two and a 4 x 4 x 4 tetrahedral cube in 2 x 2 x 2 boxes (coefficients
-  1 + x + 2y + 3z): S applied to unit vectors, its diagonal and the right-hand side within
-  2^-40 of the explicit Schur matrix A_GG - A_GI A_II^-1 A_IG of the assembled matrix (long
-  double), S^T x = S x bit for bit, the recovered x from the exact interface values within
-  2^-40 of the dense solution, and the BDD preconditioner within 2^-40 of its definition (local
-  inverses and the floating rule evaluated by the test) and symmetric positive definite; on
-  those three and 8 x 8 cells in 4 x 4 boxes with a varying coefficient (four floating substructures),
-  P F P and P M P for each of the three preconditioners applied to unit vectors within 2^-40
-  of the matrices the test forms from the definitions (its own multipliers, B, B_D, G, P,
-  the local inverses and Neumann solves, the interface ordering and multiplicities taken from
-  the substructure lists, never from the outputs), symmetric within 2^-40, positive semi-definite
-  on range(P) within 2^-30, the diagonal of P F P within 2^-40, and the Dirichlet and lumped
-  matrices different by at least 1e-3 of the largest entry; SolveBdd() and SolveFeti() with
-  each preconditioner (tau_r = 1e-12) converged and within 1e-9 times the largest magnitude
-  of the dense long double solution of the assembled system on these three and a single substructure,
-  the reported residual within 1e-12 ||b||_2 of ||b - A x||_2 recomputed by the test; two
-  solves of each method bit-identical in x and in the reported outcome, iterations, operator
-  applications and both residual norms; each failure of table F on a matrix whose failure
-  is derived by hand; outside the class: K_0 = [[1 + 2^-32, -1], [-1, 1]] on {0, 1} with K_1
-  = [2^-32] on {1} (K_0 meets the floating rule), both solves OK with the reported residual
-  within 1e-12 ||b||_2 + 2^-38 max|x_i| of the residual of x (long double), BDD''s x within
-  2^-20 of the solution (about 2^31) and FETI''s residual above 1e-3, and three substructures
-  [[1 + 2^-33, -1], [-1, 1 + 2^-33]] on the cycle {0, 1}, {1, 2}, {2, 0} (G^T G singular),
+  A = sum R_s^T K_s R_s, interface = unknowns of multiplicity >= 2, a decision margin on r_s
+  = max_i |sum_j k_ij| / max_i sum_j |k_ij| (sums in double in stored order, r_s = 0 for K_s
+  = 0): floating when r_s <= tau_lo = 64 m u (m the most stored entries of a row, u = 2^-53),
+  anchored when r_s >= tau_hi = 2^-26, and DecompositionFailure::kAmbiguousAnchoring (kNumerical,
+  the substructure named) in between; a floating substructure''s null space taken to be the
+  constants and its Neumann solves pinning its last local unknown; every matrix the object
+  reads is a private copy and assembled() returns a copy), the Schur complement S = sum R^T
+  (K_GG - K_GI K_II^-1 K_IG) R applied matrix-free as (K_s E x)_G (MakeSchurComplement()),
+  the interface right-hand side and the interior recovery (SchurRightHandSide(), RecoverInterior()),
+  the balancing Neumann-Neumann preconditioner M = Q + (I - Q S) M_N (I - S Q), M_N = sum
+  R^T D_s S_s^+ D_s R, D_s the reciprocal multiplicities, Z the columns R^T D_s 1 of the floating
+  substructures (MakeBdd()), SolveBdd() (PCG on S from 0, then recovery), the FETI operators
+  P F P (MakeFetiOperator()) and P M P (MakeFetiPreconditioner()) and SolveFeti() (FETI-1:
+  one multiplier per pair s < t sharing an interface unknown, B_D = B / multiplicity, load
+  f_s = D_s R_s b, G = B Z (the floating substructures), lambda_0 = G (G^T G)^-1 e, PCG on
+  P F P with P M P from 0, M the Dirichlet (S_s on the interface), lumped (K_GG) or no (I)
+  preconditioner, alpha = (G^T G)^-1 G^T (F lambda - d), x the average of the copies; a Cholesky
+  pivot d_k <= 4 q u (G^T G)_kk gives kNumerical with x unwritten). A solve that returns OK
+  reports the residual norm of its x, evaluated in double. The problem class is symmetric
+  positive definite A (Schwarz; RAS and ORAS also run on others under GMRES, nothing is claimed
+  for them) and symmetric positive semi-definite K_s with positive definite assembled matrix,
+  scalar diffusion, each K_s floating or anchored by the margin (substructuring); symmetry
+  of A is a precondition of the Schwarz methods, symmetry of each K_s is checked exactly.
+  Other inputs fail only by the names of table F, each with ErrorCode::kNumerical (or the
+  refusal of the factorisation returned unchanged) and a report of the failure and subdomain.
+  The inputs refused are exactly the rows of table R (and no other refusal is claimed), each
+  with the code it names, writing nothing. Every setup and application is sequential, so the
+  same input gives the same bits; no parallel speed is claimed. The tests check, with expected
+  values formed in long double by the tests from the definitions (never from the code): GridPartition()
+  owners derived by hand in 1, 2 and 3 directions, 4096 boxes accepted; CoordinateBisection()
+  owners derived by hand (1D alternating points into 2, 3 and 6 parts, a 4 x 2 grid into 4,
+  three equal points, a 3D set split along z) and the part sizes 6, 6, 6, 7 of the 25 vertices
+  of a 4 x 4 box mesh; MakeSubdomainPartition() subdomains and multiplicities derived by hand
+  on a path of 6 with delta = 0, 1, 2 and a 4 x 4 grid in four boxes with delta = 1 (and |Omega_0|
+  = 13 for delta = 2), with the restriction identities (every unknown owned by exactly one
+  subdomain containing it, sum R~_s^T R_s = I, and contained in as many as its multiplicity,
+  sum R_s^T R_s = diag(m)), the graph symmetrised from a one-sided entry and an explicit zero
+  not an edge (a core disconnected by it refused); the entries of the Schwarz test matrices
+  exactly symmetric (a_ij = a_ji bit for bit); the Schwarz preconditioner applied to unit
+  vectors equal within 2^-40 times the largest entry to the matrix of its definition formed
+  by the test (its own breadth-first growth, local inverses by Gaussian elimination, the coarse
+  matrix and corrections) for all three methods and three coarse options (ORAS with theta
+  = 0.3) and delta = 0, 1, 2 on a 1D path of 10 in 3 parts, a 4 x 4 grid with coefficient
+  1 + x + 2y in 2 x 2 boxes and a 3 x 3 x 3 grid in 2 x 2 x 2 boxes; AS (all coarse options)
+  symmetric within 2^-40 and positive definite (a long double Cholesky of the symmetric part),
+  RAS and ORAS without coarse space and delta > 0 not symmetric (asymmetry >= 1e-3 of the
+  largest entry); bit for bit: RAS = AS at delta = 0, ORAS with theta = 1 = RAS, two builds
+  equal; the report (subdomains 3, unknowns 10, subdomain unknowns 14, coarse order 3 or 0,
+  factor entries 25 in 1D; 4 subdomains of 32 unknowns in 2D); the substructuring of 4 x 4
+  P1 triangles in 2 x 2 boxes with interface {1, 3, 4, 5, 7}, multiplicities, 10 multipliers
+  and no floating substructure, and of 6 x 6 cells in 3 x 3 boxes with 16 interface unknowns,
+  the multiplicities 2^k, 36 multipliers and only the centre floating, derived by hand; the
+  assembled matrix equal bit for bit to the sum the test forms, and a copy: with two substructures
+  [1] sharing unknown 0, the values of an assembled() copy used as the output x of each solve
+  (b = [6], x = 3, residual 0) leave assembled() equal to [2]; on those two and a 4 x 4 x
+  4 tetrahedral cube in 2 x 2 x 2 boxes (coefficients 1 + x + 2y + 3z): S applied to unit
+  vectors, its diagonal and the right-hand side within 2^-40 of the explicit Schur matrix
+  A_GG - A_GI A_II^-1 A_IG of the assembled matrix (long double), S^T x = S x bit for bit,
+  the recovered x from the exact interface values within 2^-40 of the dense solution, and
+  the BDD preconditioner within 2^-40 of its definition (local inverses and the floating rule
+  evaluated by the test) and symmetric positive definite; SolveFeti() with each preconditioner,
+  tolerance 0 and one iteration allowed, on 6 x 6 cells in 3 x 3 boxes and 8 x 8 cells in
+  4 x 4 boxes (pseudo-random b): kIterationLimit, its initial residual within 1e-9 relative
+  of ||P (d - F lambda_0)|| and its residual within 1e-9 ||P (d - F lambda_0)|| of the residual
+  after one PCG step, both formed by the test from the definitions in long double, the three
+  first-step residuals differing by at least 1e-6 of it; on those three and 8 x 8 cells in
+  4 x 4 boxes with a varying coefficient (four floating substructures), P F P and P M P for
+  each of the three preconditioners applied to unit vectors within 2^-40 of the matrices the
+  test forms from the definitions (its own multipliers, B, B_D, G, P, the local inverses and
+  Neumann solves, the interface ordering and multiplicities taken from the substructure lists,
+  never from the outputs), symmetric within 2^-40, positive semi-definite on range(P) within
+  2^-30, the diagonal of P F P within 2^-40, and the Dirichlet and lumped matrices different
+  by at least 1e-3 of the largest entry; SolveBdd() and SolveFeti() with each preconditioner
+  (tau_r = 1e-12) converged and within 1e-9 times the largest magnitude of the dense long
+  double solution of the assembled system on these three and a single substructure, the reported
+  residual within 1e-12 ||b||_2 of ||b - A x||_2 recomputed by the test; two solves of each
+  method bit-identical in x and in the reported outcome, iterations, operator applications
+  and both residual norms; each failure of table F on a matrix whose failure is derived by
+  hand; the margin: the centre substructure of the 6 x 6 fixture with row 0 perturbed by 2^e
+  of its magnitude sum floating for e = -50, kAmbiguousAnchoring (substructure 4) for e =
+  -36 and anchored for e = -18, r_s evaluated by the test in long double and at least a factor
+  16 inside its region; K_0 = [[1 + 2^-32, -1], [-1, 1]] on {0, 1} with K_1 = [2^-32] on {1}
+  kAmbiguousAnchoring for substructure 0; every substructure of every substructuring fixture
+  (unit and iteration tests, the 3D Kuhn cube included) floating or anchored with a factor
+  16 to spare and the floating ones those found; three substructures [[1 + e, -1], [-1, 1
+  + e]] on the cycle {0, 1}, {1, 2}, {2, 0}: for e = 2^-52 all floating and G^T G singular,
   MakeFetiOperator(), MakeFetiPreconditioner() and SolveFeti() with each preconditioner kNumerical,
-  b and x unchanged; each row of table R by its own call with every other condition of the
-  call met (coverage included), the code and (R3, R5) the message named, the report (every
-  field), every vector passed, the output and the matrices unchanged (for R6 the whole buffer
-  holding b, x and the report compared bit for bit); the moved-from or default objects failing
-  with kInvalidState (Schwarz Apply(), solves) or empty (Substructuring), the Schur operator,
-  BDD preconditioner and FETI operators sharing the data after a move and failing with kInvalidState
-  once moved from. Iteration counts (double, x_0 = 0, pseudo-random b, relative tolerance
+  b and x unchanged; for e = 2^-33 kAmbiguousAnchoring at setup; each row of table R by its
+  own call violating one condition, the code and (R5, and the empty and disconnected cores
+  of R3) the message named, and after the call the report (every field), every vector and
+  list passed (doubles by their bits), and every matrix passed (offsets, columns and the bits
+  of the values) unchanged; the moved-from or default objects failing with kInvalidState when
+  the data is needed (Schwarz Apply() with alpha != 0, solves) or empty (Substructuring),
+  the Schur operator, BDD preconditioner and FETI operators sharing the data after a move
+  and, once moved from, failing with kInvalidState on every call that needs the data (Apply()
+  with alpha = 0 only scales y by beta and returns OK, as for every LinearOperator, tested
+  for Schwarz and FETI). Iteration counts (double, x_0 = 0, pseudo-random b, relative tolerance
   1e-8, the true residual of the returned x recomputed in long double by the test at most
   1e-8 ||b||_2 (Schwarz) or 1e-6 ||b||_2 (substructuring) plus 7 u || |b| + |A| |x| ||_2,
   u = 2^-53), on the 2D Poisson problem (five-point, (H/h) p - 1 points per direction, p x
@@ -147,24 +159,26 @@ statement: 'kernels/algebra/decomposition (domain_decomposition.h, substructurin
   pivot d_k <= 4 q u (A_0)_kk of the coarse matrix (Schwarz kAdditive and kBalanced on the
   Neumann path of 4 in 2 parts, where Z^T A Z = [[1, -1], [-1, 1]]; BDD with two floating
   substructures sharing one unknown); kSingularInterior: K_II singular ([[1, 1], [1, 1]]);
-  kFloatingIsolated: a floating substructure with no interface unknown.
+  kFloatingIsolated: a floating substructure with no interface unknown; kAmbiguousAnchoring:
+  tau_lo < r_s < tau_hi. Also kNumerical, without a DecompositionFailure: a singular G^T G
+  in MakeFetiOperator(), MakeFetiPreconditioner() and SolveFeti().
 
 
   Table R (refusals, one call each; kTiny = 2^-501, kHuge = 2^501):
 
   R1 GridPartition(): 0 or 4 directions, or points and parts of different sizes -> kShape;
-  N_k = 0, p_k = 0, p_k > N_k, p_k = -1, N_k = 2^31 + 1, prod N_k > 2^31 (65536 x 65536),
-  prod p_k > 4096 (65 x 64) -> kInvalidArgument.
+  p_k = 0, p_k > N_k, p_k = -1, N_k = 2^31 + 1, prod N_k > 2^31 (65536 x 65536), prod p_k
+  > 4096 (65 x 64) -> kInvalidArgument.
 
-  R2 CoordinateBisection(): dimension 0 or 4, parts 0, parts > n, parts 4097, a coordinate
-  NaN, inf, kHuge or -kTiny -> kInvalidArgument; a coordinate count not a multiple of d ->
-  kShape; the edges +-2^500, +-2^-500, +-0 accepted.
+  R2 CoordinateBisection(): dimension 0 or 4, parts 0, parts > n, parts 4097 of 4097 points,
+  a coordinate NaN, inf, kHuge or -kTiny -> kInvalidArgument; a coordinate count not a multiple
+  of d -> kShape; the edges +-2^500, +-2^-500, +-0 accepted.
 
   R3 MakeSubdomainPartition(): owners of another size, a matrix not square -> kShape; an owner
-  p or -1 -> kIndex; p = 0 or 4097, delta = -1 or 65, an empty core (message "subdomain 1"),
-  a disconnected core (message "subdomain 0") -> kInvalidArgument; p = n with singleton cores
-  and delta = 64 accepted in one call; 4096 singleton cores of a path of 4096 accepted, 4097
-  of a path of 4097 refused.
+  p or -1 -> kIndex; 4097 singleton cores of a path of 4097, delta = -1 or 65, an empty core
+  (message "subdomain 1"), a disconnected core (message "subdomain 0") -> kInvalidArgument;
+  p = n with singleton cores and delta = 64 accepted in one call; 4096 singleton cores of
+  a path of 4096 accepted.
 
   R4 MakeSchwarz(): a partition of another order, a matrix not square -> kShape; an empty
   matrix and partition; method or coarse outside its enumerators; theta = 0.5 or NaN with
@@ -179,17 +193,19 @@ statement: 'kernels/algebra/decomposition (domain_decomposition.h, substructurin
   substructures -> kInvalidArgument; 4096 accepted.
 
   R6 SolveBdd() and SolveFeti(): relative tolerance NaN, -1e-8, kHuge, kTiny, inf; max iterations
-  -1; preconditioner outside its enumerators; (BDD only) kLumped or kNone; x over b; x or
-  b over the storage of the report -> kInvalidArgument; b or x of another size -> kShape;
-  b or x labelled device memory -> kMemoryAccess; an empty substructuring -> kInvalidState;
-  tolerance 0 and 2^-500 accepted (with one iteration allowed: one iteration, kIterationLimit,
-  kNumerical, x unwritten) and 2^500 accepted (converged at 0 iterations).
+  -1; preconditioner outside its enumerators; (BDD only) kLumped or kNone; x equal to or overlapping
+  b; x or b a view of a double member of the report (residual_norm or krylov.threshold, an
+  order-one problem) -> kInvalidArgument; b or x of another size -> kShape; b or x labelled
+  device memory -> kMemoryAccess; an empty substructuring -> kInvalidState; tolerance 0 and
+  2^-500 accepted (with one iteration allowed: one iteration, kIterationLimit, kNumerical,
+  x unwritten) and 2^500 accepted (converged at 0 iterations).
 
   R7 SchurRightHandSide(), RecoverInterior(): g or x_interface of another size -> kShape;
-  g over b, x over b, x over x_interface -> kInvalidArgument; b, g, x_interface or x labelled
-  device memory -> kMemoryAccess; an empty substructuring (also for MakeSchurComplement(),
-  MakeBdd(), MakeFetiOperator(), MakeFetiPreconditioner() and assembled()) -> kInvalidState;
-  MakeFetiPreconditioner() with a kind outside its enumerators -> kInvalidArgument.'
+  g equal to or overlapping b, x equal to or overlapping b, x over x_interface -> kInvalidArgument;
+  b, g, x_interface or x labelled device memory -> kMemoryAccess; an empty substructuring
+  (also for MakeSchurComplement(), MakeBdd(), MakeFetiOperator(), MakeFetiPreconditioner()
+  and assembled()) -> kInvalidState; MakeFetiPreconditioner() with a kind outside its enumerators
+  -> kInvalidArgument.'
 status: proposed
 inputs:
 - kernels/algebra/decomposition

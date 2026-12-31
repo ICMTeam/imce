@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -118,6 +119,78 @@ inline Entries EntriesOf(const CsrMatrix<double>& a) {
     }
   }
   return e;
+}
+
+// Every stored number of a CSR matrix, the values by their bits: shape,
+// rows, columns, offsets, column indices and values, for bitwise
+// comparisons of a matrix before and after a call.
+inline std::vector<std::uint64_t> CsrBits(const CsrMatrix<double>& a) {
+  std::vector<std::uint64_t> out = {static_cast<std::uint64_t>(a.rows()),
+                                    static_cast<std::uint64_t>(a.cols())};
+  if (a.rows() == 0) {
+    return out;
+  }
+  const index_t* o = a.row_offsets().data();
+  const index_t* c = a.col_indices().data();
+  const double* v = a.values().data();
+  for (index_t i = 0; i <= a.rows(); ++i) {
+    out.push_back(static_cast<std::uint64_t>(o[i]));
+  }
+  for (index_t k = 0; k < o[a.rows()]; ++k) {
+    out.push_back(static_cast<std::uint64_t>(c[k]));
+    out.push_back(std::bit_cast<std::uint64_t>(v[k]));
+  }
+  return out;
+}
+
+// The anchoring margin of substructures (substructuring.h), evaluated by
+// the test in long double: r = max_i |sum_j k_ij| / max_i sum_j |k_ij|,
+// tau_lo = 64 m u (m the most stored entries of a row), tau_hi = 2^-26.
+struct Anchoring {
+  long double r = 0.0L;
+  long double tau_lo = 0.0L;
+};
+
+inline Anchoring AnchoringOf(const CsrMatrix<double>& a) {
+  Anchoring out;
+  long double sums = 0.0L;
+  long double norm = 0.0L;
+  index_t m = 0;
+  for (index_t i = 0; i < a.rows(); ++i) {
+    const index_t* o = a.row_offsets().data();
+    const double* v = a.values().data();
+    long double sum = 0.0L;
+    long double size = 0.0L;
+    for (index_t k = o[i]; k < o[i + 1]; ++k) {
+      sum += v[k];
+      size += std::fabs(static_cast<long double>(v[k]));
+    }
+    sums = std::max(sums, std::fabs(sum));
+    norm = std::max(norm, size);
+    m = std::max(m, o[i + 1] - o[i]);
+  }
+  out.r = norm == 0.0L ? 0.0L : sums / norm;
+  out.tau_lo = 64.0L * static_cast<long double>(m) * std::ldexp(1.0L, -53);
+  return out;
+}
+
+inline constexpr long double kAnchoredBound = 0x1p-26L;
+
+// Whether every substructure is floating or anchored with a margin of 16
+// on its side of the band (the fixtures stay clear of the thresholds);
+// the floating ones are counted in `floating`.
+inline bool ClearlyAnchored(const std::vector<Substructure>& subs,
+                            index_t& floating) {
+  floating = 0;
+  for (const Substructure& s : subs) {
+    const Anchoring a = AnchoringOf(s.matrix);
+    if (a.r <= a.tau_lo / 16.0L) {
+      ++floating;
+    } else if (!(a.r >= 16.0L * kAnchoredBound)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // The finite-difference Laplacian (2d on the diagonal, -1 per neighbour;

@@ -77,12 +77,18 @@ constexpr double kPrimal = 1e-6;
 
 int SubstructuringIterations(const FeProblem& fe, Solver solver,
                              const std::string& what) {
+  // Every substructure is floating or anchored by the decision margin
+  // with a factor 16 to spare (r_s evaluated by the test in long double),
+  // and the floating ones are those the substructuring finds.
+  index_t floating = 0;
+  EXPECT_TRUE(ClearlyAnchored(fe.subs, floating)) << what;
   SubstructuringReport built;
   const Result<Substructuring> s = MakeSubstructuring(fe.n, fe.subs, &built);
   EXPECT_TRUE(s.ok()) << what << ": " << s.status().message();
   if (!s.ok()) {
     return -1;
   }
+  EXPECT_EQ(built.floating, floating) << what;
   const std::vector<double> bv =
       RandomVector(static_cast<std::size_t>(fe.n), 11);
   Array<double, 1> b = HostVector(bv);

@@ -299,12 +299,14 @@ struct SchwarzOptions {
  * @ingroup imce_kernels
  */
 enum class DecompositionFailure : std::uint8_t {
-  kNone,               ///< Nothing.
-  kSingularSubdomain,  ///< A local factorisation failed.
-  kSingularCoarse,     ///< The coarse matrix is not positive definite.
-  kSingularInterior,   ///< Substructuring: @f$K_{II}@f$ failed.
-  kFloatingIsolated,   ///< Substructuring: a floating substructure has
-                       ///< no interface unknown.
+  kNone,                ///< Nothing.
+  kSingularSubdomain,   ///< A local factorisation failed.
+  kSingularCoarse,      ///< The coarse matrix is not positive definite.
+  kSingularInterior,    ///< Substructuring: @f$K_{II}@f$ failed.
+  kFloatingIsolated,    ///< Substructuring: a floating substructure has
+                        ///< no interface unknown.
+  kAmbiguousAnchoring,  ///< Substructuring: @f$r_s@f$ lies strictly
+                        ///< between the floating and anchored bounds.
 };
 
 /**
@@ -337,7 +339,10 @@ class SchwarzPreconditioner final : public Preconditioner<double> {
  public:
   /**
    * @brief Takes the data of `other`, which keeps its order but no data:
-   *   its Apply() and Diagonal() then fail with ErrorCode::kInvalidState.
+   *   its Apply() and Diagonal() then fail with ErrorCode::kInvalidState
+   *   whenever they need the data (an Apply() with @f$\alpha = 0@f$ only
+   *   scales @f$y@f$ by @f$\beta@f$, as for every LinearOperator, and
+   *   returns OK).
    * @param[in,out] other The source.
    * @ingroup imce_kernels
    */

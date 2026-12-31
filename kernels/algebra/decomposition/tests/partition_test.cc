@@ -6,8 +6,10 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <span>
 #include <string>
@@ -33,6 +35,15 @@ Ints Owners(const Ints& points, const Ints& parts) {
   const Result<Ints> r = GridPartition(points, parts);
   EXPECT_TRUE(r.ok()) << r.status().message();
   return r.ok() ? *r : Ints{};
+}
+
+// The bits of every element.
+std::vector<std::uint64_t> Bits(const std::vector<double>& v) {
+  std::vector<std::uint64_t> out(v.size());
+  for (std::size_t i = 0; i < v.size(); ++i) {
+    out[i] = std::bit_cast<std::uint64_t>(v[i]);
+  }
+  return out;
 }
 
 TEST(GridPartition, BoxesWorkedOutByHand) {
@@ -71,7 +82,11 @@ TEST(GridPartition, Refusals) {
       {{100, 100}, {65, 64}, ErrorCode::kInvalidArgument},
   };
   for (std::size_t i = 0; i < cases.size(); ++i) {
-    const Result<Ints> r = GridPartition(cases[i].points, cases[i].parts);
+    const Ints points = cases[i].points;
+    const Ints parts = cases[i].parts;
+    const Result<Ints> r = GridPartition(points, parts);
+    EXPECT_EQ(points, cases[i].points) << "case " << i;
+    EXPECT_EQ(parts, cases[i].parts) << "case " << i;
     ASSERT_FALSE(r.ok()) << "case " << i;
     EXPECT_EQ(r.status().code(), cases[i].code) << "case " << i;
   }
@@ -148,7 +163,7 @@ TEST(CoordinateBisection, Refusals) {
   };
   const std::vector<Case> cases = {
       {{0.0, 1.0}, 0, 1, ErrorCode::kInvalidArgument},
-      {{0.0, 1.0}, 4, 1, ErrorCode::kInvalidArgument},
+      {{0.0, 1.0, 2.0, 3.0}, 4, 1, ErrorCode::kInvalidArgument},
       {{0.0, 1.0, 2.0}, 2, 1, ErrorCode::kShape},
       {{0.0, 1.0}, 1, 0, ErrorCode::kInvalidArgument},
       {{0.0, 1.0}, 1, 3, ErrorCode::kInvalidArgument},
@@ -164,14 +179,20 @@ TEST(CoordinateBisection, Refusals) {
       {{0.0, -small}, 1, 1, ErrorCode::kInvalidArgument},
   };
   for (std::size_t i = 0; i < cases.size(); ++i) {
-    const Result<Ints> r =
-        CoordinateBisection(cases[i].x, cases[i].d, cases[i].parts);
+    const std::vector<double> x = cases[i].x;
+    const Result<Ints> r = CoordinateBisection(x, cases[i].d, cases[i].parts);
+    EXPECT_EQ(Bits(x), Bits(cases[i].x)) << "case " << i;
     ASSERT_FALSE(r.ok()) << "case " << i;
     EXPECT_EQ(r.status().code(), cases[i].code) << "case " << i;
   }
   // 4097 parts of 4097 points.
-  const std::vector<double> many(4097, 0.0);
+  std::vector<double> many(4097);
+  for (std::size_t k = 0; k < many.size(); ++k) {
+    many[k] = static_cast<double>(k);
+  }
+  const std::vector<std::uint64_t> many_bits = Bits(many);
   const Result<Ints> r = CoordinateBisection(many, 1, 4097);
+  EXPECT_EQ(Bits(many), many_bits);
   ASSERT_FALSE(r.ok());
   EXPECT_EQ(r.status().code(), ErrorCode::kInvalidArgument);
   // The edges of the domain are accepted.
@@ -307,13 +328,15 @@ TEST(SubdomainPartition, Refusals) {
       {{0, 0, 0, 1, 1, 1}, 2, -1, ErrorCode::kInvalidArgument, ""},
       {{0, 0, 0, 1, 1, 1}, 2, 65, ErrorCode::kInvalidArgument, ""},
       {{0, 0, 0, 2, 2, 2}, 3, 0, ErrorCode::kInvalidArgument, "subdomain 1"},
-      {{0, 1, 0, 1, 1, 1}, 2, 0, ErrorCode::kInvalidArgument, "subdomain 0"},
+      {{0, 0, 1, 0, 0, 0}, 2, 0, ErrorCode::kInvalidArgument, "subdomain 0"},
   };
-  const Entries before = EntriesOf(a);
+  const std::vector<std::uint64_t> before = CsrBits(a);
   for (std::size_t i = 0; i < cases.size(); ++i) {
-    const Result<SubdomainPartition> p = MakeSubdomainPartition(
-        a, cases[i].owner, cases[i].subdomains, cases[i].overlap);
-    EXPECT_EQ(EntriesOf(a), before) << "case " << i;
+    const Ints owner = cases[i].owner;
+    const Result<SubdomainPartition> p =
+        MakeSubdomainPartition(a, owner, cases[i].subdomains, cases[i].overlap);
+    EXPECT_EQ(CsrBits(a), before) << "case " << i;
+    EXPECT_EQ(owner, cases[i].owner) << "case " << i;
     ASSERT_FALSE(p.ok()) << "case " << i;
     EXPECT_EQ(p.status().code(), cases[i].code) << "case " << i;
     EXPECT_NE(std::string(p.status().message()).find(cases[i].message),
@@ -326,8 +349,12 @@ TEST(SubdomainPartition, Refusals) {
   Array<double, 1> v = HostArrayOf(std::vector<double>{1.0, 1.0});
   const Result<CsrMatrix<double>> wide = MakeCsr<double>(2, 3, o, c, v);
   ASSERT_TRUE(wide.ok());
+  const std::vector<std::uint64_t> wide_bits = CsrBits(*wide);
+  const Ints two_owners = {0, 0};
   const Result<SubdomainPartition> p =
-      MakeSubdomainPartition(*wide, Ints{0, 0}, 1, 0);
+      MakeSubdomainPartition(*wide, two_owners, 1, 0);
+  EXPECT_EQ(CsrBits(*wide), wide_bits);
+  EXPECT_EQ(two_owners, (Ints{0, 0}));
   ASSERT_FALSE(p.ok());
   EXPECT_EQ(p.status().code(), ErrorCode::kShape);
   // kMaxSubdomains singleton cores of a path of 4096 are accepted; 4097
@@ -338,8 +365,12 @@ TEST(SubdomainPartition, Refusals) {
     for (index_t k = 0; k < n; ++k) {
       owner[static_cast<std::size_t>(k)] = k;
     }
+    const std::vector<std::uint64_t> path_bits = CsrBits(path);
+    const Ints owner_before = owner;
     const Result<SubdomainPartition> q =
         MakeSubdomainPartition(path, owner, n, 0);
+    EXPECT_EQ(CsrBits(path), path_bits);
+    EXPECT_EQ(owner, owner_before);
     if (n == 4096) {
       ASSERT_TRUE(q.ok()) << q.status().message();
       EXPECT_EQ(q->subdomains(), 4096);

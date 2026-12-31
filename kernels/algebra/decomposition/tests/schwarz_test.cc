@@ -440,7 +440,7 @@ TEST(Schwarz, RefusalsWriteNothing) {
   const Result<SubdomainPartition> part =
       MakeSubdomainPartition(a, Ints{0, 0, 0, 1, 1, 1}, 2, 1);
   ASSERT_TRUE(part.ok());
-  const Entries before = EntriesOf(a);
+  const std::vector<std::uint64_t> before = CsrBits(a);
   const Ints owner(part->owner().begin(), part->owner().end());
   const double nan = std::numeric_limits<double>::quiet_NaN();
   const double inf = std::numeric_limits<double>::infinity();
@@ -475,7 +475,7 @@ TEST(Schwarz, RefusalsWriteNothing) {
     o.robin_weight = cases[i].theta;
     SchwarzReport r = Sentinel();
     const Result<SchwarzPreconditioner> m = MakeSchwarz(a, *part, o, &r);
-    EXPECT_EQ(EntriesOf(a), before) << "case " << i;
+    EXPECT_EQ(CsrBits(a), before) << "case " << i;
     EXPECT_EQ(Ints(part->owner().begin(), part->owner().end()), owner)
         << "case " << i;
     ASSERT_FALSE(m.ok()) << "case " << i;
@@ -485,9 +485,10 @@ TEST(Schwarz, RefusalsWriteNothing) {
   // A partition of another order, and a matrix that is not square.
   const CsrMatrix<double> b = Csr(5, GridLaplacian({5}));
   SchwarzReport r = Sentinel();
-  const Entries b_before = EntriesOf(b);
+  const std::vector<std::uint64_t> b_before = CsrBits(b);
   Result<SchwarzPreconditioner> m = MakeSchwarz(b, *part, SchwarzOptions{}, &r);
-  EXPECT_EQ(EntriesOf(b), b_before);
+  EXPECT_EQ(CsrBits(b), b_before);
+  EXPECT_EQ(Ints(part->owner().begin(), part->owner().end()), owner);
   ASSERT_FALSE(m.ok());
   EXPECT_EQ(m.status().code(), ErrorCode::kShape);
   ExpectSentinel(r, "order");
@@ -496,7 +497,10 @@ TEST(Schwarz, RefusalsWriteNothing) {
   Array<double, 1> v = HostArrayOf(std::vector<double>(6, 1.0));
   const Result<CsrMatrix<double>> wide = MakeCsr<double>(6, 7, o, c, v);
   ASSERT_TRUE(wide.ok());
+  const std::vector<std::uint64_t> wide_bits = CsrBits(*wide);
   m = MakeSchwarz(*wide, *part, SchwarzOptions{}, &r);
+  EXPECT_EQ(CsrBits(*wide), wide_bits);
+  EXPECT_EQ(Ints(part->owner().begin(), part->owner().end()), owner);
   ASSERT_FALSE(m.ok());
   EXPECT_EQ(m.status().code(), ErrorCode::kShape);
   ExpectSentinel(r, "not square");
@@ -526,6 +530,12 @@ TEST(Schwarz, MovedFromFailsByName) {
   // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from state is tested.
   const Status s = m->Apply(Transpose::kNo, 1.0, x.view(), 0.0, y.view());
   EXPECT_EQ(s.code(), ErrorCode::kInvalidState);
+  // With alpha = 0 Apply() needs no data: it scales y by beta and returns
+  // OK, as for every LinearOperator.
+  Array<double, 1> z = HostVector(std::vector<double>(10, 3.0));
+  // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from state is tested.
+  EXPECT_TRUE(m->Apply(Transpose::kNo, 0.0, x.view(), 0.5, z.view()).ok());
+  EXPECT_EQ(Values(z), std::vector<double>(10, 1.5));
 }
 
 }  // namespace

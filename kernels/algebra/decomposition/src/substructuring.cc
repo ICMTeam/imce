@@ -49,6 +49,7 @@ struct Sub {
   std::vector<index_t> position;   // of each interface local in Gamma
   std::vector<double> weight;      // 1 / multiplicity of each local
   bool floating = false;
+  bool ambiguous = false;  // r_s strictly between the two bounds
   SparseFactorization kii;
   SparseFactorization neumann;
   std::vector<Jump> jumps;
@@ -105,8 +106,11 @@ Result<CsrMatrix<double>> CopyCsr(const CsrMatrix<double>& a) noexcept {
       std::vector<double>(r.values, r.values + nnz));
 }
 
-/// The floating test of the file.
-constexpr double kFloatingTolerance = 0x1p-32;
+/// The anchored bound tau_hi of the file.
+constexpr double kAnchoredBound = 0x1p-26;
+
+/// The factor c of the floating bound tau_lo = c m u.
+constexpr double kFloatingFactor = 64.0;
 
 /// The most FETI multipliers.
 constexpr index_t kMaxMultipliers = index_t{1} << 31;
@@ -209,8 +213,16 @@ Status CheckSubstructures(index_t n,
   return Status::Ok();
 }
 
-/// Whether every row has |sum k_ij| <= 2^-32 sum |k_ij|.
-bool Floating(const common::Csr& a) noexcept {
+/// The anchoring of a substructure (see the file).
+enum class Anchoring : std::uint8_t { kFloating, kAnchored, kAmbiguous };
+
+/// r_s = max_i |sum_j k_ij| / max_i sum_j |k_ij| (sums in double, in
+/// stored order; r_s = 0 for K_s = 0), compared with tau_lo = 64 m u (m
+/// the most stored entries of a row) and tau_hi = 2^-26.
+Anchoring AnchoringOf(const common::Csr& a) noexcept {
+  double sums = 0.0;
+  double norm = 0.0;
+  index_t m = 0;
   for (index_t i = 0; i < a.n; ++i) {
     double sum = 0.0;
     double size = 0.0;
@@ -218,11 +230,15 @@ bool Floating(const common::Csr& a) noexcept {
       sum += a.values[p];
       size += std::fabs(a.values[p]);
     }
-    if (!(std::fabs(sum) <= kFloatingTolerance * size)) {
-      return false;
-    }
+    sums = std::max(sums, std::fabs(sum));
+    norm = std::max(norm, size);
+    m = std::max(m, a.offsets[i + 1] - a.offsets[i]);
   }
-  return true;
+  const double r = norm == 0.0 ? 0.0 : sums / norm;
+  if (r <= kFloatingFactor * static_cast<double>(m) * common::kUnitRoundoff) {
+    return Anchoring::kFloating;
+  }
+  return r >= kAnchoredBound ? Anchoring::kAnchored : Anchoring::kAmbiguous;
 }
 
 /// Multiplicities, the interface and each substructure's split.
@@ -253,7 +269,9 @@ void Classify(Data& d) {
         s.interior.push_back(static_cast<index_t>(k));
       }
     }
-    s.floating = Floating(common::RawCsr(s.k));
+    const Anchoring anchoring = AnchoringOf(common::RawCsr(s.k));
+    s.floating = anchoring == Anchoring::kFloating;
+    s.ambiguous = anchoring == Anchoring::kAmbiguous;
   }
 }
 
@@ -315,6 +333,11 @@ Status Factor(Data& d, SubstructuringReport* report) {
   for (std::size_t i = 0; i < d.subs.size(); ++i) {
     Sub& s = d.subs[i];
     const auto si = static_cast<index_t>(i);
+    if (s.ambiguous) {
+      return Fail(report, DecompositionFailure::kAmbiguousAnchoring, si,
+                  Status(ErrorCode::kNumerical,
+                         "the anchoring of a substructure is ambiguous"));
+    }
     if (s.floating && s.interface.empty()) {
       return Fail(report, DecompositionFailure::kFloatingIsolated, si,
                   Status(ErrorCode::kNumerical,
