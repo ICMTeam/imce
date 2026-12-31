@@ -14,14 +14,12 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <ios>
 #include <iterator>
 #include <limits>
-#include <new>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -39,30 +37,7 @@
 #include "imce/foundation/runtime/exec2/execute.h"
 #include "imce/foundation/runtime/exec2/range.h"
 #include "imce/foundation/runtime/exec2/reducers.h"
-
-// Counts the allocations of the calling thread while `counting` is set, for
-// the test that a disabled profiler does not allocate.
-namespace {
-thread_local bool counting = false;
-std::atomic<std::int64_t> allocations{0};
-}  // namespace
-
-void* operator new(std::size_t size) {
-  if (counting) {
-    allocations.fetch_add(1);
-  }
-  void* memory = std::malloc(size == 0 ? 1 : size);
-  if (memory == nullptr) {
-    throw std::bad_alloc();
-  }
-  return memory;
-}
-
-void operator delete(void* memory) noexcept { std::free(memory); }
-
-void operator delete(void* memory, std::size_t /*size*/) noexcept {
-  std::free(memory);
-}
+#include "support/allocation_counter.h"
 
 namespace imce {
 namespace {
@@ -571,8 +546,7 @@ TEST(Profiler, DisabledProfilerRecordsNothingAndDoesNotAllocate) {
   options.memory = &probe;
   std::int64_t counted = 0;
   {
-    allocations.store(0);
-    counting = true;
+    internal_profile_allocation_counter::StartCounting();
     Result<Profiler> made = MakeProfiler(clock, options);
     bool all_ok = made.ok() && !made->enabled();
     if (made.ok()) {
@@ -587,8 +561,7 @@ TEST(Profiler, DisabledProfilerRecordsNothingAndDoesNotAllocate) {
       const ScopedRegion null_region(nullptr, "null");
       all_ok = all_ok && null_region.status().ok();
     }
-    counting = false;
-    counted = allocations.load();
+    counted = internal_profile_allocation_counter::StopCounting();
     ASSERT_TRUE(all_ok);
   }
   EXPECT_EQ(counted, 0);

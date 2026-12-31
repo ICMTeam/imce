@@ -34,6 +34,11 @@ foreach(_target IN LISTS _targets)
   endif()
 endforeach()
 
+# The replaced operator new of the profiler test, which counts allocations,
+# is a translation unit of its own (tests/support).
+target_sources(imce.foundation.metering.profile.profiler_test PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/support/allocation_counter.cc")
+
 set(_suite "${PROJECT_SOURCE_DIR}/benchmarks/performance")
 file(GLOB _suite_sources CONFIGURE_DEPENDS "${_suite}/*.cc")
 add_executable(imce_benchmarks ${_suite_sources})
