@@ -109,7 +109,6 @@ TEST(ConfigText, AcceptsWhiteSpaceEscapesAndEmptyObjects) {
   EXPECT_TRUE(*config.GetBool("verbose"));
   EXPECT_EQ(config.OriginOf("verbose")->line, 2U);
   EXPECT_EQ(config.OriginOf("verbose")->column, 2U);
-  EXPECT_EQ(config.OriginOf("verbose")->column, 2U);
 }
 
 // One input defect per case; the refusal, its position and the key; the
@@ -371,6 +370,7 @@ TEST(ConfigText, AcceptsTheBoundaryOfEachRefusal) {
   EXPECT_TRUE(std::signbit(*config.GetNumber("solver.tolerance")));
   // Zero digits with a huge exponent are zero, not an underflow.
   ASSERT_TRUE(ApplyConfigText(config, R"({"value":5})", "a", nullptr).ok());
+  ASSERT_EQ(*config.GetNumber("value"), 5.0);
   ASSERT_TRUE(
       ApplyConfigText(config, R"({"value":0e-99999})", "a", nullptr).ok());
   EXPECT_EQ(std::bit_cast<std::uint64_t>(*config.GetNumber("value")), 0U);
@@ -417,6 +417,7 @@ TEST(ConfigText, ReadsNumbersToTheLastBit) {
                                 "b", nullptr)
                     .ok());
     EXPECT_EQ(config.OriginOf("value")->name, "b");
+    EXPECT_EQ(config.OriginOf("value")->source, ConfigSource::kText);
     return Bits(*config.GetNumber("value"));
   };
   for (const Special& s : kSpecials) {
@@ -467,6 +468,7 @@ TEST(ConfigText, ReadsNumbersAlikeInEveryLocale) {
     EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kSyntax);
     // The command line sets value from 7.5 to 0.1.
     EXPECT_TRUE(ApplyConfigText(config, R"({"value":7.5})", "a", nullptr).ok());
+    EXPECT_EQ(*config.GetNumber("value"), kSentinel);
     const std::string_view args[] = {"--value=0.1"};
     EXPECT_TRUE(ApplyCommandLine(config, args, nullptr, nullptr).ok());
     EXPECT_EQ(Bits(*config.GetNumber("value")), UINT64_C(0x3FB999999999999A));
@@ -575,6 +577,7 @@ TEST(ConfigText, AppliesThePrecedenceOfSources) {
     EXPECT_EQ(shadowed.origin.name, "t");
     EXPECT_EQ(shadowed.origin.line, 1U);
     EXPECT_EQ(shadowed.origin.column, 12U);
+    EXPECT_EQ(shadowed.origin.argument, 0U);
   }
 }
 
@@ -589,6 +592,10 @@ TEST(ConfigText, RefusedTextKeepsViews) {
           .ok());
   EXPECT_EQ(*view, "out");
   EXPECT_EQ(view->data(), config.GetString("output.directory")->data());
+  // Moving the configuration keeps the value the view refers to.
+  const Config moved = std::move(config);
+  EXPECT_EQ(*view, "out");
+  EXPECT_EQ(view->data(), moved.GetString("output.directory")->data());
 }
 
 TEST(ConfigText, RefusesBadSourceNames) {

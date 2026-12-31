@@ -57,9 +57,9 @@ statement: 'foundation/io/config (config.h) lets an application declare typed co
   given 1.5, +5 or " 5", a number given abc, nothing, 1,5, nan, inf or 0x10 -> kWrongType
   (11); 2^63 -> kIntegerOverflow (1); 1e999 and -1e-999 -> kNumberRange (2); a value out
   of bounds, not a choice, a string too long (1 each); invalid UTF-8 -> kInvalidUtf8 (1);
-  4097 arguments and an argument of 1 MiB + 1 bytes -> kTooLarge (2). Separately, the encoding
-  is checked before the options: -v followed by an invalid argument is kInvalidUtf8 at that
-  argument. Schema (41 cases, each ErrorCode::kInvalidArgument, the schema size unchanged
+  4097 arguments and an argument of 1 MiB + 1 bytes -> kTooLarge (2). Separately, with the same checks,
+  the encoding is checked before the options: -v followed by an invalid argument is kInvalidUtf8
+  at that argument. Schema (41 cases, each ErrorCode::kInvalidArgument, the schema size unchanged
   and its help the same): keys that are empty, upper-case, start with a digit or ''_'', hold
   ''-'', a space, a non-ASCII byte, a leading or trailing dot or an empty segment, have 9
   segments or 129 bytes, are "help", repeat a key, use a key as a section or are a section
@@ -131,7 +131,8 @@ statement: 'foundation/io/config (config.h) lets an application declare typed co
   key) and refuses a missing file (kIo), a file of 1 MiB + 1 bytes (kTooLarge at line 1,
   column 1), a path that is not UTF-8 or holds a NUL (kInvalidArgument) and a refused content,
   leaving the configuration unchanged; a source name that is not UTF-8 or is over 1024 bytes
-  is kInvalidArgument; a refused text leaves a view from GetString valid and unchanged; a
+  is kInvalidArgument; a refused text leaves a view from GetString valid and unchanged, and moving
+  the configuration keeps it; a
   getter refuses a key not in the schema (also a section) with kInvalidArgument and a key
   of another type with kInvalidState; a configuration keeps working after its schema object
   is gone; an empty schema writes {} and lists nothing.

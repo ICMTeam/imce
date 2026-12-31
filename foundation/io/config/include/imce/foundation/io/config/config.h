@@ -441,8 +441,10 @@ class Config {
   [[nodiscard]] Result<double> GetNumber(std::string_view key) const noexcept;
   /// @param[in] key A string or choice key.
   /// @return A view valid until the next successful Apply call on this
-  ///   configuration (which replaces every value, changed or not) or its
-  ///   destruction, kInvalidArgument or kInvalidState.
+  ///   configuration (which replaces every value, changed or not), an
+  ///   assignment to it, or its destruction (a configuration moved from
+  ///   passes its values, and the view, to the one it is moved into);
+  ///   kInvalidArgument or kInvalidState.
   [[nodiscard]] Result<std::string_view> GetString(
       std::string_view key) const noexcept;
   /// @param[in] key The key.

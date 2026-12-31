@@ -118,8 +118,10 @@ TEST(ConfigRender, WrittenNumbersReadBackToTheLastBit) {
     const std::string json = *WriteConfigJson(a, ConfigRedaction::kReveal);
     Config b = SampleConfig();
     EXPECT_TRUE(ApplyConfigText(b, R"({"value":7.5})", "s", nullptr).ok());
+    EXPECT_EQ(*b.GetNumber("value"), config_test::kSentinel);
     EXPECT_TRUE(ApplyConfigText(b, json, "t", nullptr).ok()) << json;
     EXPECT_EQ(b.OriginOf("value")->name, "t");
+    EXPECT_EQ(b.OriginOf("value")->source, ConfigSource::kText);
     return Bits(*b.GetNumber("value"));
   };
   for (const Special& s : kSpecials) {

@@ -362,9 +362,11 @@ std::vector<RefusalCase> RefusalCases() {
   return all;
 }
 
-TEST(ConfigCommandLine, RefusesEachDefectWithItsPosition) {
-  for (const RefusalCase& c : RefusalCases()) {
-    SCOPED_TRACE(c.name);
+// Applies a refused command line to a prepared configuration and checks
+// the status, the diagnostic, the whole message, the complete state and
+// the caller's rest.
+void ExpectRefused(const RefusalCase& c) {
+  {
     Config config = PreparedConfig();
     const std::string before = State(config);
     CommandLineRest rest;
@@ -394,6 +396,13 @@ TEST(ConfigCommandLine, RefusesEachDefectWithItsPosition) {
   }
 }
 
+TEST(ConfigCommandLine, RefusesEachDefectWithItsPosition) {
+  for (const RefusalCase& c : RefusalCases()) {
+    SCOPED_TRACE(c.name);
+    ExpectRefused(c);
+  }
+}
+
 TEST(ConfigCommandLine, AcceptsTheLargestCommandLines) {
   Config config = SampleConfig();
   CommandLineRest rest;
@@ -408,13 +417,13 @@ TEST(ConfigCommandLine, AcceptsTheLargestCommandLines) {
 // The encoding of every argument is checked before the options are read:
 // an invalid argument after a short option is reported first.
 TEST(ConfigCommandLine, ChecksEncodingBeforeOptions) {
-  Config config = SampleConfig();
-  ConfigDiagnostic diagnostic;
-  EXPECT_EQ(Apply(config, {"-v", "\xFF"}, nullptr, &diagnostic).code(),
-            ErrorCode::kConfiguration);
-  EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kInvalidUtf8);
-  EXPECT_EQ(diagnostic.argument, 1U);
-  EXPECT_EQ(diagnostic.column, 1U);
+  ExpectRefused({"short option, then invalid UTF-8",
+                 {"-v", "\xFF"},
+                 true,
+                 ConfigRefusal::kInvalidUtf8,
+                 1,
+                 1,
+                 ""});
 }
 
 TEST(ConfigCommandLine, RefusedCommandLineChangesNothing) {
@@ -481,6 +490,7 @@ TEST(ConfigCommandLine, ReadsNumbersToTheLastBit) {
     EXPECT_TRUE(
         Apply(config, {"--verbose", "--value", text}, nullptr, nullptr).ok());
     EXPECT_EQ(config.OriginOf("value")->argument, 1U);
+    EXPECT_EQ(config.OriginOf("value")->source, ConfigSource::kCommandLine);
     return Bits(*config.GetNumber("value"));
   };
   for (const Special& s : kSpecials) {
@@ -494,6 +504,7 @@ TEST(ConfigCommandLine, ReadsNumbersToTheLastBit) {
   // The integer token -0 is the integer 0.
   Config config = SampleConfig();
   ASSERT_TRUE(Apply(config, {"--mesh.offset=3"}, nullptr, nullptr).ok());
+  ASSERT_EQ(*config.GetInteger("mesh.offset"), 3);
   ASSERT_TRUE(Apply(config, {"--mesh.offset=-0"}, nullptr, nullptr).ok());
   EXPECT_EQ(*config.GetInteger("mesh.offset"), 0);
 }
