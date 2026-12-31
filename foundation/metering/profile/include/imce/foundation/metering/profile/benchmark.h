@@ -293,10 +293,11 @@ struct BenchmarkEnvironment {
  * @param[in,out] out Where the lines go.
  * @return OK when every selected case passed; kNumerical when one failed;
  *   kInvalidArgument, before any case runs, when the filter selects no
- *   case or when the result and trace files are one file or one is the
- *   other's `.partial` file (compared after
- *   std::filesystem::weakly_canonical); kIo when a line, its flush or a
- *   file cannot be written; kAllocation.
+ *   case or when the result and trace files have the same final file name
+ *   or one final name is the other's followed by `.partial`, whatever their
+ *   directories (a lexical comparison that reads no file system, so it
+ *   also refuses distinct files in different directories); kIo when a line, its
+ * flush or a file cannot be written; kAllocation.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Status RunBenchmarkSuite(std::span<BenchmarkCase* const> cases,

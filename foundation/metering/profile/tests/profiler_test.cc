@@ -12,6 +12,8 @@
 #include <atomic>
 #include <barrier>
 #include <bit>
+#include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -20,6 +22,7 @@
 #include <ios>
 #include <iterator>
 #include <limits>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -500,6 +503,30 @@ TEST(Profiler, EstimatedReadingsAreLeftOutAndNamed) {
             "events 2 dropped 0\n");
 }
 
+TEST(Profiler, FailedReadingsAreLeftOutAndNamed) {
+  // Every host and device reading fails: at MakeProfiler, Enter a, Exit a
+  // and Report.
+  const ScriptedProbe probe({}, {});
+  ManualClock clock;
+  ProfilerOptions options;
+  options.memory = &probe;
+  Profiler profiler = Make(clock, options);
+  ASSERT_TRUE(profiler.Enter("a").ok());
+  Advance(clock, 2);
+  ASSERT_TRUE(profiler.Exit("a").ok());
+  const Result<ProfileReport> report = profiler.Report();
+  ASSERT_TRUE(report.ok());
+  EXPECT_EQ(probe.host_calls(), 4U);
+  EXPECT_EQ(probe.device_calls(), 4U);
+  // kUnavailable is 10.
+  EXPECT_EQ(Describe(*report),
+            "thread 0 open 0\n"
+            " region a calls 1 total 2 self 2 min 2 max 2 host -/-/- "
+            "device -/-/-\n"
+            "host -/-/- left 4 code 10 device -/-/- left 4 code 10 "
+            "events 2 dropped 0\n");
+}
+
 TEST(Profiler, AnUnavailableDeviceIsNamedAndTheRestOfTheRecordStands) {
   const Result<DeviceMemory> measured = MeasureDeviceMemory();
   ManualClock clock;
@@ -526,6 +553,17 @@ TEST(Profiler, AnUnavailableDeviceIsNamedAndTheRestOfTheRecordStands) {
   EXPECT_TRUE(region.host.end_bytes.has_value());
   EXPECT_TRUE(region.host.peak_bytes.has_value());
   EXPECT_EQ(report->trace_events, 2U);
+  EXPECT_EQ(report->dropped_events, 0U);
+  const Result<std::string> trace = profiler.TraceJson();
+  ASSERT_TRUE(trace.ok());
+  EXPECT_EQ(*trace,
+            "{\"traceEvents\":["
+            "{\"name\":\"a\",\"ph\":\"B\",\"ts\":0.000,\"pid\":1,"
+            "\"tid\":0},"
+            "{\"name\":\"a\",\"ph\":\"E\",\"ts\":0.007,\"pid\":1,"
+            "\"tid\":0}"
+            "],\"displayTimeUnit\":\"ns\",\"otherData\":{\"dropped_events\":0}"
+            "}");
   if (measured.ok()) {
     EXPECT_EQ(report->device.left_out, 0);
     EXPECT_TRUE(report->device.peak_bytes.has_value());
@@ -859,6 +897,83 @@ TEST(Profiler, ConcurrentRecordingCountsExactly) {
   EXPECT_EQ(report->trace_events,
             static_cast<std::size_t>(3 * kThreads * kCalls));
   EXPECT_EQ(report->dropped_events, 0U);
+}
+
+// A probe whose armed host reading starts a worker that records a region,
+// and waits for it (at most one second) before it returns.
+class RacingProbe final : public MemoryProbe {
+ public:
+  explicit RacingProbe(Profiler* profiler) : profiler_(profiler) {}
+  RacingProbe(const RacingProbe&) = delete;
+  RacingProbe& operator=(const RacingProbe&) = delete;
+  ~RacingProbe() override { Join(); }
+
+  void Arm() { armed_.store(true); }
+  void Join() {
+    if (worker_.joinable()) {
+      worker_.join();
+    }
+  }
+  [[nodiscard]] bool worker_done() const {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    return done_;
+  }
+
+  [[nodiscard]] Result<ByteAmount> HostBytes() const noexcept override {
+    if (armed_.exchange(false)) {
+      worker_ = std::thread([this] {
+        const Status entered = profiler_->Enter("w");
+        const std::lock_guard<std::mutex> lock(mutex_);
+        done_ = entered.ok();
+        changed_.notify_all();
+      });
+      std::unique_lock<std::mutex> lock(mutex_);
+      changed_.wait_for(lock, std::chrono::seconds(1),
+                        [this] { return done_; });
+    }
+    return ByteAmount::Measured(1);
+  }
+  [[nodiscard]] Result<ByteAmount> DeviceBytes() const noexcept override {
+    return Status(ErrorCode::kUnavailable, "no device");
+  }
+
+ private:
+  Profiler* profiler_;
+  mutable std::atomic<bool> armed_{false};
+  mutable std::thread worker_;
+  mutable std::mutex mutex_;
+  mutable std::condition_variable changed_;
+  mutable bool done_ = false;
+};
+
+TEST(Profiler, AReportIsOneSnapshotWithItsMemoryReading) {
+  // The reading of Report is taken under the recording lock: a region
+  // another thread enters while that reading is taken is recorded after the
+  // report, so the report holds no thread. Were the reading taken before the
+  // lock, the worker would record "w" first and the report would show it.
+  ManualClock clock;
+  Profiler profiler;
+  RacingProbe probe(&profiler);
+  ProfilerOptions options;
+  options.memory = &probe;
+  profiler = Make(clock, options);
+  probe.Arm();
+  const Result<ProfileReport> first = profiler.Report();
+  ASSERT_TRUE(first.ok());
+  probe.Join();
+  EXPECT_TRUE(probe.worker_done());
+  EXPECT_EQ(Describe(*first),
+            "host 1/1/1 left 0 code 0 device -/-/- left 2 code 10 "
+            "events 0 dropped 0\n");
+  // The worker's Enter came after the report.
+  const Result<ProfileReport> second = profiler.Report();
+  ASSERT_TRUE(second.ok());
+  EXPECT_EQ(Describe(*second),
+            "thread 0 open 1\n"
+            " region w calls 0 total 0 self 0 min 0 max 0 host 1/-/1 "
+            "device -/-/-\n"
+            "host 1/1/1 left 0 code 0 device -/-/- left 4 code 10 "
+            "events 1 dropped 0\n");
 }
 
 TEST(Profiler, ProfilingDoesNotChangeTheComputedNumbers) {

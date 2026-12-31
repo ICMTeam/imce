@@ -166,14 +166,13 @@ Status Flush(std::FILE* out) noexcept {
   return Status::Ok();
 }
 
-// Whether two output paths name the same file, or one is the other's
-// .partial file, after std::filesystem::weakly_canonical.
+// Whether two output paths have the same final file name, or one final name
+// is the other's followed by ".partial", whatever their directories. The
+// comparison is lexical: it reads no file system, so it cannot fail.
 bool Conflicting(const std::string& a, const std::string& b) {
-  namespace fs = std::filesystem;
-  const fs::path x = fs::weakly_canonical(fs::path(a));
-  const fs::path y = fs::weakly_canonical(fs::path(b));
-  return x == y || x.native() == y.native() + ".partial" ||
-         y.native() == x.native() + ".partial";
+  const std::string x = std::filesystem::path(a).filename().native();
+  const std::string y = std::filesystem::path(b).filename().native();
+  return x == y || x == y + ".partial" || y == x + ".partial";
 }
 
 std::string CaseLine(const BenchmarkResult& result) {
@@ -517,8 +516,8 @@ Status RunBenchmarkSuite(std::span<BenchmarkCase* const> cases,
     if (!options.out.empty() && !options.trace.empty() &&
         internal_metering_benchmark::Conflicting(options.out, options.trace)) {
       return Status(ErrorCode::kInvalidArgument,
-                    "benchmark: the result file and the trace file are one "
-                    "file or one is the other's .partial file");
+                    "benchmark: the result file and the trace file have the "
+                    "same file name or one is the other's name with .partial");
     }
     ProfilerOptions profiler_options;
     profiler_options.enabled = !options.trace.empty();

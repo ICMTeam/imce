@@ -636,25 +636,72 @@ TEST_F(Suite, ConflictingOutputsAreRefusedBeforeAnyCaseRuns) {
   ManualClock clock;
   ScriptedCase a(clock, {1});
   const std::array<BenchmarkCase*, 1> cases = {&a};
-  const std::string x = (directory_ / "x").string();
+  const std::string d = directory_.string();
+  // A link to the directory: d/alias/x is d/x.
+  std::filesystem::create_directory_symlink(directory_, directory_ / "alias");
+  // Pairs whose final file names are equal or differ by ".partial",
+  // whatever their directories: relative, through "." and "..", through a
+  // link, and distinct files in different directories (refused too).
   const std::vector<std::pair<std::string, std::string>> conflicts = {
-      {x, x},
-      {x + ".partial", x},
-      {x, x + ".partial"},
-      {(directory_ / "." / "x").string(), x},
-      {(directory_ / "sub" / ".." / "x").string(), x}};
+      {d + "/x", d + "/x"},
+      {d + "/x.partial", d + "/x"},
+      {d + "/x", d + "/x.partial"},
+      {d + "/./x", d + "/x"},
+      {d + "/sub/../x", d + "/x"},
+      {"x", "./x"},
+      {"./x", "x"},
+      {"x.partial", "./x"},
+      {"./x", "x.partial"},
+      {"x", d + "/x"},
+      {d + "/alias/x", d + "/x"},
+      {d + "/alias/x.partial", d + "/x"},
+      {d + "/x", d + "/alias/x.partial"},
+      {d + "/one/x", d + "/two/x"}};
   for (const auto& [out, trace] : conflicts) {
     BenchmarkOptions options = Options(0, 1);
     options.out = out;
     options.trace = trace;
-    EXPECT_EQ(
-        RunBenchmarkSuite(cases, options, environment_, clock, out_).code(),
-        ErrorCode::kInvalidArgument)
+    const Status status =
+        RunBenchmarkSuite(cases, options, environment_, clock, out_);
+    EXPECT_EQ(status.code(), ErrorCode::kInvalidArgument)
+        << out << " " << trace;
+    EXPECT_EQ(status.message(),
+              "benchmark: the result file and the trace file have the same "
+              "file name or one is the other's name with .partial")
         << out << " " << trace;
   }
   EXPECT_EQ(a.calls_, "");
   EXPECT_EQ(Written(), "");
-  EXPECT_TRUE(std::filesystem::is_empty(directory_));
+  // Nothing was written: the directory holds only the link, and no x or
+  // x.partial was created in the working directory.
+  std::vector<std::string> entries;
+  for (const auto& entry : std::filesystem::directory_iterator(directory_)) {
+    entries.push_back(entry.path().filename().string());
+  }
+  EXPECT_EQ(entries, std::vector<std::string>{"alias"});
+  EXPECT_FALSE(std::filesystem::exists(std::filesystem::symlink_status("x")));
+  EXPECT_FALSE(
+      std::filesystem::exists(std::filesystem::symlink_status("x.partial")));
+}
+
+TEST_F(Suite, AnUnresolvableDirectoryIsAnIoFailure) {
+  ManualClock clock;
+  ScriptedCase a(clock, {1});
+  const std::array<BenchmarkCase*, 1> cases = {&a};
+  // A link that points to itself: no path below it can be resolved.
+  std::filesystem::create_symlink(directory_ / "loop", directory_ / "loop");
+  for (const bool out_in_loop : {true, false}) {
+    BenchmarkOptions options = Options(0, 1);
+    const std::string looped = (directory_ / "loop" / "a.json").string();
+    const std::string plain = (directory_ / "b.json").string();
+    options.out = out_in_loop ? looped : plain;
+    options.trace = out_in_loop ? plain : looped;
+    EXPECT_EQ(
+        RunBenchmarkSuite(cases, options, environment_, clock, out_).code(),
+        ErrorCode::kIo)
+        << out_in_loop;
+    std::filesystem::remove(directory_ / "b.json");
+  }
 }
 
 TEST_F(Suite, AFailedFlushIsReported) {

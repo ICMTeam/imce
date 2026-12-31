@@ -36,12 +36,9 @@ statement: 'foundation/metering/profile provides, in profiler.h, a Profiler for 
   region on the calling thread, also one another thread opened, or another name) and kOverflow
   (a duration, a total or the child time of a call past the largest int64), with the state
   unchanged and the region open; counter totals to the int64 limits and their overflow refused
-  unchanged; the memory readings of a request and of nested regions with failed and estimated
-  readings left out, counted and named by their code, each Report keeping its reading in the
-  request; the system probe reading the host and agreeing with MeasureDeviceMemory(); device
+  unchanged; the memory readings of a request and of nested regions with failed readings (also every reading failing) and estimated readings left out, counted and named by their code, each Report keeping its reading in the request; a report and its memory reading forming one snapshot (a region another thread enters while that reading is taken is recorded after the report); the system probe reading the host and agreeing with MeasureDeviceMemory(); device
   readings are kUnavailable in the recorded builds, and a test shows that this is reported
-  by name (left out 4 times, last failure kUnavailable) with the host readings, times and
-  trace of the record intact; the device path is not claimed here; a trace capacity of 5 keeping
+  by name (left out 4 times, last failure kUnavailable) with the host readings, times and the exact trace text of the record intact; the device path is not claimed here; a trace capacity of 5 keeping
   a balanced trace of 5 events with 5 counted drops and full statistics, and a capacity of
   0 keeping none; an unallocatable trace buffer refused with kAllocation; a disabled profiler
   returning OK, recording nothing, reading no memory and making no allocation (counted by
@@ -60,8 +57,7 @@ statement: 'foundation/metering/profile provides, in profiler.h, a Profiler for 
   independent of the numeric locale, shown under de_DE where the test builds that locale,
   large finite values written in full, non-finite statistics refused, invalid UTF-8 replaced
   by U+FFFD), and the suite''s lines, listing, filter, failed case, result and trace files,
-  its refusals, the refusal of a result and trace file that are one file or one the other''s
-  .partial file before any case runs, and a failed flush reported. benchmarks runs every case
+  its refusals, the refusal before any case runs of a result and trace file with the same file name, or one with the other''s name followed by .partial, whatever their directories (14 pairs: absolute, relative, through . and .., through a link to the directory, and distinct files in two directories, each refused by name with nothing written), a directory that cannot be resolved (a link loop) reported as kIo, and a failed flush reported. benchmarks runs every case
   of the suite once on small problems and passes their checks. The profiler was also run under
   ThreadSanitizer, without a recorded result.
 
