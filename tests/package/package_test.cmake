@@ -254,22 +254,29 @@ elseif(STEP STREQUAL "fftw")
 # find_package requests: each case is a request and its expected outcome.
 elseif(STEP STREQUAL "components")
   set(_found "IMCE_FOUND=1 foundation=1 kernels=1 solvers=1 engine=1")
+  set(_none "cuda=0 cublas=0 cusolver=0 cusparse=0 cufft=0 openmp=0 lapack=0")
+  set(_all cuda,cublas,cusolver,cusparse,cufft,openmp,lapack)
   # case|arguments of find_package after IMCE (comma-separated)|pass or
   # fail|regex of the output
   set(_cases
-    "no components||pass|${_found} cuda=0"
+    "no components||pass|${_found} ${_none}"
     "all layers|COMPONENTS,foundation,kernels,solvers,engine|pass|${_found}"
     "one layer|COMPONENTS,kernels|pass|IMCE_FOUND=1 .*kernels=1"
     "version 0.1|0.1|pass|IMCE_FOUND=1"
     "version 0.1.0 exact|0.1.0,EXACT|pass|IMCE_FOUND=1"
-    "optional cuda|COMPONENTS,engine,OPTIONAL_COMPONENTS,cuda,openmp|pass|IMCE_FOUND=1 .*engine=1 cuda=0 openmp=0"
+    "optional providers|COMPONENTS,engine,OPTIONAL_COMPONENTS,${_all}|pass|${_found} ${_none}"
     "unknown|COMPONENTS,engine,bogus|pass|IMCE has no component bogus.*IMCE_FOUND=0"
     "unknown required|REQUIRED,COMPONENTS,bogus|fail|IMCE has no component bogus"
-    "missing cuda|COMPONENTS,cuda|pass|IMCE was built without the component cuda.*IMCE_FOUND=0"
-    "missing required|REQUIRED,COMPONENTS,cufft,lapack|fail|IMCE was built without the component cufft, lapack"
-    "both|REQUIRED,COMPONENTS,x,openmp|fail|IMCE has no component x\\. IMCE was built without the component openmp"
+    "unknown OFF|REQUIRED,COMPONENTS,OFF|fail|IMCE has no component OFF\\."
+    "unknown x-NOTFOUND|REQUIRED,COMPONENTS,x-NOTFOUND|fail|IMCE has no component x-NOTFOUND\\."
+    "missing cuda|COMPONENTS,cuda|pass|IMCE was built without the component cuda\\..*IMCE_FOUND=0"
+    "missing providers|REQUIRED,COMPONENTS,${_all}|fail|IMCE was built without the component cuda, cublas, cusolver, cusparse, cufft, openmp, lapack\\."
+    "both|REQUIRED,COMPONENTS,x,openmp|fail|IMCE has no component x\\. IMCE was built without the component openmp\\."
     "version 0.2|0.2,REQUIRED|fail|compatible with requested version \"0\\.2\"\\..*IMCEConfig\\.cmake, version: 0\\.1\\.0"
     "version 1.0|1.0,REQUIRED|fail|compatible with requested version \"1\\.0\"\\..*IMCEConfig\\.cmake, version: 0\\.1\\.0")
+  foreach(_provider IN ITEMS cuda cublas cusolver cusparse cufft openmp lapack)
+    list(APPEND _cases "missing ${_provider} required|REQUIRED,COMPONENTS,engine,${_provider}|fail|IMCE was built without the component ${_provider}\\.")
+  endforeach()
   set(_n 0)
   foreach(_case IN LISTS _cases)
     string(REPLACE "|" ";" _parts "${_case}")
@@ -282,8 +289,8 @@ elseif(STEP STREQUAL "components")
     file(REMOVE_RECURSE "${_tree}")
     set(_command "${CMAKE_COMMAND}" -S "${SOURCE}/tests/package/components"
         -B "${_tree}" -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}"
-        "-DCMAKE_CXX_COMPILER=${CXX}" "-DCMAKE_PREFIX_PATH=${_prefix}"
-        "-DREQUEST=${_arguments}")
+        "-DCMAKE_CXX_COMPILER=${CXX}" "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
+        "-DCMAKE_PREFIX_PATH=${_prefix}" "-DREQUEST=${_arguments}")
     if(_outcome STREQUAL "pass")
       run("request '${_name}'" ${_command})
       string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${RUN_OUTPUT}")
@@ -362,13 +369,129 @@ elseif(STEP STREQUAL "symbols")
   message(STATUS "package_test symbols: ${_n} symbols, none of the baseline "
                  "missing")
 
-# The presets of cmake/package/presets.json, reached as a user reaches them
-# today: a CMakeUserPresets.json that includes the file. The test makes a
-# view of the repository (a directory of links to its top-level entries)
-# with that file, so nothing is written into the repository; it lists the
-# presets and configures each except imce-cuda (written, not run: the test
-# hosts have no CUDA toolchain the presets accept).
+# The presets of cmake/package/presets.json. First the file itself against
+# the table below, stated independently of the file: for each preset its
+# configure inheritance and every cache variable, the build preset naming the
+# configure preset, and the test preset with its inheritance and every
+# environment variable. Then as a user reaches them today: a
+# CMakeUserPresets.json that includes the file, in a view of the repository
+# (a directory of links to its top-level entries) so nothing is written into
+# the repository; the presets are listed per kind and each is configured
+# except imce-cuda (written, not run: the test hosts have no CUDA toolchain
+# the presets accept), and every cache variable of the preset is checked.
 elseif(STEP STREQUAL "presets")
+  # name|inherited configure presets|cache variables|test environment, the
+  # lists separated by "!"
+  set(_san "-fno-omit-frame-pointer")
+  set(_table
+    "imce-asan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=address ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=address!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=address|ASAN_OPTIONS=detect_leaks=1:abort_on_error=1"
+    "imce-ubsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=undefined -fno-sanitize-recover ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=undefined!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=undefined|UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1"
+    "imce-tsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=thread!CMAKE_EXE_LINKER_FLAGS=-fsanitize=thread!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread|TSAN_OPTIONS=halt_on_error=1"
+    "imce-lsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=leak!CMAKE_EXE_LINKER_FLAGS=-fsanitize=leak!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=leak|LSAN_OPTIONS=exitcode=23"
+    "imce-coverage|gcc-debug|CMAKE_CXX_FLAGS=-fprofile-arcs -ftest-coverage!CMAKE_EXE_LINKER_FLAGS=-fprofile-arcs!CMAKE_SHARED_LINKER_FLAGS=-fprofile-arcs|"
+    "imce-openmp|gcc-release|IMCE_WITH_OPENMP=ON|"
+    "imce-cuda|cuda-gcc-release|IMCE_WITH_CUBLAS=ON!IMCE_WITH_CUSOLVER=ON!IMCE_WITH_CUSPARSE=ON!IMCE_WITH_CUFFT=ON|")
+  # members(<out> <json object>): its members as sorted name=value items.
+  function(members out object)
+    set(_items "")
+    string(JSON _count LENGTH "${object}")
+    if(_count GREATER 0)
+      math(EXPR _last "${_count} - 1")
+      foreach(_i RANGE ${_last})
+        string(JSON _key MEMBER "${object}" ${_i})
+        string(JSON _value GET "${object}" "${_key}")
+        list(APPEND _items "${_key}=${_value}")
+      endforeach()
+    endif()
+    list(SORT _items)
+    set(${out} "${_items}" PARENT_SCOPE)
+  endfunction()
+  # array(<out> <json array>): its elements as a list.
+  function(array out json)
+    set(_items "")
+    string(JSON _count LENGTH "${json}")
+    if(_count GREATER 0)
+      math(EXPR _last "${_count} - 1")
+      foreach(_i RANGE ${_last})
+        string(JSON _item GET "${json}" ${_i})
+        list(APPEND _items "${_item}")
+      endforeach()
+    endif()
+    set(${out} "${_items}" PARENT_SCOPE)
+  endfunction()
+  file(READ "${SOURCE}/cmake/package/presets.json" _json)
+  string(JSON _version GET "${_json}" version)
+  string(JSON _include GET "${_json}" include)
+  array(_include "${_include}")
+  if(NOT _version EQUAL 6 OR NOT _include STREQUAL "../../CMakePresets.json")
+    message(FATAL_ERROR "package_test: presets.json version ${_version}, "
+                        "include ${_include}")
+  endif()
+  set(_names "")
+  foreach(_kind IN ITEMS configurePresets buildPresets testPresets)
+    string(JSON _n LENGTH "${_json}" ${_kind})
+    if(NOT _n EQUAL 7)
+      message(FATAL_ERROR "package_test: ${_kind} has ${_n} presets, not 7")
+    endif()
+  endforeach()
+  set(_i 0)
+  foreach(_row IN LISTS _table)
+    string(REPLACE "|" ";" _parts "${_row}")
+    list(GET _parts 0 _name)
+    list(GET _parts 1 _inherits)
+    list(GET _parts 2 _cache)
+    list(LENGTH _parts _np)
+    set(_environment "")
+    if(_np GREATER 3)
+      list(GET _parts 3 _environment)
+    endif()
+    string(REPLACE "!" ";" _cache "${_cache}")
+    string(REPLACE "!" ";" _environment "${_environment}")
+    list(SORT _cache)
+    list(SORT _environment)
+    list(APPEND _names "${_name}")
+    # configure preset _i
+    string(JSON _c GET "${_json}" configurePresets ${_i})
+    string(JSON _got GET "${_c}" name)
+    string(JSON _inh GET "${_c}" inherits)
+    array(_inh "${_inh}")
+    string(JSON _cv GET "${_c}" cacheVariables)
+    members(_cv "${_cv}")
+    if(NOT _got STREQUAL _name OR NOT _inh STREQUAL _inherits
+       OR NOT _cv STREQUAL _cache)
+      message(FATAL_ERROR "package_test: configure preset ${_i} is ${_got} "
+                          "inheriting ${_inh} with ${_cv}; expected ${_name} "
+                          "inheriting ${_inherits} with ${_cache}")
+    endif()
+    # build preset _i: its name and configure preset, nothing else
+    string(JSON _b GET "${_json}" buildPresets ${_i})
+    members(_bm "${_b}")
+    if(NOT _bm STREQUAL "configurePreset=${_name};name=${_name}")
+      message(FATAL_ERROR "package_test: build preset ${_i} is ${_bm}")
+    endif()
+    # test preset _i
+    string(JSON _t GET "${_json}" testPresets ${_i})
+    string(JSON _tn GET "${_t}" name)
+    string(JSON _tc GET "${_t}" configurePreset)
+    string(JSON _ti GET "${_t}" inherits)
+    array(_ti "${_ti}")
+    string(JSON _te ERROR_VARIABLE _none GET "${_t}" environment)
+    if(_none)
+      set(_te "")
+    else()
+      members(_te "${_te}")
+    endif()
+    if(NOT _tn STREQUAL _name OR NOT _tc STREQUAL _name
+       OR NOT _ti STREQUAL "per-configuration"
+       OR NOT _te STREQUAL _environment)
+      message(FATAL_ERROR "package_test: test preset ${_i} is ${_tn} for "
+                          "${_tc} inheriting ${_ti} with ${_te}; expected "
+                          "${_name} with ${_environment}")
+    endif()
+    set(_cache_${_i} "${_cache}")
+    math(EXPR _i "${_i} + 1")
+  endforeach()
+
   set(_view "${WORK}/view")
   file(REMOVE_RECURSE "${_view}")
   file(MAKE_DIRECTORY "${_view}")
@@ -382,33 +505,28 @@ elseif(STEP STREQUAL "presets")
   endforeach()
   file(WRITE "${_view}/CMakeUserPresets.json"
        "{\"version\": 6, \"include\": [\"cmake/package/presets.json\"]}\n")
-  set(_names imce-asan imce-ubsan imce-tsan imce-lsan imce-coverage
-      imce-openmp imce-cuda)
-  execute_process(COMMAND "${CMAKE_COMMAND}" --list-presets=all
-                  WORKING_DIRECTORY "${_view}" RESULT_VARIABLE _rc
-                  OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
-  if(NOT _rc EQUAL 0)
-    message(FATAL_ERROR "package_test: --list-presets failed:\n${_out}")
-  endif()
-  foreach(_name IN LISTS _names)
-    string(FIND "${_out}" "\"${_name}\"" _at)
-    if(_at EQUAL -1)
-      message(FATAL_ERROR "package_test: preset ${_name} not listed:\n${_out}")
+  foreach(_kind IN ITEMS configure build test)
+    execute_process(COMMAND "${CMAKE_COMMAND}" --list-presets=${_kind}
+                    WORKING_DIRECTORY "${_view}" RESULT_VARIABLE _rc
+                    OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
+    if(NOT _rc EQUAL 0)
+      message(FATAL_ERROR "package_test: --list-presets=${_kind} failed:\n"
+                          "${_out}")
     endif()
+    foreach(_name IN LISTS _names)
+      string(FIND "${_out}" "\"${_name}\"" _at)
+      if(_at EQUAL -1)
+        message(FATAL_ERROR "package_test: ${_kind} preset ${_name} not "
+                            "listed:\n${_out}")
+      endif()
+    endforeach()
   endforeach()
-  # preset|cache line the configure must leave
-  set(_checks
-    "imce-asan|CMAKE_CXX_FLAGS:STRING=-fsanitize=address -fno-omit-frame-pointer"
-    "imce-ubsan|CMAKE_CXX_FLAGS:STRING=-fsanitize=undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
-    "imce-tsan|CMAKE_CXX_FLAGS:STRING=-fsanitize=thread"
-    "imce-lsan|CMAKE_CXX_FLAGS:STRING=-fsanitize=leak"
-    "imce-coverage|CMAKE_CXX_FLAGS:STRING=--coverage"
-    "imce-openmp|IMCE_WITH_OPENMP:BOOL=ON")
-  foreach(_check IN LISTS _checks)
-    string(FIND "${_check}" "|" _bar)
-    string(SUBSTRING "${_check}" 0 ${_bar} _name)
-    math(EXPR _bar "${_bar} + 1")
-    string(SUBSTRING "${_check}" ${_bar} -1 _line)
+  set(_i 0)
+  foreach(_name IN LISTS _names)
+    if(_name STREQUAL "imce-cuda")
+      math(EXPR _i "${_i} + 1")
+      continue()
+    endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" --preset "${_name}"
                             -DBUILD_TESTING=OFF
                     WORKING_DIRECTORY "${_view}" RESULT_VARIABLE _rc
@@ -417,12 +535,26 @@ elseif(STEP STREQUAL "presets")
       message(FATAL_ERROR "package_test: preset ${_name} did not configure:"
                           "\n${_out}")
     endif()
-    file(STRINGS "${_view}/build/${_name}/CMakeCache.txt" _cache)
-    if(NOT _line IN_LIST _cache)
-      message(FATAL_ERROR "package_test: preset ${_name} left no '${_line}'")
-    endif()
+    file(STRINGS "${_view}/build/${_name}/CMakeCache.txt" _lines)
+    foreach(_pair IN LISTS _cache_${_i})
+      string(FIND "${_pair}" "=" _eq)
+      string(SUBSTRING "${_pair}" 0 ${_eq} _key)
+      math(EXPR _eq "${_eq} + 1")
+      string(SUBSTRING "${_pair}" ${_eq} -1 _value)
+      set(_hit FALSE)
+      foreach(_line IN LISTS _lines)
+        if(_line MATCHES "^${_key}:[A-Z]+=(.*)$" AND CMAKE_MATCH_1 STREQUAL _value)
+          set(_hit TRUE)
+        endif()
+      endforeach()
+      if(NOT _hit)
+        message(FATAL_ERROR "package_test: preset ${_name} left no ${_pair}")
+      endif()
+    endforeach()
+    math(EXPR _i "${_i} + 1")
   endforeach()
-  message(STATUS "package_test presets: 7 listed, 6 configured")
+  message(STATUS "package_test presets: 7 of each kind as stated, listed, "
+                 "6 configured")
 
 else()
   message(FATAL_ERROR "package_test: unknown STEP ${STEP}")

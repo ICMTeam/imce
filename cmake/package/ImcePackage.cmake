@@ -11,7 +11,7 @@
 #
 # The same variable works when another project adds the IMCE source tree
 # with add_subdirectory(). CMake includes the file right after project(IMCE)
-# (CMAKE_PROJECT_<name>_INCLUDE, CMake 3.15), before any layer exists, so
+# (CMAKE_PROJECT_<name>_INCLUDE, documented since CMake 3.12), before any layer exists, so
 # the file only defers its work: cmake_language(DEFER) (CMake 3.19) runs
 # imce_package_install() at the end of the IMCE root directory, after every
 # layer target has been created. The repository requires CMake 3.25.

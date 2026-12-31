@@ -3,7 +3,7 @@
   "route": {
     "variable": "CMAKE_PROJECT_IMCE_INCLUDE",
     "value": "<source>/cmake/package/ImcePackage.cmake",
-    "cmake_minimum": "3.19 (cmake_language(DEFER)); CMAKE_PROJECT_<name>_INCLUDE needs 3.15; the repository requires 3.25",
+    "cmake_minimum": "3.19 (cmake_language(DEFER)); CMAKE_PROJECT_<name>_INCLUDE is documented since 3.12; the repository requires 3.25",
     "default": "a configure without the variable has no install rule of IMCE; including the module from the root CMakeLists.txt is owed to the M1 layer-end change (CTX-BUILD)",
     "also_for": "a project that adds the IMCE source tree with add_subdirectory() and sets the variable"
   },

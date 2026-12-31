@@ -8,30 +8,36 @@ statement: |-
 
   | Preset | Inherits | Adds |
   |---|---|---|
-  | imce-asan | clang-debug | -fsanitize=address -fno-omit-frame-pointer (compile), -fsanitize=address (link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 |
-  | imce-ubsan | clang-debug | -fsanitize=undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer, -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |
+  | imce-asan | clang-debug | -fsanitize=address -fno-omit-frame-pointer (compile), -fsanitize=address (executable and shared link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 |
+  | imce-ubsan | clang-debug | -fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer, -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |
   | imce-tsan | clang-debug | -fsanitize=thread; TSAN_OPTIONS=halt_on_error=1 |
   | imce-lsan | clang-debug | -fsanitize=leak; LSAN_OPTIONS=exitcode=23 |
-  | imce-coverage | gcc-debug | --coverage (compile and link) |
+  | imce-coverage | gcc-debug | -fprofile-arcs -ftest-coverage (compile), -fprofile-arcs (link) |
   | imce-openmp | gcc-release | IMCE_WITH_OPENMP=ON |
   | imce-cuda | cuda-gcc-release | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE and IMCE_WITH_CUFFT ON |
 
-  Each test preset inherits per-configuration (labels once and docs left out). The file
+  Each build preset names its configure preset, and each test preset its configure preset,
+  inherits per-configuration (labels once and docs left out) and sets the environment in
+  the table. The flags are ones the flag allowlist of imce.build.layering accepts. The file
   includes the root CMakePresets.json, whose presets it inherits. It is reached today
   through a CMakeUserPresets.json in the source directory containing {"version": 6,
   "include": ["cmake/package/presets.json"]} (the file name is ignored by Git); the
   include from the root CMakePresets.json is owed to the M1 layer-end change, which
   must then remove the include of the root file from presets.json (an include cycle).
-  imce.package.presets makes a view of the repository (a directory of symbolic links
-  to its top-level entries) with that CMakeUserPresets.json, below its build directory,
-  checks that cmake --list-presets=all lists the seven presets, and configures each
-  preset but imce-cuda with BUILD_TESTING=OFF, checking the cache entry the preset sets
-  (the CMAKE_CXX_FLAGS of the sanitizer and coverage presets, IMCE_WITH_OPENMP of
-  imce-openmp). imce-cuda is written and listed, not configured, built or run: the test
-  hosts have no CUDA toolchain the presets accept; that run is owed to the M1 layer-end
-  round. The sanitizer, coverage and OpenMP presets were also built, with the package
-  and foundation tests run, in unrecorded trials on the remote test host; no recorded
-  result covers those builds.
+  imce.package.presets first compares the file with this table, written into the test:
+  version 6, that include, seven presets of each kind in this order, each configure
+  preset's inherits and cache variables exactly, each build preset exactly (name and
+  configure preset), and each test preset's configure preset, inherits and environment
+  exactly. It then makes a view of the repository (a directory of symbolic links to its
+  top-level entries) with that CMakeUserPresets.json, below <build>/cmake/tests/fixtures/package,
+  checks that cmake --list-presets lists the seven presets of each kind (configure, build,
+  test), and configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every
+  cache variable of the table in the configured cache. imce-cuda is written, compared and
+  listed, not configured, built or run: the test hosts have no CUDA toolchain the presets
+  accept; that run is owed to the M1 layer-end round. The sanitizer, coverage and OpenMP
+  presets were also built, with the package and foundation tests run, in unrecorded trials
+  on the remote test host; no recorded result covers those builds, and the claim does not
+  say that the whole test suite passes in them.
 
   Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
   461 strong global symbols (types T, D, B and R of nm --format=posix, mangled), written

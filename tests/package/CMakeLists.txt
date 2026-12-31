@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Package tests (CTX-F-PACKAGE). Each runs a step of package_test.cmake in
-# its own directory below this directory's build tree; the steps that need
+# its own directory below <build>/cmake/tests/fixtures/package; the steps that need
 # the installation require the fixture of imce.package.install. They share
 # one resource lock, since each configures and builds nested projects.
 #
@@ -24,7 +24,10 @@
 #   imce.package.presets          the presets of cmake/package/presets.json
 #                                 are listed and configure (A2)
 
-set(_work "${CMAKE_CURRENT_BINARY_DIR}/work")
+# The scratch directory lies below <build>/cmake/tests/fixtures, which
+# imce.build.layering does not search: the nested trees and the preset view
+# (symbolic links) there are not targets of this build.
+set(_work "${CMAKE_BINARY_DIR}/cmake/tests/fixtures/package")
 list(JOIN IMCE_LAYER_ORDER "," _layers)
 if(CMAKE_NM)
   set(_nm "${CMAKE_NM}")
