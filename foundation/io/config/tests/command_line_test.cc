@@ -5,12 +5,8 @@
 // bit; transactions, origins and notices.
 #include <gtest/gtest.h>
 
-#include <bit>
-#include <cmath>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <random>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -24,7 +20,14 @@
 namespace imce {
 namespace {
 
+using config_test::Bits;
+using config_test::ExpectedName;
+using config_test::kSentinel;
+using config_test::kSpecials;
+using config_test::PreparedConfig;
+using config_test::RandomSample;
 using config_test::SampleConfig;
+using config_test::Special;
 using config_test::State;
 
 Status Apply(Config& config, const std::vector<std::string>& arguments,
@@ -182,14 +185,21 @@ std::vector<RefusalCase> NameCases() {
        0,
        3,
        std::string(64, 'a')},
-      {"repeated option",
+      {"repeated option, the same form",
+       {"--value=1", "--value=2"},
+       true,
+       R::kDuplicateKey,
+       1,
+       3,
+       "value"},
+      {"repeated boolean, two forms",
        {"--verbose", "--verbose=false"},
        true,
        R::kDuplicateKey,
        1,
        3,
        "verbose"},
-      {"repeated option, both forms",
+      {"repeated option, two forms",
        {"--value=1", "--value", "2"},
        true,
        R::kDuplicateKey,
@@ -323,10 +333,12 @@ std::vector<RefusalCase> RangeCases() {
        1,
        3,
        ""},
-      {"invalid UTF-8 after a refusal",
-       {"-v", "\xFF"},
+      {"4097 arguments", std::vector<std::string>(kMaxConfigArguments + 1, "p"),
+       true, R::kTooLarge, kMaxConfigArguments, 1, ""},
+      {"argument of 1 MiB + 1 bytes",
+       {"--verbose", std::string(kMaxConfigBytes + 1, 'p')},
        true,
-       R::kInvalidUtf8,
+       R::kTooLarge,
        1,
        1,
        ""},
@@ -353,7 +365,7 @@ std::vector<RefusalCase> RefusalCases() {
 TEST(ConfigCommandLine, RefusesEachDefectWithItsPosition) {
   for (const RefusalCase& c : RefusalCases()) {
     SCOPED_TRACE(c.name);
-    Config config = SampleConfig();
+    Config config = PreparedConfig();
     const std::string before = State(config);
     CommandLineRest rest;
     rest.positional = {"kept"};
@@ -369,7 +381,7 @@ TEST(ConfigCommandLine, RefusesEachDefectWithItsPosition) {
     EXPECT_EQ(diagnostic.key, c.key);
     // The whole message: the refusal, the position and the key; no value.
     std::string message = "configuration refused: ";
-    message += ConfigRefusalName(c.refusal);
+    message += ExpectedName(c.refusal);
     message += " in argument " + std::to_string(c.argument) + " column " +
                std::to_string(c.column);
     if (!c.key.empty()) {
@@ -382,24 +394,25 @@ TEST(ConfigCommandLine, RefusesEachDefectWithItsPosition) {
   }
 }
 
-TEST(ConfigCommandLine, RefusesTooManyOrTooLongArguments) {
+TEST(ConfigCommandLine, AcceptsTheLargestCommandLines) {
   Config config = SampleConfig();
-  ConfigDiagnostic diagnostic;
   CommandLineRest rest;
-  std::vector<std::string> many(kMaxConfigArguments, "p");
+  const std::vector<std::string> many(kMaxConfigArguments, "p");
   EXPECT_TRUE(Apply(config, many, &rest, nullptr).ok());
   EXPECT_EQ(rest.positional.size(), kMaxConfigArguments);
-  many.emplace_back("p");
-  EXPECT_EQ(Apply(config, many, &rest, &diagnostic).code(),
-            ErrorCode::kConfiguration);
-  EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kTooLarge);
-  EXPECT_EQ(diagnostic.argument, kMaxConfigArguments);
-  std::string longest(kMaxConfigBytes, 'p');
+  const std::string longest(kMaxConfigBytes, 'p');
   EXPECT_TRUE(Apply(config, {"--verbose", longest}, &rest, nullptr).ok());
-  longest.push_back('p');
-  EXPECT_EQ(Apply(config, {"--verbose", longest}, &rest, &diagnostic).code(),
+  EXPECT_EQ(rest.positional, (std::vector<std::string>{longest}));
+}
+
+// The encoding of every argument is checked before the options are read:
+// an invalid argument after a short option is reported first.
+TEST(ConfigCommandLine, ChecksEncodingBeforeOptions) {
+  Config config = SampleConfig();
+  ConfigDiagnostic diagnostic;
+  EXPECT_EQ(Apply(config, {"-v", "\xFF"}, nullptr, &diagnostic).code(),
             ErrorCode::kConfiguration);
-  EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kTooLarge);
+  EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kInvalidUtf8);
   EXPECT_EQ(diagnostic.argument, 1U);
   EXPECT_EQ(diagnostic.column, 1U);
 }
@@ -458,34 +471,31 @@ TEST(ConfigCommandLine, LaterCommandLineReplacesEarlier) {
   EXPECT_EQ(config.OriginOf("value")->argument, 1U);
 }
 
-constexpr std::uint64_t Bits(double x) {
-  return std::bit_cast<std::uint64_t>(x);
-}
-
+// Numbers: the specials of config_test_support.h and the shared random
+// sample, each read from a value set to kSentinel.
 TEST(ConfigCommandLine, ReadsNumbersToTheLastBit) {
+  const auto read = [](const std::string& text) {
+    Config config = SampleConfig();
+    EXPECT_TRUE(Apply(config, {"--value=7.5"}, nullptr, nullptr).ok());
+    EXPECT_EQ(*config.GetNumber("value"), kSentinel);
+    EXPECT_TRUE(
+        Apply(config, {"--verbose", "--value", text}, nullptr, nullptr).ok());
+    EXPECT_EQ(config.OriginOf("value")->argument, 1U);
+    return Bits(*config.GetNumber("value"));
+  };
+  for (const Special& s : kSpecials) {
+    SCOPED_TRACE(s.text);
+    EXPECT_EQ(read(s.text), s.bits);
+  }
+  for (const auto& [text, bits] : RandomSample()) {
+    SCOPED_TRACE(text);
+    ASSERT_EQ(read(text), bits);
+  }
+  // The integer token -0 is the integer 0.
   Config config = SampleConfig();
-  ASSERT_TRUE(Apply(config, {"--value=-0"}, nullptr, nullptr).ok());
-  EXPECT_EQ(Bits(*config.GetNumber("value")), UINT64_C(0x8000000000000000));
-  ASSERT_TRUE(
-      Apply(config, {"--value", "4.9406564584124654E-324"}, nullptr, nullptr)
-          .ok());
-  EXPECT_EQ(Bits(*config.GetNumber("value")), 1U);
+  ASSERT_TRUE(Apply(config, {"--mesh.offset=3"}, nullptr, nullptr).ok());
   ASSERT_TRUE(Apply(config, {"--mesh.offset=-0"}, nullptr, nullptr).ok());
   EXPECT_EQ(*config.GetInteger("mesh.offset"), 0);
-  std::mt19937_64 engine(31122026);
-  for (int i = 0; i < 20000; ++i) {
-    const double x = std::bit_cast<double>(engine());
-    if (!std::isfinite(x)) {
-      continue;
-    }
-    char text[40];
-    std::snprintf(text, sizeof text, "%.17g", x);
-    SCOPED_TRACE(text);
-    ASSERT_EQ(Bits(std::strtod(text, nullptr)), Bits(x));
-    ASSERT_TRUE(
-        Apply(config, {std::string("--value=") + text}, nullptr, nullptr).ok());
-    ASSERT_EQ(Bits(*config.GetNumber("value")), Bits(x));
-  }
 }
 
 }  // namespace

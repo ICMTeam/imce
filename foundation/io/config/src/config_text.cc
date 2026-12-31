@@ -163,13 +163,16 @@ StringScan ScanString(std::string_view text, std::size_t begin) noexcept {
   }
 }
 
-// Decodes a scanned string (quotes excluded); throws std::bad_alloc.
+// Decodes a scanned string (quotes excluded), stopping once at least
+// `limit` bytes are written (possibly inside a character, which the
+// excerpt of a diagnostic then cuts off); throws std::bad_alloc.
 std::string DecodeString(std::string_view text, const StringScan& scan,
-                         std::size_t begin) {
+                         std::size_t begin,
+                         std::size_t limit = kMaxConfigBytes) {
   std::string out;
-  out.reserve(scan.decoded_bytes);
+  out.reserve(std::min(scan.decoded_bytes, limit + 4));
   std::size_t i = begin + 1;
-  while (i + 1 < scan.end) {
+  while (i + 1 < scan.end && out.size() < limit) {
     if (text[i] == '\\') {
       const Escape escape = ReadEscape(text, i);
       AppendUtf8(escape.code_point, out);
@@ -279,8 +282,12 @@ class TextReader {
     if (scan.refusal != ConfigRefusal::kNone) {
       return Fail(scan.refusal, scan.at);
     }
-    if (scan.decoded_bytes > kMaxConfigKeyBytes) {
-      return Fail(ConfigRefusal::kKeyTooLong, key_at);
+    if (prefix.size() + scan.decoded_bytes > kMaxConfigKeyBytes) {
+      // The whole key is too long; its excerpt is decoded only as far as
+      // the diagnostic shows it.
+      key_ = prefix +
+             DecodeString(text_, scan, key_at, kMaxConfigExcerptBytes + 4);
+      return Fail(ConfigRefusal::kKeyTooLong, key_at, key_);
     }
     std::string key = prefix + DecodeString(text_, scan, key_at);
     pos_ = scan.end;

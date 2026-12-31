@@ -6,11 +6,9 @@
 
 #include <array>
 #include <bit>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +21,11 @@
 namespace imce {
 namespace {
 
+using config_test::Bits;
+using config_test::kSpecials;
+using config_test::RandomSample;
 using config_test::SampleConfig;
+using config_test::Special;
 
 constexpr std::string_view kDefaultsRedacted =
     R"({"mesh":{"offset":0,"size":0.5},"output":{"directory":"out"},)"
@@ -44,6 +46,36 @@ TEST(ConfigRender, WritesCanonicalJsonWithRedaction) {
       *WriteConfigJson(config, ConfigRedaction::kReveal);
   EXPECT_NE(revealed.find(R"("token":"hunter2")"), std::string::npos);
   EXPECT_EQ(revealed.find("<redacted>"), std::string::npos);
+  // A redaction argument other than kReveal redacts.
+  // An unnamed value of the enumeration, on purpose.
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto other = static_cast<ConfigRedaction>(2);
+  EXPECT_EQ(*WriteConfigJson(config, other), kDefaultsRedacted);
+  const std::string listed = *RenderConfig(config, other);
+  EXPECT_NE(listed.find("service.token = <redacted> ("), std::string::npos);
+  EXPECT_EQ(listed.find("hunter2"), std::string::npos);
+}
+
+// A revealed text over kMaxConfigBytes bytes is refused when read back.
+TEST(ConfigRender, LongRevealedTextsAreRefused) {
+  ConfigSchema schema;
+  for (int i = 0; i < 16; ++i) {
+    const std::string key = "s" + std::to_string(i);
+    ASSERT_TRUE(schema
+                    .AddString(key, std::string(kMaxConfigStringBytes, 'x'),
+                               kMaxConfigStringBytes, "h")
+                    .ok());
+  }
+  Result<Config> config = MakeConfig(schema);
+  ASSERT_TRUE(config.ok());
+  const std::string written =
+      *WriteConfigJson(*config, ConfigRedaction::kReveal);
+  EXPECT_GT(written.size(), kMaxConfigBytes);
+  Result<Config> copy = MakeConfig(schema);
+  ConfigDiagnostic diagnostic;
+  EXPECT_EQ(ApplyConfigText(*copy, written, "t", &diagnostic).code(),
+            ErrorCode::kConfiguration);
+  EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kTooLarge);
 }
 
 TEST(ConfigRender, RevealedJsonReadsBackToTheSameValues) {
@@ -70,26 +102,33 @@ TEST(ConfigRender, RevealedJsonReadsBackToTheSameValues) {
             "a\"b\\c\n\x01\xC3\xA9\xF0\x9F\x98\x80");
   EXPECT_EQ(*copy.GetString("service.token"), "s3cr3t");
   EXPECT_EQ(*copy.GetInteger("mesh.offset"), -10);
+  EXPECT_EQ(*copy.GetNumber("mesh.size"), -1.0);
   EXPECT_EQ(*copy.GetString("solver.method"), "bicgstab");
+  EXPECT_EQ(*copy.GetInteger("solver.max_iterations"), 1000000);
+  EXPECT_EQ(*copy.GetInteger("solver.restart"), 2);
+}
 
-  // Random finite doubles: written, read back, the same 64 bits.
-  std::mt19937_64 engine(1231);
-  for (int i = 0; i < 20000; ++i) {
-    const double x = std::bit_cast<double>(engine());
-    if (!std::isfinite(x)) {
-      continue;
-    }
+// Numbers: the specials and the shared random sample, set through a text,
+// written, and read back into a configuration holding kSentinel.
+TEST(ConfigRender, WrittenNumbersReadBackToTheLastBit) {
+  const auto round_trip = [](const std::string& text) {
     Config a = SampleConfig();
-    // Set the value exactly through a text written with 17 digits.
-    char text[64];
-    std::snprintf(text, sizeof text, "{\"value\":%.17g}", x);
-    ASSERT_TRUE(ApplyConfigText(a, text, "t", nullptr).ok()) << text;
+    EXPECT_TRUE(
+        ApplyConfigText(a, "{\"value\":" + text + "}", "t", nullptr).ok());
     const std::string json = *WriteConfigJson(a, ConfigRedaction::kReveal);
     Config b = SampleConfig();
-    ASSERT_TRUE(ApplyConfigText(b, json, "t", nullptr).ok()) << json;
-    ASSERT_EQ(std::bit_cast<std::uint64_t>(*b.GetNumber("value")),
-              std::bit_cast<std::uint64_t>(x))
-        << json;
+    EXPECT_TRUE(ApplyConfigText(b, R"({"value":7.5})", "s", nullptr).ok());
+    EXPECT_TRUE(ApplyConfigText(b, json, "t", nullptr).ok()) << json;
+    EXPECT_EQ(b.OriginOf("value")->name, "t");
+    return Bits(*b.GetNumber("value"));
+  };
+  for (const Special& s : kSpecials) {
+    SCOPED_TRACE(s.text);
+    EXPECT_EQ(round_trip(s.text), s.bits);
+  }
+  for (const auto& [text, bits] : RandomSample()) {
+    SCOPED_TRACE(text);
+    ASSERT_EQ(round_trip(text), bits);
   }
 }
 
@@ -147,7 +186,21 @@ TEST(ConfigRender, WritesHelpFromTheSchema) {
                              {.sensitive = true, .deprecation = {}})
                   .ok());
   ASSERT_TRUE(schema.AddChoice("c", "two", choices, "A choice.").ok());
-  EXPECT_EQ(*RenderConfigHelp(schema),
+  // Sensitive keys whose rules would show the default: a sole choice and an
+  // integer whose bounds equal its default.
+  const std::array<std::string_view, 1> secret = {"private-token"};
+  ASSERT_TRUE(schema
+                  .AddChoice("p", "private-token", secret, "A secret choice.",
+                             {.sensitive = true, .deprecation = {}})
+                  .ok());
+  ASSERT_TRUE(schema
+                  .AddInteger("q", 4242, 4242, 4242, "A secret integer.",
+                              {.sensitive = true, .deprecation = {}})
+                  .ok());
+  const std::string help = *RenderConfigHelp(schema);
+  EXPECT_EQ(help.find("private-token"), std::string::npos);
+  EXPECT_EQ(help.find("4242"), std::string::npos);
+  EXPECT_EQ(help,
             "Options:\n"
             "  --help\n"
             "      Show this help.\n"
@@ -166,14 +219,21 @@ TEST(ConfigRender, WritesHelpFromTheSchema) {
             "      one of one, two; default \"two\"\n"
             "  --k=<string>\n"
             "      A key.\n"
-            "      string of at most 16 bytes; default hidden\n"
+            "      sensitive string; default hidden\n"
+            "  --p=<choice>\n"
+            "      A secret choice.\n"
+            "      sensitive choice; default hidden\n"
+            "  --q=<integer>\n"
+            "      A secret integer.\n"
+            "      sensitive integer; default hidden\n"
             "  --s=<string>\n"
             "      A string.\n"
             "      string of at most 8 bytes; default \"x\\\"y\"\n");
 }
 
 // Every key of the sample schema has one option line, in byte order, and
-// each option the help names is accepted by the command line.
+// each option the help names is accepted by the command line with a valid
+// value chosen for it here.
 TEST(ConfigRender, HelpNamesEveryKeyOnce) {
   const ConfigSchema schema = config_test::SampleSchema();
   const std::string help = *RenderConfigHelp(schema);
@@ -198,20 +258,33 @@ TEST(ConfigRender, HelpNamesEveryKeyOnce) {
   EXPECT_EQ(listed.front(), "help");
   listed.erase(listed.begin());
   EXPECT_EQ(listed, keys);
-  for (const std::string& key : keys) {
+  const std::vector<std::vector<std::string>> valid = {
+      {"--mesh.offset", "-3"},
+      {"--mesh.size", "0.25"},
+      {"--output.directory", "d"},
+      {"--service.token", "t"},
+      {"--solver.max_iterations", "5"},
+      {"--solver.method", "gmres"},
+      {"--solver.restart", "4"},
+      {"--solver.tolerance", "0.5"},
+      {"--value", "2"},
+      {"--verbose"}};
+  ASSERT_EQ(valid.size(), keys.size());
+  for (std::size_t i = 0; i < keys.size(); ++i) {
+    SCOPED_TRACE(keys[i]);
+    EXPECT_EQ(valid[i][0], "--" + keys[i]);
     Config config = SampleConfig();
-    const std::string option = "--" + key;
-    const std::string_view args[] = {option, "1"};
-    ConfigDiagnostic diagnostic;
-    (void)ApplyCommandLine(config, args, nullptr, &diagnostic);
-    EXPECT_NE(diagnostic.refusal, ConfigRefusal::kUnknownKey) << key;
+    const std::string before = *RenderConfig(config, ConfigRedaction::kReveal);
+    const std::vector<std::string_view> args(valid[i].begin(), valid[i].end());
+    ASSERT_TRUE(ApplyCommandLine(config, args, nullptr, nullptr).ok());
+    EXPECT_EQ(config.OriginOf(keys[i])->source, ConfigSource::kCommandLine);
+    EXPECT_NE(*RenderConfig(config, ConfigRedaction::kReveal), before);
   }
   EXPECT_NE(help.find("one of cg, gmres, bicgstab; default \"cg\""),
             std::string::npos);
   EXPECT_NE(help.find("deprecated: use solver.gmres.restart"),
             std::string::npos);
-  EXPECT_NE(help.find("string of at most 64 bytes; default hidden"),
-            std::string::npos);
+  EXPECT_NE(help.find("sensitive string; default hidden"), std::string::npos);
 }
 
 }  // namespace

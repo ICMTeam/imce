@@ -72,6 +72,10 @@ std::vector<Declaration> RefusedTexts() {
        [](ConfigSchema& s) {
          return s.AddBool("x", false, "h", {.deprecation = "a\tb"});
        }},
+      {"deprecation note of 1025 bytes",
+       [](ConfigSchema& s) {
+         return s.AddBool("x", false, "h", {.deprecation = long_text});
+       }},
       {"invalid UTF-8 in a deprecation note",
        [](ConfigSchema& s) {
          return s.AddBool("x", false, "h", {.deprecation = "\xC0\xAF"});
@@ -115,6 +119,7 @@ std::vector<Declaration> RefusedChoices() {
   static const std::string_view repeated[] = {"a", "b", "a"};
   static const std::string_view with_empty[] = {"a", ""};
   static const std::string_view with_newline[] = {"a", "b\n"};
+  static const std::string_view with_bad[] = {"a", "b\xFF"};
   static const std::string long_text(kMaxConfigTextBytes + 1, 't');
   static const std::string_view with_long[] = {"a", long_text};
   static std::vector<std::string> many_strings;
@@ -137,6 +142,8 @@ std::vector<Declaration> RefusedChoices() {
        [](ConfigSchema& s) { return s.AddChoice("x", "a", with_empty, "h"); }},
       {"repeated choice",
        [](ConfigSchema& s) { return s.AddChoice("x", "a", repeated, "h"); }},
+      {"invalid UTF-8 in a choice",
+       [](ConfigSchema& s) { return s.AddChoice("x", "a", with_bad, "h"); }},
       {"line feed in a choice",
        [](ConfigSchema& s) {
          return s.AddChoice("x", "a", with_newline, "h");
@@ -171,6 +178,16 @@ TEST(ConfigSchema, RefusesEachBadDeclaration) {
   }
 }
 
+TEST(ConfigSchema, NamesEachRefusal) {
+  for (int i = 0; i <= static_cast<int>(ConfigRefusal::kUnexpectedValue); ++i) {
+    const auto refusal = static_cast<ConfigRefusal>(i);
+    EXPECT_EQ(ConfigRefusalName(refusal), config_test::ExpectedName(refusal))
+        << i;
+  }
+  EXPECT_EQ(ConfigRefusalName(static_cast<ConfigRefusal>(200)),
+            "unknown refusal");
+}
+
 TEST(ConfigSchema, AcceptsTheBoundaries) {
   ConfigSchema schema;
   EXPECT_TRUE(schema.AddBool("a.b.c.d.e.f.g.h", false, "h").ok());
@@ -196,9 +213,11 @@ TEST(ConfigSchema, AcceptsTheBoundaries) {
   for (std::size_t i = 0; i < kMaxConfigKeys; ++i) {
     ASSERT_TRUE(full.AddBool("k" + std::to_string(i), false, "h").ok());
   }
+  const std::string help = *RenderConfigHelp(full);
   EXPECT_EQ(full.AddBool("last", false, "h").code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(full.size(), kMaxConfigKeys);
+  EXPECT_EQ(*RenderConfigHelp(full), help);
 }
 
 TEST(ConfigSchema, ConfigurationsStartAtTheDefaults) {

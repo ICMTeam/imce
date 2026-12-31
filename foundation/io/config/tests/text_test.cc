@@ -29,7 +29,14 @@
 namespace imce {
 namespace {
 
+using config_test::Bits;
+using config_test::ExpectedName;
+using config_test::kSentinel;
+using config_test::kSpecials;
+using config_test::PreparedConfig;
+using config_test::RandomSample;
 using config_test::SampleConfig;
+using config_test::Special;
 using config_test::State;
 
 constexpr std::string_view kSample = R"({
@@ -101,6 +108,7 @@ TEST(ConfigText, AcceptsWhiteSpaceEscapesAndEmptyObjects) {
             "\xF0\x9D\x84\x9E");
   EXPECT_TRUE(*config.GetBool("verbose"));
   EXPECT_EQ(config.OriginOf("verbose")->line, 2U);
+  EXPECT_EQ(config.OriginOf("verbose")->column, 2U);
   EXPECT_EQ(config.OriginOf("verbose")->column, 2U);
 }
 
@@ -174,7 +182,14 @@ std::vector<RefusalCase> KeyCases() {
   const std::string a128(128, 'a');
   const std::string a129(129, 'a');
   return {
-      {"key too long", "{\"" + a129 + "\":1}", R::kKeyTooLong, 1, 2, ""},
+      {"key too long", "{\"" + a129 + "\":1}", R::kKeyTooLong, 1, 2,
+       std::string(64, 'a')},
+      {"nested key too long",
+       R"({"solver":{")" + std::string(122, 'b') + R"(":1}})", R::kKeyTooLong,
+       1, 12, "solver." + std::string(57, 'b')},
+      {"longest nested key, unknown",
+       R"({"solver":{")" + std::string(121, 'b') + R"(":1}})", R::kUnknownKey,
+       1, 12, "solver." + std::string(57, 'b')},
       {"longest key, unknown", "{\"" + a128 + "\":1}", R::kUnknownKey, 1, 2,
        std::string(64, 'a')},
       {"abbreviated key", R"({"verbos":true})", R::kUnknownKey, 1, 2, "verbos"},
@@ -253,6 +268,8 @@ std::vector<RefusalCase> EncodingCases() {
     e128 += "\\u00e9";  // 2 bytes each: 256 bytes, the largest length.
   }
   return {
+      {"text of 1 MiB + 1 bytes", "{}" + std::string(kMaxConfigBytes - 1, ' '),
+       R::kTooLarge, 1, 1, ""},
       {"string one byte too long",
        R"({"output":{"directory":")" + std::string(257, 'x') + R"("}})",
        R::kStringTooLong, 1, 24, "output.directory"},
@@ -302,7 +319,7 @@ std::vector<RefusalCase> RefusalCases() {
 TEST(ConfigText, RefusesEachDefectWithItsPosition) {
   for (const RefusalCase& c : RefusalCases()) {
     SCOPED_TRACE(c.name);
-    Config config = SampleConfig();
+    Config config = PreparedConfig();
     const std::string before = State(config);
     ConfigDiagnostic diagnostic;
     const Status status =
@@ -315,7 +332,7 @@ TEST(ConfigText, RefusesEachDefectWithItsPosition) {
     // The whole message: the refusal, the source, the position and the
     // key; no value.
     std::string message = "configuration refused: ";
-    message += ConfigRefusalName(c.refusal);
+    message += ExpectedName(c.refusal);
     message += " in text \"in.json\" line " + std::to_string(c.line) +
                " column " + std::to_string(c.column);
     if (!c.key.empty()) {
@@ -353,6 +370,7 @@ TEST(ConfigText, AcceptsTheBoundaryOfEachRefusal) {
           .ok());
   EXPECT_TRUE(std::signbit(*config.GetNumber("solver.tolerance")));
   // Zero digits with a huge exponent are zero, not an underflow.
+  ASSERT_TRUE(ApplyConfigText(config, R"({"value":5})", "a", nullptr).ok());
   ASSERT_TRUE(
       ApplyConfigText(config, R"({"value":0e-99999})", "a", nullptr).ok());
   EXPECT_EQ(std::bit_cast<std::uint64_t>(*config.GetNumber("value")), 0U);
@@ -360,13 +378,6 @@ TEST(ConfigText, AcceptsTheBoundaryOfEachRefusal) {
   std::string large = "{}";
   large.resize(kMaxConfigBytes, ' ');
   EXPECT_TRUE(ApplyConfigText(config, large, "a", nullptr).ok());
-  large.push_back(' ');
-  ConfigDiagnostic diagnostic;
-  EXPECT_EQ(ApplyConfigText(config, large, "a", &diagnostic).code(),
-            ErrorCode::kConfiguration);
-  EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kTooLarge);
-  EXPECT_EQ(diagnostic.line, 1U);
-  EXPECT_EQ(diagnostic.column, 1U);
 }
 
 TEST(ConfigText, MessagesHoldNoValue) {
@@ -394,55 +405,28 @@ TEST(ConfigText, MessagesHoldNoValue) {
   EXPECT_EQ(diagnostic.key, key.substr(0, 63));
 }
 
-// Numbers: specials with their bits written out, and random doubles
-// written with 17 significant digits, which identify a double; the C
-// library's strtod is the reference reader.
-constexpr std::uint64_t Bits(double x) {
-  return std::bit_cast<std::uint64_t>(x);
-}
-
+// Numbers: the specials of config_test_support.h with their bits written
+// out, and the shared random sample, whose texts the C library's strtod
+// reads back to their bits; each read from a value set to kSentinel.
 TEST(ConfigText, ReadsNumbersToTheLastBit) {
-  struct Special {
-    const char* text;
-    std::uint64_t bits;
+  const auto read = [](std::string_view text) {
+    Config config = SampleConfig();
+    EXPECT_TRUE(ApplyConfigText(config, R"({"value":7.5})", "a", nullptr).ok());
+    EXPECT_EQ(*config.GetNumber("value"), kSentinel);
+    EXPECT_TRUE(ApplyConfigText(config, "{\"value\":" + std::string(text) + "}",
+                                "b", nullptr)
+                    .ok());
+    EXPECT_EQ(config.OriginOf("value")->name, "b");
+    return Bits(*config.GetNumber("value"));
   };
-  const Special specials[] = {
-      {"0.1", UINT64_C(0x3FB999999999999A)},
-      {"-0.0", UINT64_C(0x8000000000000000)},
-      {"-0", UINT64_C(0x8000000000000000)},
-      {"0", 0},
-      {"1", UINT64_C(0x3FF0000000000000)},
-      {"5e-324", 1},
-      {"2.4703282292062328e-324", 1},  // rounds up to the least subnormal.
-      {"2.2250738585072014e-308", UINT64_C(0x0010000000000000)},
-      {"1.7976931348623157e308", UINT64_C(0x7FEFFFFFFFFFFFFF)},
-      {"-1.7976931348623157E+308", UINT64_C(0xFFEFFFFFFFFFFFFF)},
-      {"9007199254740993", UINT64_C(0x4340000000000000)},  // ties to even.
-      {"1e23", UINT64_C(0x44B52D02C7E14AF6)},
-  };
-  Config config = SampleConfig();
-  for (const Special& s : specials) {
+  for (const Special& s : kSpecials) {
     SCOPED_TRACE(s.text);
-    ASSERT_TRUE(ApplyConfigText(config,
-                                std::string("{\"value\":") + s.text + "}", "a",
-                                nullptr)
-                    .ok());
-    EXPECT_EQ(Bits(*config.GetNumber("value")), s.bits);
+    EXPECT_EQ(read(s.text), s.bits);
   }
-  std::mt19937_64 engine(20261231);
-  for (int i = 0; i < 20000; ++i) {
-    const double x = std::bit_cast<double>(engine());
-    if (!std::isfinite(x)) {
-      continue;
-    }
-    char text[40];
-    std::snprintf(text, sizeof text, "%.17g", x);
+  for (const auto& [text, bits] : RandomSample()) {
     SCOPED_TRACE(text);
-    ASSERT_EQ(Bits(std::strtod(text, nullptr)), Bits(x));
-    ASSERT_TRUE(ApplyConfigText(config, std::string("{\"value\":") + text + "}",
-                                "a", nullptr)
-                    .ok());
-    ASSERT_EQ(Bits(*config.GetNumber("value")), Bits(x));
+    ASSERT_EQ(Bits(std::strtod(text.c_str(), nullptr)), bits);
+    ASSERT_EQ(read(text), bits);
   }
 }
 
@@ -469,7 +453,7 @@ TEST(ConfigText, ReadsNumbersAlikeInEveryLocale) {
     // As above, one thread.
     // NOLINTNEXTLINE(concurrency-mt-unsafe)
     EXPECT_STRNE(localeconv()->decimal_point, ".") << name;
-    Config config = SampleConfig();
+    Config config = SampleConfig();  // value 0, mesh.size 0.5
     EXPECT_TRUE(ApplyConfigText(config,
                                 R"({"value":0.1,"mesh":{"size":-2.5e-3}})", "a",
                                 nullptr)
@@ -481,13 +465,17 @@ TEST(ConfigText, ReadsNumbersAlikeInEveryLocale) {
     EXPECT_FALSE(
         ApplyConfigText(config, R"({"value":1,5})", "a", &diagnostic).ok());
     EXPECT_EQ(diagnostic.refusal, ConfigRefusal::kSyntax);
+    // The command line sets value from 7.5 to 0.1.
+    EXPECT_TRUE(ApplyConfigText(config, R"({"value":7.5})", "a", nullptr).ok());
     const std::string_view args[] = {"--value=0.1"};
     EXPECT_TRUE(ApplyCommandLine(config, args, nullptr, nullptr).ok());
     EXPECT_EQ(Bits(*config.GetNumber("value")), UINT64_C(0x3FB999999999999A));
+    EXPECT_EQ(config.OriginOf("value")->source, ConfigSource::kCommandLine);
     Result<std::string> written =
         WriteConfigJson(config, ConfigRedaction::kReveal);
     ASSERT_TRUE(written.ok());
-    EXPECT_NE(written->find("\"value\":0.1"), std::string::npos) << *written;
+    EXPECT_NE(written->find(R"("value":0.1,"verbose")"), std::string::npos)
+        << *written;
     uselocale(previous);
     freelocale(locale);
   }
@@ -579,8 +567,28 @@ TEST(ConfigText, AppliesThePrecedenceOfSources) {
     EXPECT_EQ(*config.GetInteger("solver.restart"), 7);
     ASSERT_EQ(config.notices().size(), 2U);
     EXPECT_EQ(config.notices()[0].origin.source, ConfigSource::kCommandLine);
-    EXPECT_EQ(config.notices()[1].origin.source, ConfigSource::kText);
+    EXPECT_EQ(config.notices()[0].origin.argument, 0U);
+    const ConfigNotice& shadowed = config.notices()[1];
+    EXPECT_EQ(shadowed.key, "solver.restart");
+    EXPECT_EQ(shadowed.note, "use solver.gmres.restart");
+    EXPECT_EQ(shadowed.origin.source, ConfigSource::kText);
+    EXPECT_EQ(shadowed.origin.name, "t");
+    EXPECT_EQ(shadowed.origin.line, 1U);
+    EXPECT_EQ(shadowed.origin.column, 12U);
   }
+}
+
+// A refused text leaves views of string values valid (config.h: a view
+// lives until the next successful Apply call).
+TEST(ConfigText, RefusedTextKeepsViews) {
+  Config config = SampleConfig();
+  const Result<std::string_view> view = config.GetString("output.directory");
+  ASSERT_TRUE(view.ok());
+  EXPECT_FALSE(
+      ApplyConfigText(config, R"({"output":{"directory":5}})", "a", nullptr)
+          .ok());
+  EXPECT_EQ(*view, "out");
+  EXPECT_EQ(view->data(), config.GetString("output.directory")->data());
 }
 
 TEST(ConfigText, RefusesBadSourceNames) {
@@ -597,9 +605,11 @@ TEST(ConfigText, RefusesBadSourceNames) {
 }
 
 TEST(ConfigText, ReadsFiles) {
+  // A new directory of this run, removed at the end.
   const std::filesystem::path dir =
-      std::filesystem::path(testing::TempDir()) / "imce_config_text_test";
-  std::filesystem::create_directories(dir);
+      std::filesystem::path(testing::TempDir()) /
+      ("imce_config_text_" + std::to_string(std::random_device{}()));
+  ASSERT_TRUE(std::filesystem::create_directory(dir)) << dir;
   const std::filesystem::path path = dir / "run.json";
   {
     std::ofstream out(path, std::ios::binary);
@@ -610,6 +620,7 @@ TEST(ConfigText, ReadsFiles) {
   EXPECT_TRUE(*config.GetBool("verbose"));
   EXPECT_EQ(config.OriginOf("verbose")->name, path.native());
   EXPECT_EQ(config.OriginOf("verbose")->line, 2U);
+  EXPECT_EQ(config.OriginOf("verbose")->column, 2U);
 
   const std::string before = State(config);
   EXPECT_EQ(ApplyConfigFile(config, dir / "missing.json", nullptr).code(),

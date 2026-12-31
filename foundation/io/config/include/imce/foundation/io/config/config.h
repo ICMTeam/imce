@@ -93,12 +93,14 @@
  *
  * **Rendering.** WriteConfigJson() writes the configuration as canonical
  * JSON (foundation.io WriteJson(): sections nested, members in byte order
- * of key), which ApplyConfigText() reads back to the same values when
- * sensitive values are revealed. RenderConfig() lists each key in byte
- * order with its value and origin. RenderConfigHelp() writes the help from
- * the schema. Sensitive values are written as `"<redacted>"` unless
- * ConfigRedaction::kReveal is passed; help never shows a sensitive
- * default.
+ * of key). With sensitive values revealed, ApplyConfigText() reads that
+ * text back to the same values when it is at most kMaxConfigBytes bytes
+ * long; a longer text (possible for schemas with long strings) is refused
+ * as kTooLarge. RenderConfig() lists each key in byte order with its value
+ * and origin. RenderConfigHelp() writes the help from the schema. The value
+ * of a sensitive key is written as `"<redacted>"` unless the redaction
+ * argument is ConfigRedaction::kReveal (any other value redacts); the help
+ * shows a sensitive key's type but not its bounds, choices or default.
  *
  * No function throws. Functions that allocate report a failed allocation
  * as ErrorCode::kAllocation.
@@ -198,8 +200,16 @@ enum class ConfigRefusal : std::uint8_t {
 
 /**
  * @brief The name of a refusal, for messages.
+ *
+ * In the order of the enumerators: "none", "too large", "invalid UTF-8",
+ * "syntax", "unterminated string", "invalid escape", "trailing content",
+ * "unsupported value", "key too long", "unknown key", "duplicate key",
+ * "wrong type", "integer overflow", "number out of range",
+ * "out of bounds", "not a choice", "string too long", "missing value",
+ * "short option", "unexpected value"; "unknown refusal" for a value that
+ * is no enumerator.
  * @param[in] refusal The refusal.
- * @return A lower-case name, such as "unknown key".
+ * @return The name.
  * @ingroup imce_foundation
  */
 [[nodiscard]] std::string_view ConfigRefusalName(
@@ -430,8 +440,9 @@ class Config {
   /// @return The value, kInvalidArgument or kInvalidState.
   [[nodiscard]] Result<double> GetNumber(std::string_view key) const noexcept;
   /// @param[in] key A string or choice key.
-  /// @return A view valid until the configuration changes,
-  ///   kInvalidArgument or kInvalidState.
+  /// @return A view valid until the next successful Apply call on this
+  ///   configuration (which replaces every value, changed or not) or its
+  ///   destruction, kInvalidArgument or kInvalidState.
   [[nodiscard]] Result<std::string_view> GetString(
       std::string_view key) const noexcept;
   /// @param[in] key The key.
@@ -540,14 +551,16 @@ class Config {
  *
  *     "  --KEY" FORM "\n"
  *     "      " HELP "\n"
- *     "      " RULE "; default " DEFAULT "\n"
+ *     "      " RULE "; default " DEFAULT "\n"   (not sensitive)
+ *     "      sensitive " TYPE "; default hidden\n"   (sensitive)
  *     [ "      deprecated: " NOTE "\n" ]
  *
  * FORM is "[=true|false]" (boolean), "=<integer>", "=<number>",
  * "=<string>" or "=<choice>"; RULE is "boolean", "integer in [MIN, MAX]",
  * "number in [MIN, MAX]", "string of at most N bytes" or "one of A, B, C"
- * (choices in declared order); values are written as WriteConfigJson()
- * writes them, and a sensitive key's DEFAULT is "hidden".
+ * (choices in declared order); TYPE is "boolean", "integer", "number",
+ * "string" or "choice"; values are written as WriteConfigJson() writes
+ * them.
  * @param[in] schema The schema.
  * @return The text, or kAllocation.
  * @ingroup imce_foundation

@@ -36,7 +36,7 @@ void Check(const Status& status) {
 
 Json LeafJson(const KeySpec& spec, const Value& value,
               ConfigRedaction redaction) {
-  if (spec.sensitive && redaction == ConfigRedaction::kRedact) {
+  if (spec.sensitive && redaction != ConfigRedaction::kReveal) {
     return Take(MakeJsonString(kRedacted));
   }
   switch (spec.type) {
@@ -158,6 +158,22 @@ void AppendHelpRule(const KeySpec& spec, std::string& out) {
   out += ']';
 }
 
+std::string_view TypeName(ConfigType type) noexcept {
+  switch (type) {
+    case ConfigType::kBool:
+      return "boolean";
+    case ConfigType::kInteger:
+      return "integer";
+    case ConfigType::kNumber:
+      return "number";
+    case ConfigType::kString:
+      return "string";
+    case ConfigType::kChoice:
+      return "choice";
+  }
+  return "";
+}
+
 void AppendHelpBlock(const KeySpec& spec, std::string& out) {
   out += "  --";
   out += spec.key;
@@ -165,11 +181,13 @@ void AppendHelpBlock(const KeySpec& spec, std::string& out) {
   out += "\n      ";
   out += spec.help;
   out += "\n      ";
-  AppendHelpRule(spec, out);
-  out += "; default ";
   if (spec.sensitive) {
-    out += "hidden";
+    out += "sensitive ";
+    out += TypeName(spec.type);
+    out += "; default hidden";
   } else {
+    AppendHelpRule(spec, out);
+    out += "; default ";
     Value value;
     value.boolean = spec.bool_default;
     value.integer = spec.integer_default;
@@ -216,7 +234,7 @@ Result<std::string> RenderConfig(const Config& config,
       const KeySpec& spec = data.schema.keys[i];
       out += spec.key;
       out += " = ";
-      if (spec.sensitive && redaction == ConfigRedaction::kRedact) {
+      if (spec.sensitive && redaction != ConfigRedaction::kReveal) {
         out += internal_foundation_io_config::kRedacted;
       } else {
         internal_foundation_io_config::AppendValueText(
