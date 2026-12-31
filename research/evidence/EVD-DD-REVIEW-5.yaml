@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-DD-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: d2130e75b0d2590b2d3cb5eab33391958e54bd31
+command: tools/imce-os review CTX-K-DD --notes notes5.md
+recorded_at: '2026-12-31T03:06:09+00:00'
+sources:
+- path: research/evidence/files/CTX-K-DD/review-d2130e7.md
+  sha256: 16359d88f8ff6646f55a3b4221a3d97e3332281171d6ae26b213994431631921
+tested_inputs:
+  kernels/algebra/decomposition: 7a3b425681fddcbf86d8279bbc084615cfe0a674d39a72a668fe3087b4afe17b
+supports:
+- CLM-DD-METHODS
+claim_specs:
+  CLM-DD-METHODS: 5278c5f1f474375c4bc31cb0c3cedd35078c6174954a509d3f810326bec66cd1
+input_exports:
+  CTX-K-MULTIGRID: a72947b6c6dc76b09aff91b39dc9c4f9c48e4c27c9d3b2a6d424e68220a2544b
+  CTX-K-MESH-SIMPLEX: 6bf8bce04196009f57114eda48a1fb7bb45ad9b44aa345cba2ba1e583560fb3b
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+  CTX-K-DIRECT: ca1a102071392044d806c40aedcc9c8a1c5396a37f9dea16b28ff793bb8598ba
+subject: e4b39ec91a571c9e6cc46df9ccbc39aa9d8a760f78224a0abec8b35d7cc1fea0

@@ -9,6 +9,7 @@ inputs:
 - CTX-K-MULTIGRID
 - CTX-K-MESH-SIMPLEX
 - CTX-K-ALGEBRA
+- CTX-K-DIRECT
 question: Do solves scale by subdomains?
 outputs:
   paths:
