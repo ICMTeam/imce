@@ -1,0 +1,423 @@
+# SPDX-License-Identifier: Apache-2.0
+# Steps of the package tests (CTX-F-PACKAGE), run as
+#   cmake -DSTEP=<step> -DSOURCE=<repository> -DWORK=<scratch> -DOUTER=<build>
+#         -DCXX=<compiler> -DBUILD_TYPE=<type> -DMAKE=<make program>
+#         -DDEPCACHE=<dependency cache> -DLAYERS=<a,b,...> -DNM=<nm>
+#         -DBASELINE=<directory> [-DEXTRA=<entry>] -P package_test.cmake
+# EXTRA adds an entry to the baseline lists of the steps headers and
+# symbols (the refused controls).
+# Every file is written below WORK, which lies in the build tree of the
+# test. A step fails with a message that names what differed.
+cmake_minimum_required(VERSION 3.25)
+
+foreach(_v IN ITEMS STEP SOURCE WORK OUTER CXX BUILD_TYPE MAKE LAYERS)
+  if(NOT DEFINED ${_v} OR "${${_v}}" STREQUAL "")
+    message(FATAL_ERROR "package_test: ${_v} is not set")
+  endif()
+endforeach()
+string(REPLACE "," ";" LAYERS "${LAYERS}")
+set(_module "${SOURCE}/cmake/package/ImcePackage.cmake")
+set(_prefix "${WORK}/prefix")
+
+# The configure arguments of a nested IMCE tree.
+set(_common -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}"
+  "-DCMAKE_CXX_COMPILER=${CXX}" "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
+  "-DIMCE_DEPENDENCY_CACHE=${DEPCACHE}" -DIMCE_REQUIRE_DOXYGEN=OFF
+  -DIMCE_WARNINGS_AS_ERRORS=ON)
+
+# run(<what> <command>...): runs the command, fails the step on a nonzero
+# exit with its output; the output is left in RUN_OUTPUT.
+function(run what)
+  execute_process(COMMAND ${ARGN} RESULT_VARIABLE _rc OUTPUT_VARIABLE _out
+                  ERROR_VARIABLE _out)
+  if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "package_test: ${what} failed (${_rc}):\n${_out}")
+  endif()
+  set(RUN_OUTPUT "${_out}" PARENT_SCOPE)
+endfunction()
+
+# expect_failure(<what> <regex> <command>...): the command must fail and its
+# output must match the regular expression.
+function(expect_failure what regex)
+  execute_process(COMMAND ${ARGN} RESULT_VARIABLE _rc OUTPUT_VARIABLE _out
+                  ERROR_VARIABLE _out)
+  if(_rc EQUAL 0)
+    message(FATAL_ERROR "package_test: ${what} passed, expected a failure:\n"
+                        "${_out}")
+  endif()
+  string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${_out}")
+  if(NOT _flat MATCHES "${regex}")
+    message(FATAL_ERROR "package_test: ${what} failed without '${regex}':\n"
+                        "${_out}")
+  endif()
+endfunction()
+
+# files_below(<out> <dir>): the files below dir, relative and sorted.
+function(files_below out dir)
+  file(GLOB_RECURSE _files LIST_DIRECTORIES false RELATIVE "${dir}" "${dir}/*")
+  list(SORT _files)
+  set(${out} "${_files}" PARENT_SCOPE)
+endfunction()
+
+# same_list(<what> <expected> <actual>): fails naming the differences.
+function(same_list what expected actual)
+  if(NOT "${expected}" STREQUAL "${actual}")
+    set(_missing "${expected}")
+    list(REMOVE_ITEM _missing ${actual})
+    set(_extra "${actual}")
+    list(REMOVE_ITEM _extra ${expected})
+    message(FATAL_ERROR "package_test: ${what} differ; missing: ${_missing}; "
+                        "extra: ${_extra}")
+  endif()
+endfunction()
+
+# not_removed(<what> <baseline> <actual>): fails naming each baseline entry
+# that is not in actual; lists the entries actual adds.
+function(not_removed what baseline actual)
+  set(_missing "${baseline}")
+  list(REMOVE_ITEM _missing ${actual})
+  set(_added "${actual}")
+  list(REMOVE_ITEM _added ${baseline})
+  list(LENGTH _added _count)
+  if(_missing)
+    list(JOIN _missing " " _missing)
+    message(FATAL_ERROR "package_test: ${what} of the baseline missing: "
+                        "${_missing}")
+  endif()
+  message(STATUS "package_test: ${_count} ${what} added since the baseline: "
+                 "${_added}")
+endfunction()
+
+# The configured and built tree with the route, installed into <prefix>.
+if(STEP STREQUAL "install")
+  set(_tree "${WORK}/tree")
+  file(REMOVE_RECURSE "${_tree}" "${_prefix}" "${WORK}/prefix-again")
+  run("configure with the route" "${CMAKE_COMMAND}" -S "${SOURCE}"
+      -B "${_tree}" ${_common} -DBUILD_TESTING=OFF
+      "-DCMAKE_PROJECT_IMCE_INCLUDE=${_module}")
+  run("build" "${CMAKE_COMMAND}" --build "${_tree}")
+  run("install" "${CMAKE_COMMAND}" --install "${_tree}" --prefix "${_prefix}")
+  files_below(_installed "${_prefix}")
+
+  # The imported targets are the layers of the build, in its order, and the
+  # header-only dependency the archives name.
+  file(READ "${_prefix}/lib/cmake/IMCE/IMCETargets.cmake" _targets)
+  string(REGEX MATCHALL "add_library\\(IMCE::[A-Za-z0-9_]+" _found
+         "${_targets}")
+  string(REPLACE "add_library(IMCE::" "" _found "${_found}")
+  set(_expected ${LAYERS} nlohmann_json)
+  same_list("imported targets" "${_expected}" "${_found}")
+  # The archives are those of the layers, and nothing else is in lib but
+  # the package files.
+  set(_expected "")
+  foreach(_layer IN LISTS LAYERS)
+    list(APPEND _expected "lib/libimce_${_layer}.a")
+  endforeach()
+  list(APPEND _expected lib/cmake/IMCE/IMCEConfig.cmake
+       lib/cmake/IMCE/IMCEConfigVersion.cmake lib/cmake/IMCE/IMCETargets.cmake)
+  string(TOLOWER "${BUILD_TYPE}" _config)
+  list(APPEND _expected "lib/cmake/IMCE/IMCETargets-${_config}.cmake")
+  list(SORT _expected)
+  set(_lib "${_installed}")
+  list(FILTER _lib INCLUDE REGEX "^lib/")
+  same_list("files in lib" "${_expected}" "${_lib}")
+  # Everything else is a header below include/imce.
+  set(_other "${_installed}")
+  list(FILTER _other EXCLUDE REGEX "^lib/")
+  list(FILTER _other EXCLUDE REGEX "^include/imce/.*\\.h$")
+  same_list("files outside lib and include/imce/*.h" "" "${_other}")
+  # No installed text file names the source or the build tree (the archives
+  # are not read: their debug information names the source files).
+  foreach(_file IN LISTS _installed)
+    if(_file MATCHES "\\.a$")
+      continue()
+    endif()
+    file(READ "${_prefix}/${_file}" _text)
+    foreach(_path IN ITEMS "${SOURCE}" "${OUTER}" "${WORK}")
+      string(FIND "${_text}" "${_path}" _at)
+      if(NOT _at EQUAL -1)
+        message(FATAL_ERROR "package_test: ${_file} names ${_path}")
+      endif()
+    endforeach()
+  endforeach()
+
+  # Configuring again gives the same install rules and the same files.
+  file(READ "${_tree}/cmake_install.cmake" _rules_before)
+  run("configure again" "${CMAKE_COMMAND}" "${_tree}")
+  file(READ "${_tree}/cmake_install.cmake" _rules_after)
+  if(NOT _rules_before STREQUAL _rules_after)
+    message(FATAL_ERROR "package_test: configuring again changed "
+                        "cmake_install.cmake")
+  endif()
+  string(REGEX MATCHALL "IMCETargets\\.cmake\"" _exports "${_rules_after}")
+  list(LENGTH _exports _count)
+  if(NOT _count EQUAL 1)
+    message(FATAL_ERROR "package_test: the export is installed ${_count} "
+                        "times")
+  endif()
+  run("install again" "${CMAKE_COMMAND}" --install "${_tree}"
+      --prefix "${WORK}/prefix-again")
+  files_below(_again "${WORK}/prefix-again")
+  same_list("files of the second install" "${_installed}" "${_again}")
+  string(REPLACE ";" "\n" _list "${_installed}")
+  file(WRITE "${WORK}/installed.txt" "${_list}\n")
+  message(STATUS "package_test install: ${_count} export, "
+                 "${LAYERS} installed")
+
+# Without the route, a configured tree has no install rule: it installs
+# nothing.
+elseif(STEP STREQUAL "no_route")
+  set(_tree "${WORK}/tree-none")
+  file(REMOVE_RECURSE "${_tree}" "${WORK}/prefix-none")
+  run("configure without the route" "${CMAKE_COMMAND}" -S "${SOURCE}"
+      -B "${_tree}" ${_common} -DBUILD_TESTING=OFF)
+  # The tree is not built: with an install rule of IMCE the install would
+  # fail on the missing archive, without one it copies nothing.
+  run("install" "${CMAKE_COMMAND}" --install "${_tree}"
+      --prefix "${WORK}/prefix-none")
+  files_below(_installed "${WORK}/prefix-none")
+  same_list("files installed without the route" "" "${_installed}")
+  message(STATUS "package_test no_route: no file installed")
+
+# The installation, copied to another prefix, serves a find_package
+# consumer that builds and runs.
+elseif(STEP STREQUAL "find_package")
+  set(_moved "${WORK}/prefix-moved")
+  file(REMOVE_RECURSE "${_moved}" "${WORK}/consumer")
+  file(COPY "${_prefix}/" DESTINATION "${_moved}")
+  run("configure the consumer" "${CMAKE_COMMAND}"
+      -S "${SOURCE}/tests/package/consumer" -B "${WORK}/consumer" -G Ninja
+      "-DCMAKE_MAKE_PROGRAM=${MAKE}" "-DCMAKE_CXX_COMPILER=${CXX}"
+      "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}" -DIMCE_CONSUMER_MODE=find_package
+      "-DCMAKE_PREFIX_PATH=${_moved}")
+  file(STRINGS "${WORK}/consumer/CMakeCache.txt" _dir REGEX "^IMCE_DIR:")
+  if(NOT _dir STREQUAL "IMCE_DIR:PATH=${_moved}/lib/cmake/IMCE")
+    message(FATAL_ERROR "package_test: the consumer found ${_dir}")
+  endif()
+  run("build the consumer" "${CMAKE_COMMAND}" --build "${WORK}/consumer")
+  run("run the consumer" "${WORK}/consumer/imce_package_consumer")
+  if(NOT RUN_OUTPUT STREQUAL "imce consumer: ok\n")
+    message(FATAL_ERROR "package_test: the consumer wrote ${RUN_OUTPUT}")
+  endif()
+  message(STATUS "package_test find_package: ${RUN_OUTPUT}")
+
+# A consumer that adds the source tree with add_subdirectory and the route
+# builds and runs, and its install of component IMCE gives the same files
+# as the tree of step install (here IMCE's BUILD_TESTING is on).
+elseif(STEP STREQUAL "subdirectory")
+  set(_tree "${WORK}/subdirectory")
+  file(REMOVE_RECURSE "${_tree}" "${WORK}/prefix-sub")
+  run("configure the consumer" "${CMAKE_COMMAND}"
+      -S "${SOURCE}/tests/package/consumer" -B "${_tree}" ${_common}
+      -DIMCE_CONSUMER_MODE=subdirectory "-DIMCE_SOURCE_DIR=${SOURCE}"
+      "-DCMAKE_PROJECT_IMCE_INCLUDE=${_module}")
+  file(STRINGS "${_tree}/CMakeCache.txt" _testing REGEX "^BUILD_TESTING:")
+  if(NOT _testing STREQUAL "BUILD_TESTING:BOOL=ON")
+    message(FATAL_ERROR "package_test: BUILD_TESTING is ${_testing}")
+  endif()
+  run("build the consumer" "${CMAKE_COMMAND}" --build "${_tree}"
+      --target imce_package_consumer)
+  run("run the consumer" "${_tree}/imce_package_consumer")
+  if(NOT RUN_OUTPUT STREQUAL "imce consumer: ok\n")
+    message(FATAL_ERROR "package_test: the consumer wrote ${RUN_OUTPUT}")
+  endif()
+  run("install component IMCE" "${CMAKE_COMMAND}" --install "${_tree}"
+      --component IMCE --prefix "${WORK}/prefix-sub")
+  files_below(_sub "${WORK}/prefix-sub")
+  file(STRINGS "${WORK}/installed.txt" _installed)
+  same_list("files of the subdirectory install" "${_installed}" "${_sub}")
+  message(STATUS "package_test subdirectory: ${RUN_OUTPUT}")
+
+# A build with the FFTW provider is refused by name.
+elseif(STEP STREQUAL "fftw")
+  set(_tree "${WORK}/tree-fftw")
+  set(_fake "${WORK}/fake-fftw")
+  file(REMOVE_RECURSE "${_tree}" "${_fake}")
+  file(WRITE "${_fake}/include/fftw3.h" "")
+  file(WRITE "${_fake}/lib/libfftw3.a" "")
+  file(WRITE "${_fake}/lib/libfftw3f.a" "")
+  expect_failure("configure with IMCE_WITH_FFTW"
+    "ImcePackage: a build with IMCE_WITH_FFTW=ON cannot be installed"
+    "${CMAKE_COMMAND}" -S "${SOURCE}" -B "${_tree}" ${_common}
+    -DBUILD_TESTING=OFF "-DCMAKE_PROJECT_IMCE_INCLUDE=${_module}"
+    -DIMCE_WITH_FFTW=ON "-DIMCE_FFTW_INCLUDE_DIR=${_fake}/include"
+    "-DIMCE_FFTW_LIBRARY=${_fake}/lib/libfftw3.a"
+    "-DIMCE_FFTWF_LIBRARY=${_fake}/lib/libfftw3f.a")
+  message(STATUS "package_test fftw: refused")
+
+# find_package requests: each case is a request and its expected outcome.
+elseif(STEP STREQUAL "components")
+  set(_found "IMCE_FOUND=1 foundation=1 kernels=1 solvers=1 engine=1")
+  # case|arguments of find_package after IMCE (comma-separated)|pass or
+  # fail|regex of the output
+  set(_cases
+    "no components||pass|${_found} cuda=0"
+    "all layers|COMPONENTS,foundation,kernels,solvers,engine|pass|${_found}"
+    "one layer|COMPONENTS,kernels|pass|IMCE_FOUND=1 .*kernels=1"
+    "version 0.1|0.1|pass|IMCE_FOUND=1"
+    "version 0.1.0 exact|0.1.0,EXACT|pass|IMCE_FOUND=1"
+    "optional cuda|COMPONENTS,engine,OPTIONAL_COMPONENTS,cuda,openmp|pass|IMCE_FOUND=1 .*engine=1 cuda=0 openmp=0"
+    "unknown|COMPONENTS,engine,bogus|pass|IMCE has no component bogus.*IMCE_FOUND=0"
+    "unknown required|REQUIRED,COMPONENTS,bogus|fail|IMCE has no component bogus"
+    "missing cuda|COMPONENTS,cuda|pass|IMCE was built without the component cuda.*IMCE_FOUND=0"
+    "missing required|REQUIRED,COMPONENTS,cufft,lapack|fail|IMCE was built without the component cufft, lapack"
+    "both|REQUIRED,COMPONENTS,x,openmp|fail|IMCE has no component x\\. IMCE was built without the component openmp"
+    "version 0.2|0.2,REQUIRED|fail|IMCE.*0\\.1\\.0.*0\\.2|0\\.2.*0\\.1\\.0"
+    "version 1.0|1.0,REQUIRED|fail|IMCE.*0\\.1\\.0.*1\\.0|1\\.0.*0\\.1\\.0")
+  set(_n 0)
+  foreach(_case IN LISTS _cases)
+    string(REPLACE "|" ";" _parts "${_case}")
+    list(GET _parts 0 _name)
+    list(GET _parts 1 _arguments)
+    list(GET _parts 2 _outcome)
+    list(GET _parts 3 _regex)
+    math(EXPR _n "${_n} + 1")
+    set(_tree "${WORK}/components-${_n}")
+    file(REMOVE_RECURSE "${_tree}")
+    set(_command "${CMAKE_COMMAND}" -S "${SOURCE}/tests/package/components"
+        -B "${_tree}" -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}"
+        "-DCMAKE_CXX_COMPILER=${CXX}" "-DCMAKE_PREFIX_PATH=${_prefix}"
+        "-DREQUEST=${_arguments}")
+    if(_outcome STREQUAL "pass")
+      run("request '${_name}'" ${_command})
+      string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${RUN_OUTPUT}")
+      if(NOT _flat MATCHES "${_regex}")
+        message(FATAL_ERROR "package_test: request '${_name}' gave no "
+                            "'${_regex}':\n${RUN_OUTPUT}")
+      endif()
+    else()
+      expect_failure("request '${_name}'" "${_regex}" ${_command})
+    endif()
+  endforeach()
+  message(STATUS "package_test components: ${_n} requests as expected")
+
+# Every header of the baseline is installed (a header added since is
+# listed, not refused), and every installed header compiles alone.
+elseif(STEP STREQUAL "headers")
+  files_below(_all "${_prefix}/include")
+  set(_headers "${_all}")
+  list(FILTER _headers INCLUDE REGEX "\\.h$")
+  file(STRINGS "${BASELINE}/headers.txt" _baseline)
+  list(FILTER _baseline EXCLUDE REGEX "^#")
+  list(APPEND _baseline ${EXTRA})
+  not_removed("headers" "${_baseline}" "${_headers}")
+  set(_project "${WORK}/headers")
+  file(REMOVE_RECURSE "${_project}")
+  set(_sources "")
+  set(_n 0)
+  foreach(_header IN LISTS _headers)
+    math(EXPR _n "${_n} + 1")
+    file(WRITE "${_project}/src/h${_n}.cc"
+         "// ${_header}\n#include \"${_header}\"\n")
+    list(APPEND _sources "src/h${_n}.cc")
+  endforeach()
+  list(JOIN _sources " " _sources)
+  file(WRITE "${_project}/CMakeLists.txt"
+"cmake_minimum_required(VERSION 3.25)
+project(imce_headers LANGUAGES CXX)
+find_package(IMCE REQUIRED)
+add_library(imce_headers OBJECT ${_sources})
+target_compile_features(imce_headers PRIVATE cxx_std_20)
+set_target_properties(imce_headers PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_options(imce_headers PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(imce_headers PRIVATE IMCE::engine)
+")
+  run("configure the header project" "${CMAKE_COMMAND}" -S "${_project}"
+      -B "${_project}/build" -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}"
+      "-DCMAKE_CXX_COMPILER=${CXX}" "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
+      "-DCMAKE_PREFIX_PATH=${_prefix}")
+  run("compile every header alone" "${CMAKE_COMMAND}" --build
+      "${_project}/build")
+  message(STATUS "package_test headers: ${_n} headers, each compiled alone")
+
+# The global symbols the archives define, against the baseline.
+elseif(STEP STREQUAL "symbols")
+  set(_symbols "")
+  foreach(_layer IN LISTS LAYERS)
+    run("nm of libimce_${_layer}.a" "${NM}" --defined-only --extern-only
+        --format=posix "${_prefix}/lib/libimce_${_layer}.a")
+    string(REPLACE "\n" ";" _lines "${RUN_OUTPUT}")
+    foreach(_line IN LISTS _lines)
+      # posix format: name type value size; strong definitions only.
+      if(_line MATCHES "^([^ ]+) ([TDBR]) ")
+        list(APPEND _symbols "${CMAKE_MATCH_1}")
+      endif()
+    endforeach()
+  endforeach()
+  list(REMOVE_DUPLICATES _symbols)
+  list(SORT _symbols)
+  file(STRINGS "${BASELINE}/symbols.txt" _baseline)
+  list(FILTER _baseline EXCLUDE REGEX "^#")
+  list(APPEND _baseline ${EXTRA})
+  string(REPLACE ";" "\n" _list "${_symbols}")
+  file(WRITE "${WORK}/symbols.txt" "${_list}\n")
+  not_removed("symbols" "${_baseline}" "${_symbols}")
+  list(LENGTH _symbols _n)
+  message(STATUS "package_test symbols: ${_n} symbols, none of the baseline "
+                 "missing")
+
+# The presets of cmake/package/presets.json, reached as a user reaches them
+# today: a CMakeUserPresets.json that includes the file. The test makes a
+# view of the repository (a directory of links to its top-level entries)
+# with that file, so nothing is written into the repository; it lists the
+# presets and configures each except imce-cuda (written, not run: the test
+# hosts have no CUDA toolchain the presets accept).
+elseif(STEP STREQUAL "presets")
+  set(_view "${WORK}/view")
+  file(REMOVE_RECURSE "${_view}")
+  file(MAKE_DIRECTORY "${_view}")
+  file(GLOB _entries LIST_DIRECTORIES true RELATIVE "${SOURCE}" "${SOURCE}/*"
+       "${SOURCE}/.*")
+  foreach(_entry IN LISTS _entries)
+    if(_entry MATCHES "^(\\.|\\.\\.|\\.git|build|CMakeUserPresets\\.json|\\.imce.*|\\.ai)$")
+      continue()
+    endif()
+    file(CREATE_LINK "${SOURCE}/${_entry}" "${_view}/${_entry}" SYMBOLIC)
+  endforeach()
+  file(WRITE "${_view}/CMakeUserPresets.json"
+       "{\"version\": 6, \"include\": [\"cmake/package/presets.json\"]}\n")
+  set(_names imce-asan imce-ubsan imce-tsan imce-lsan imce-coverage
+      imce-openmp imce-cuda)
+  execute_process(COMMAND "${CMAKE_COMMAND}" --list-presets=all
+                  WORKING_DIRECTORY "${_view}" RESULT_VARIABLE _rc
+                  OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
+  if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "package_test: --list-presets failed:\n${_out}")
+  endif()
+  foreach(_name IN LISTS _names)
+    string(FIND "${_out}" "\"${_name}\"" _at)
+    if(_at EQUAL -1)
+      message(FATAL_ERROR "package_test: preset ${_name} not listed:\n${_out}")
+    endif()
+  endforeach()
+  # preset|cache line the configure must leave
+  set(_checks
+    "imce-asan|CMAKE_CXX_FLAGS:STRING=-fsanitize=address -fno-omit-frame-pointer"
+    "imce-ubsan|CMAKE_CXX_FLAGS:STRING=-fsanitize=undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
+    "imce-tsan|CMAKE_CXX_FLAGS:STRING=-fsanitize=thread"
+    "imce-lsan|CMAKE_CXX_FLAGS:STRING=-fsanitize=leak"
+    "imce-coverage|CMAKE_CXX_FLAGS:STRING=--coverage"
+    "imce-openmp|IMCE_WITH_OPENMP:BOOL=ON")
+  foreach(_check IN LISTS _checks)
+    string(FIND "${_check}" "|" _bar)
+    string(SUBSTRING "${_check}" 0 ${_bar} _name)
+    math(EXPR _bar "${_bar} + 1")
+    string(SUBSTRING "${_check}" ${_bar} -1 _line)
+    execute_process(COMMAND "${CMAKE_COMMAND}" --preset "${_name}"
+                            -DBUILD_TESTING=OFF
+                    WORKING_DIRECTORY "${_view}" RESULT_VARIABLE _rc
+                    OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
+    if(NOT _rc EQUAL 0)
+      message(FATAL_ERROR "package_test: preset ${_name} did not configure:"
+                          "\n${_out}")
+    endif()
+    file(STRINGS "${_view}/build/${_name}/CMakeCache.txt" _cache)
+    if(NOT _line IN_LIST _cache)
+      message(FATAL_ERROR "package_test: preset ${_name} left no '${_line}'")
+    endif()
+  endforeach()
+  message(STATUS "package_test presets: 7 listed, 6 configured")
+
+else()
+  message(FATAL_ERROR "package_test: unknown STEP ${STEP}")
+endif()

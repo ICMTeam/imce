@@ -1,0 +1,46 @@
+{
+  "node": "CTX-F-PACKAGE",
+  "route": {
+    "variable": "CMAKE_PROJECT_IMCE_INCLUDE",
+    "value": "<source>/cmake/package/ImcePackage.cmake",
+    "cmake_minimum": "3.19 (cmake_language(DEFER)); CMAKE_PROJECT_<name>_INCLUDE needs 3.15; the repository requires 3.25",
+    "default": "a configure without the variable has no install rule of IMCE; including the module from the root CMakeLists.txt is owed to the M1 layer-end change (CTX-BUILD)",
+    "also_for": "a project that adds the IMCE source tree with add_subdirectory() and sets the variable"
+  },
+  "install_component": "IMCE",
+  "installed": {
+    "archives": "<libdir>/libimce_<layer>.a for foundation, kernels, solvers, engine",
+    "headers": "<includedir>/imce/... (every header of the layers' include directories and the umbrellas imce/<layer>.h)",
+    "package": [
+      "<libdir>/cmake/IMCE/IMCEConfig.cmake",
+      "<libdir>/cmake/IMCE/IMCEConfigVersion.cmake",
+      "<libdir>/cmake/IMCE/IMCETargets.cmake",
+      "<libdir>/cmake/IMCE/IMCETargets-<config>.cmake"
+    ]
+  },
+  "imported_targets": ["IMCE::foundation", "IMCE::kernels", "IMCE::solvers", "IMCE::engine", "IMCE::nlohmann_json (link name only)"],
+  "version_compatibility": "SameMinorVersion",
+  "components": {
+    "layers": ["foundation", "kernels", "solvers", "engine"],
+    "providers": {
+      "cuda": "IMCE_RUNTIME_CUDA",
+      "cublas": "IMCE_WITH_CUBLAS",
+      "cusolver": "IMCE_WITH_CUSOLVER",
+      "cusparse": "IMCE_WITH_CUSPARSE",
+      "cufft": "IMCE_WITH_CUFFT",
+      "openmp": "IMCE_WITH_OPENMP",
+      "lapack": "IMCE_WITH_LAPACK"
+    },
+    "refusal": "a required component that is unknown or not built leaves IMCE_FOUND false with IMCE_NOT_FOUND_MESSAGE naming it",
+    "refused_build": "IMCE_WITH_FFTW=ON (configure fails)"
+  },
+  "presets": {
+    "file": "cmake/package/presets.json",
+    "route": "a CMakeUserPresets.json in the source directory with {\"version\": 6, \"include\": [\"cmake/package/presets.json\"]}; the include from the root CMakePresets.json is owed to the M1 layer-end change",
+    "configure_build_test": ["imce-asan", "imce-ubsan", "imce-tsan", "imce-lsan", "imce-coverage", "imce-openmp", "imce-cuda"]
+  },
+  "baselines": {
+    "headers": "tests/package/baseline/headers.txt: each must be installed",
+    "symbols": "tests/package/baseline/symbols.txt: strong global symbols (nm T, D, B, R) each archive set must define"
+  }
+}

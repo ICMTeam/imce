@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: Apache-2.0
+# Strong global symbols (nm types T, D, B, R; mangled) the archives of an
+# installation must define (CTX-F-PACKAGE A2). Lines starting with # are comments.
