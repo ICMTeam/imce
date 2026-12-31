@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // WriteFileAtomically() and WriteDataFile() of container.h.
 #include <fcntl.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include <atomic>

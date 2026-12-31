@@ -65,7 +65,7 @@ namespace imce {
  *   format.
  * @ingroup imce_foundation
  */
-enum class ElementType : std::uint32_t {
+enum class ElementType : std::uint8_t {
   kUint8 = 1,       ///< `std::uint8_t`.
   kInt32 = 2,       ///< `std::int32_t`.
   kInt64 = 3,       ///< `std::int64_t`.
@@ -88,7 +88,7 @@ enum class ElementType : std::uint32_t {
  * @brief The kind of a data file. The values are part of the file format.
  * @ingroup imce_foundation
  */
-enum class DataFileKind : std::uint32_t {
+enum class DataFileKind : std::uint8_t {
   kArray = 1,         ///< One dataset `values` (WriteArrayFile()).
   kSparseMatrix = 2,  ///< A CSR matrix (WriteCsrMatrixFile()).
   kCheckpoint = 3,    ///< A checkpoint (WriteCheckpoint()).
@@ -100,7 +100,7 @@ enum class DataFileKind : std::uint32_t {
  *   format.
  * @ingroup imce_foundation
  */
-enum class AttributeType : std::uint32_t {
+enum class AttributeType : std::uint8_t {
   kInteger = 1,  ///< An `int64_t`, DataAttribute::integer.
   kReal = 2,     ///< The bits of a `double`, DataAttribute::real.
   kText = 3,     ///< Printable ASCII text, DataAttribute::text.

@@ -364,101 +364,107 @@ std::vector<std::byte> Body(std::uint32_t attributes, std::uint32_t datasets,
   return b.Finish();
 }
 
-// Defects of the header, the length and the trailer.
-std::vector<DecodeCase> HeaderCases() {
+std::vector<std::byte> WithByte(std::size_t at, std::uint8_t value) {
+  std::vector<std::byte> bytes = Image();
+  bytes[at] = static_cast<std::byte>(value);
+  return bytes;
+}
+
+// Re-seals an edited image: recomputes the trailer.
+std::vector<std::byte> Reseal(const std::vector<std::byte>& bytes) {
+  ImageBuilder b;
+  b.Bytes(std::span<const std::byte>(bytes).first(bytes.size() - 32));
+  return b.Finish(true);
+}
+
+// The valid image with `width` bytes at `at` set to `value`, re-sealed.
+std::vector<std::byte> WithField(std::size_t at, std::size_t width,
+                                 std::uint64_t value) {
+  std::vector<std::byte> bytes = Image();
+  for (std::size_t i = 0; i < width; ++i) {
+    bytes[at + i] = static_cast<std::byte>((value >> (8 * i)) & 0xFFU);
+  }
+  return Reseal(bytes);
+}
+
+// The refusals of the decoder, in the order of the table of container.h.
+std::vector<DecodeCase> DecodeCases1() {
   using enum ErrorCode;
-  std::vector<DecodeCase> cases;
   const std::vector<std::byte> good = Image();
-  const auto with = [&good](std::size_t at, std::uint8_t value) {
-    std::vector<std::byte> bytes = good;
-    bytes[at] = static_cast<std::byte>(value);
-    return bytes;
-  };
-  // Re-seals an edited image: recomputes the trailer.
-  const auto reseal = [](std::vector<std::byte> bytes) {
-    ImageBuilder b;
-    b.Bytes(std::span<const std::byte>(bytes).first(bytes.size() - 32));
-    return b.Finish(true);
-  };
-  const auto set_u32 = [&](std::size_t at, std::uint32_t v) {
-    std::vector<std::byte> bytes = good;
-    for (std::size_t i = 0; i < 4; ++i) {
-      bytes[at + i] = static_cast<std::byte>((v >> (8 * i)) & 0xFFU);
-    }
-    return reseal(bytes);
-  };
-  const auto set_length = [&](std::uint64_t v) {
-    std::vector<std::byte> bytes = good;
-    for (std::size_t i = 0; i < 8; ++i) {
-      bytes[32 + i] = static_cast<std::byte>((v >> (8 * i)) & 0xFFU);
-    }
-    return reseal(bytes);
-  };
+  std::vector<DecodeCase> cases;
   cases.push_back({"empty", {}, kEndOfFile, "data file: truncated header"});
   cases.push_back({"7 bytes",
                    std::vector<std::byte>(good.begin(), good.begin() + 7),
                    kEndOfFile, "data file: truncated header"});
   cases.push_back(
-      {"magic byte 0", with(0, 0x88), kEncoding, "data file: bad magic"});
+      {"magic byte 0", WithByte(0, 0x88), kEncoding, "data file: bad magic"});
   cases.push_back(
-      {"magic byte 7", with(7, 0x1B), kEncoding, "data file: bad magic"});
+      {"magic byte 7", WithByte(7, 0x1B), kEncoding, "data file: bad magic"});
   cases.push_back({"71 bytes",
                    std::vector<std::byte>(good.begin(), good.begin() + 71),
                    kEndOfFile, "data file: truncated header"});
-  cases.push_back(
-      {"version 2", set_u32(8, 2), kVersion, "data file: unsupported version"});
-  cases.push_back(
-      {"version 0", set_u32(8, 0), kVersion, "data file: unsupported version"});
-  cases.push_back({"big-endian mark", set_u32(12, 0x04030201U), kEncoding,
+  cases.push_back({"version 2", WithField(8, 4, 2), kVersion,
+                   "data file: unsupported version"});
+  cases.push_back({"version 0", WithField(8, 4, 0), kVersion,
+                   "data file: unsupported version"});
+  cases.push_back({"big-endian mark", WithField(12, 4, 0x04030201U), kEncoding,
                    "data file: foreign byte order"});
-  cases.push_back({"other mark", set_u32(12, 0x01020305U), kEncoding,
+  cases.push_back({"other mark", WithField(12, 4, 0x01020305U), kEncoding,
                    "data file: bad byte-order mark"});
-  cases.push_back({"length 71", set_length(71), kEncoding,
+  cases.push_back({"length 71", WithField(32, 8, 71), kEncoding,
                    "data file: length below minimum"});
-  cases.push_back({"length + 1", set_length(good.size() + 1), kEndOfFile,
+  return cases;
+}
+
+std::vector<DecodeCase> DecodeCases2() {
+  using enum ErrorCode;
+  const std::vector<std::byte> good = Image();
+  std::vector<DecodeCase> cases;
+  cases.push_back({"length + 1", WithField(32, 8, good.size() + 1), kEndOfFile,
                    "data file: truncated"});
-  cases.push_back({"length - 1", set_length(good.size() - 1), kEncoding,
+  cases.push_back({"length - 1", WithField(32, 8, good.size() - 1), kEncoding,
                    "data file: trailing bytes"});
   {
     std::vector<std::byte> cut(good.begin(), good.end() - 1);
     cases.push_back({"last byte cut", cut, kEndOfFile, "data file: truncated"});
     std::vector<std::byte> longer = good;
     longer.push_back(std::byte{0});
+    {
+      // The last byte of the trailer with its lowest bit flipped.
+      std::vector<std::byte> trailer = Image();
+      trailer.back() ^= std::byte{1};
+      cases.push_back(
+          {"trailer byte", trailer, kEncoding, "data file: checksum mismatch"});
+    }
     cases.push_back(
         {"one byte appended", longer, kEncoding, "data file: trailing bytes"});
   }
-  cases.push_back(
-      {"trailer byte",
-       with(good.size() - 1, static_cast<std::uint8_t>(
-                                 std::to_integer<unsigned>(good.back()) ^ 1U)),
-       kEncoding, "data file: checksum mismatch"});
-  cases.push_back({"payload byte", with(good.size() - 33, 7), kEncoding,
+  cases.push_back({"payload byte", WithByte(good.size() - 33, 7), kEncoding,
                    "data file: checksum mismatch"});
   cases.push_back(
-      {"kind 0", set_u32(16, 0), kEncoding, "data file: unknown kind"});
+      {"kind 0", WithField(16, 4, 0), kEncoding, "data file: unknown kind"});
   cases.push_back(
-      {"kind 5", set_u32(16, 5), kEncoding, "data file: unknown kind"});
-  cases.push_back({"reserved", set_u32(20, 1), kEncoding,
+      {"kind 5", WithField(16, 4, 5), kEncoding, "data file: unknown kind"});
+  cases.push_back({"reserved", WithField(20, 4, 1), kEncoding,
                    "data file: reserved field not zero"});
-  cases.push_back({"65536 attributes", set_u32(24, 65536), kEncoding,
+  cases.push_back({"65536 attributes", WithField(24, 4, 65536), kEncoding,
                    "data file: too many sections"});
-  cases.push_back({"65536 datasets", set_u32(28, 65536), kEncoding,
+  cases.push_back({"65536 datasets", WithField(28, 4, 65536), kEncoding,
                    "data file: too many sections"});
-  cases.push_back({"2 attributes stated", set_u32(24, 2), kEncoding,
+  cases.push_back({"2 attributes stated", WithField(24, 4, 2), kEncoding,
                    "data file: invalid name"});
-  cases.push_back({"2 datasets stated", set_u32(28, 2), kEncoding,
-                   "data file: section extends past the body"});
-  cases.push_back({"0 datasets stated", set_u32(28, 0), kEncoding,
-                   "data file: unused bytes in the body"});
-  cases.push_back({"name length past body", set_u32(40, 1000), kEncoding,
-                   "data file: section extends past the body"});
   return cases;
 }
 
-// Defects inside the body of a file whose header and checksum hold.
-std::vector<DecodeCase> BodyCases() {
+std::vector<DecodeCase> DecodeCases3() {
   using enum ErrorCode;
   std::vector<DecodeCase> cases;
+  cases.push_back({"2 datasets stated", WithField(28, 4, 2), kEncoding,
+                   "data file: section extends past the body"});
+  cases.push_back({"0 datasets stated", WithField(28, 4, 0), kEncoding,
+                   "data file: unused bytes in the body"});
+  cases.push_back({"name length past body", WithField(40, 4, 1000), kEncoding,
+                   "data file: section extends past the body"});
   cases.push_back(
       {"empty name",
        Body(1, 0, [](ImageBuilder& b) { b.Name("").U32(1).I64(1); }), kEncoding,
@@ -489,6 +495,12 @@ std::vector<DecodeCase> BodyCases() {
       {"text with newline",
        Body(1, 0, [](ImageBuilder& b) { b.Name("a").U32(3).Name("x\n"); }),
        kEncoding, "data file: invalid text"});
+  return cases;
+}
+
+std::vector<DecodeCase> DecodeCases4() {
+  using enum ErrorCode;
+  std::vector<DecodeCase> cases;
   cases.push_back(
       {"text with byte 0x7f",
        Body(1, 0, [](ImageBuilder& b) { b.Name("a").U32(3).Name("\x7f"); }),
@@ -515,6 +527,11 @@ std::vector<DecodeCase> BodyCases() {
       {"element type 0",
        Body(0, 1,
             [](ImageBuilder& b) { b.Name("d").U32(0).U32(0).U64(1).U8(0); }),
+       kEncoding, "data file: unknown element type"});
+  cases.push_back(
+      {"element type 257",
+       Body(0, 1,
+            [](ImageBuilder& b) { b.Name("d").U32(257).U32(0).U64(1).U8(0); }),
        kEncoding, "data file: unknown element type"});
   cases.push_back(
       {"element type 9",
@@ -551,6 +568,12 @@ std::vector<DecodeCase> BodyCases() {
               b.Name("d").U32(1).U32(2).U64(UINT64_C(1) << 62U).U64(2).U64(0);
             }),
        kEncoding, "data file: element count overflows"});
+  return cases;
+}
+
+std::vector<DecodeCase> DecodeCases5() {
+  using enum ErrorCode;
+  std::vector<DecodeCase> cases;
   cases.push_back(
       {"bytes 2^60 * 8",
        Body(0, 1,
@@ -590,9 +613,12 @@ std::vector<DecodeCase> BodyCases() {
 
 TEST(DataContainer, DecoderRefusesEachDefectByName) {
   ASSERT_TRUE(DecodeDataFile(Image()).ok());
-  std::vector<DecodeCase> cases = HeaderCases();
-  for (DecodeCase& c : BodyCases()) {
-    cases.push_back(std::move(c));
+  std::vector<DecodeCase> cases;
+  for (auto* make : {&DecodeCases1, &DecodeCases2, &DecodeCases3, &DecodeCases4,
+                     &DecodeCases5}) {
+    for (DecodeCase& c : make()) {
+      cases.push_back(std::move(c));
+    }
   }
   for (const DecodeCase& c : cases) {
     const Result<DataFile> file = DecodeDataFile(c.image);

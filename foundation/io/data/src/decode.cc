@@ -134,7 +134,9 @@ Status GetDatasetShape(Reader& reader, Dataset& dataset) {
   if (!reader.Get(type)) {
     return PastBody();
   }
-  const std::size_t size = ElementSize(static_cast<ElementType>(type));
+  // Values above 255 do not fit ElementType: compare before converting.
+  const std::size_t size =
+      type > 0xFFU ? 0 : ElementSize(static_cast<ElementType>(type));
   if (size == 0) {
     return Encoding("data file: unknown element type");
   }

@@ -12,7 +12,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -290,7 +289,7 @@ Result<std::size_t> EncodedSize(const DataFile& file) noexcept {
     }
   }
   for (const Dataset& dataset : file.datasets) {
-    if (!add(4 + dataset.name.size() + 8 + 8 * dataset.extents.size() + 8) ||
+    if (!add(4 + dataset.name.size() + 8 + (8 * dataset.extents.size()) + 8) ||
         !add(dataset.bytes.size())) {
       return Status(ErrorCode::kOverflow, "data file: file too large");
     }
