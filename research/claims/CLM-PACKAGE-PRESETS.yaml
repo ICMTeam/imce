@@ -35,9 +35,13 @@ statement: |-
   cache variable of the table in the configured cache. imce-cuda is written, compared and
   listed, not configured, built or run: the test hosts have no CUDA toolchain the presets
   accept; that run is owed to the M1 layer-end round. In unrecorded trials on the remote
-  test host (no recorded result covers them), imce-asan, imce-ubsan, imce-coverage and
-  imce-openmp built the whole tree and ran the package and foundation tests, the package
-  tests passing; imce-tsan and imce-lsan stopped at linking imce.foundation.core.allocation_test,
+  test host (no recorded result covers them), imce-asan (at commit 40c2ffe, before the
+  component case x-NOTFOUND existed), imce-ubsan, imce-coverage and imce-openmp (at commit
+  3797fc0) built the whole tree and ran the package and foundation tests. The package tests
+  passed under imce-asan; under the other three, imce.package.components failed on the
+  request REQUIRED COMPONENTS x-NOTFOUND (a defect of IMCEConfig.cmake.in fixed afterwards,
+  at afb4a2d) and the other package tests passed; these presets were not run again after
+  the fix. imce-tsan and imce-lsan stopped at linking imce.foundation.core.allocation_test,
   a test of another node whose replaced operator new and delete the ThreadSanitizer and
   LeakSanitizer runtimes also define. The claim does not say that the test suite passes,
   or that the tree builds, in any of these presets.
