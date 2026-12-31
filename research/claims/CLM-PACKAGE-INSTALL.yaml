@@ -1,0 +1,46 @@
+kind: Claim
+id: CLM-PACKAGE-INSTALL
+context: CTX-F-PACKAGE
+acceptance: A1
+statement: |-
+  Route. A plain configure of IMCE has no install rule of IMCE (imce.package.no_route:
+  a tree configured without the route installs no file). Install and export are reached
+  today only by naming cmake/package/ImcePackage.cmake as the project include of IMCE,
+  -DCMAKE_PROJECT_IMCE_INCLUDE=<source>/cmake/package/ImcePackage.cmake, at the configure
+  of IMCE itself or of a project that adds the IMCE source tree with add_subdirectory().
+  The file defers its rules with cmake_language(DEFER) to the end of the IMCE root
+  directory (CMAKE_PROJECT_<name>_INCLUDE needs CMake 3.15 and DEFER 3.19; the repository
+  requires 3.25 and the recorded runs used 4.4.4). Including the module from the root
+  CMakeLists.txt, so that every configure has the rules, is owed to the M1 layer-end
+  change, which reopens CTX-BUILD.
+
+  With the route, the tests imce.package.* below pass on the remote test host in cpu-debug
+  and cpu-release with g++-15 and clang++-21. Each nested project they configure uses
+  the outer tree's compiler, build type and Ninja, with default IMCE options; all files
+  are written below the test's build directory.
+
+  | Test | What it shows |
+  |---|---|
+  | install | an IMCE tree configured with the route and BUILD_TESTING=OFF, built and installed with cmake --install into an empty prefix, installs exactly: lib/libimce_<layer>.a for each layer of the build's IMCE_LAYER_ORDER (foundation, kernels, solvers, engine), lib/cmake/IMCE/IMCEConfig.cmake, IMCEConfigVersion.cmake, IMCETargets.cmake and IMCETargets-<build type>.cmake, and otherwise only headers include/imce/**.h; the imported targets of IMCETargets.cmake are IMCE::<layer> for each layer of IMCE_LAYER_ORDER and IMCE::nlohmann_json (the header-only dependency the archive of foundation names as a link item), compared with the build's layer list; no installed file other than the archives contains the source directory, the outer build directory or the test's scratch directory as text (the archives are not scanned: their debug information names the source files); configuring the tree again leaves cmake_install.cmake byte for byte unchanged, with one install rule of IMCETargets.cmake, and a second install gives the same file list |
+  | no_route | the same configure without the route, installed into an empty prefix, installs no file |
+  | find_package | a copy of the installation in another prefix serves a consumer project (tests/package/consumer) that calls find_package(IMCE 0.1 REQUIRED COMPONENTS foundation kernels solvers engine), finds the copy (IMCE_DIR), links IMCE::engine with -Wall -Wextra -Werror, includes the four umbrella headers, builds, and runs printing exactly "imce consumer: ok": the four layer indices are 0 to 3, and ParseJson of {"b":1,"a":0.5} written back by WriteJson gives {"a":0.5,"b":1} |
+  | subdirectory | the same consumer adding the IMCE source tree with add_subdirectory(... EXCLUDE_FROM_ALL) and the route, with IMCE's BUILD_TESTING on, builds and runs with the same output, and cmake --install of its IMCE build directory with --component IMCE gives the same file list as test install (CMake leaves the install scripts of an EXCLUDE_FROM_ALL directory out of the top-level one, so the consumer's own cmake --install does not install IMCE) |
+  | components | 13 find_package(IMCE ...) requests, each in a fresh project, with the printed IMCE_FOUND and IMCE_<component>_FOUND or the error: no components, all four layers, one layer, version 0.1 and 0.1.0 EXACT found; OPTIONAL_COMPONENTS cuda openmp found with both components not found; COMPONENTS engine bogus not found with "IMCE has no component bogus."; COMPONENTS cuda not found with "IMCE was built without the component cuda."; REQUIRED with bogus, with cufft and lapack, and with x and openmp fails naming each; versions 0.2 and 1.0 fail as incompatible with 0.1.0 (SameMinorVersion) |
+  | fftw | a configure with the route and IMCE_WITH_FFTW=ON fails with "ImcePackage: a build with IMCE_WITH_FFTW=ON cannot be installed" |
+
+  Components. The layers foundation, kernels, solvers and engine are always present.
+  The optional components cuda, cublas, cusolver, cusparse, cufft, openmp and lapack
+  are present when the build had IMCE_RUNTIME_CUDA, IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER,
+  IMCE_WITH_CUSPARSE, IMCE_WITH_CUFFT, IMCE_WITH_OPENMP or IMCE_WITH_LAPACK on, and
+  IMCEConfig.cmake then calls find_dependency for CUDAToolkit, OpenMP (CXX) or LAPACK;
+  the tests show their absence in default builds only. An installation built with a
+  CUDA component and its consumers were not built or run (no CUDA toolchain the presets
+  accept on the test hosts); that run is owed to the M1 layer-end round.
+
+  The claim is what these tests show in the environment of the recorded runs; it is
+  not a statement about other generators, compilers, options or platforms.
+status: proposed
+inputs:
+- cmake/package
+- tests/package
+evidence: []

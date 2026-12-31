@@ -1,0 +1,57 @@
+kind: Claim
+id: CLM-PACKAGE-PRESETS
+context: CTX-F-PACKAGE
+acceptance: A2
+statement: |-
+  Presets. cmake/package/presets.json (presets version 6) defines configure, build and
+  test presets:
+
+  | Preset | Inherits | Adds |
+  |---|---|---|
+  | imce-asan | clang-debug | -fsanitize=address -fno-omit-frame-pointer (compile), -fsanitize=address (link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 |
+  | imce-ubsan | clang-debug | -fsanitize=undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer, -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |
+  | imce-tsan | clang-debug | -fsanitize=thread; TSAN_OPTIONS=halt_on_error=1 |
+  | imce-lsan | clang-debug | -fsanitize=leak; LSAN_OPTIONS=exitcode=23 |
+  | imce-coverage | gcc-debug | --coverage (compile and link) |
+  | imce-openmp | gcc-release | IMCE_WITH_OPENMP=ON |
+  | imce-cuda | cuda-gcc-release | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE and IMCE_WITH_CUFFT ON |
+
+  Each test preset inherits per-configuration (labels once and docs left out). The file
+  includes the root CMakePresets.json, whose presets it inherits. It is reached today
+  through a CMakeUserPresets.json in the source directory containing {"version": 6,
+  "include": ["cmake/package/presets.json"]} (the file name is ignored by Git); the
+  include from the root CMakePresets.json is owed to the M1 layer-end change, which
+  must then remove the include of the root file from presets.json (an include cycle).
+  imce.package.presets makes a view of the repository (a directory of symbolic links
+  to its top-level entries) with that CMakeUserPresets.json, below its build directory,
+  checks that cmake --list-presets=all lists the seven presets, and configures each
+  preset but imce-cuda with BUILD_TESTING=OFF, checking the cache entry the preset sets
+  (the CMAKE_CXX_FLAGS of the sanitizer and coverage presets, IMCE_WITH_OPENMP of
+  imce-openmp). imce-cuda is written and listed, not configured, built or run: the test
+  hosts have no CUDA toolchain the presets accept; that run is owed to the M1 layer-end
+  round. The sanitizer, coverage and OpenMP presets were also built, with the package
+  and foundation tests run, in unrecorded trials on the remote test host; no recorded
+  result covers those builds.
+
+  Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
+  461 strong global symbols (types T, D, B and R of nm --format=posix, mangled), written
+  on 2027-01-01 from this installation (the symbols common to the four configurations
+  below; Debug and Release agree for each compiler, and clang++ additionally defines
+  some typeinfo symbols as strong ones). In cpu-debug and cpu-release with g++-15 and
+  clang++-21 on the remote test host, on the installation of imce.package.install:
+  imce.package.headers passes when every baseline header is installed and every installed
+  header compiles alone (one translation unit per header including only it, C++20,
+  -Wall -Wextra -Werror, against IMCE::engine of the installation); imce.package.symbols
+  passes when the four archives define every baseline symbol (strong, global, defined);
+  both list what was added since the baseline and do not refuse it. imce.package.headers_refused
+  and imce.package.symbols_refused show each check failing, naming the entry, when the
+  baseline holds one entry the installation lacks (imce/foundation/no_such_header.h,
+  _ZN4imce13NoSuchSymbolEv). The baselines detect removals, not signature changes of
+  inline or template code, and bind to those compilers and the default options.
+
+  The claim is what these tests show in the environment of the recorded runs.
+status: proposed
+inputs:
+- cmake/package
+- tests/package
+evidence: []
