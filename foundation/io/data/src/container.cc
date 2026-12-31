@@ -35,13 +35,18 @@ Result<std::uint64_t> CountElements(std::span<const std::int64_t> extents,
   if (extents.size() > kMaximumRank) {
     return Status(ErrorCode::kShape, "data file: rank above 8");
   }
-  std::uint64_t count = 1;
+  bool empty = false;
   for (const std::int64_t extent : extents) {
     if (extent < 0 || static_cast<std::uint64_t>(extent) > kMaximumExtent) {
       return Status(ErrorCode::kShape, "data file: extent out of range");
     }
-    const auto e = static_cast<std::uint64_t>(extent);
-    if (e != 0 && count > kMaximumExtent / e) {
+    empty = empty || extent == 0;
+  }
+  // A zero extent anywhere makes the dataset empty, whatever the others.
+  std::uint64_t count = empty ? 0 : 1;
+  for (std::size_t i = 0; !empty && i < extents.size(); ++i) {
+    const auto e = static_cast<std::uint64_t>(extents[i]);
+    if (count > kMaximumExtent / e) {
       return Status(ErrorCode::kOverflow, "data file: element count overflows");
     }
     count *= e;

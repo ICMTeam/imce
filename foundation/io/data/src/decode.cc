@@ -147,8 +147,8 @@ Status GetDatasetShape(Reader& reader, Dataset& dataset) {
   if (rank > kMaximumRank) {
     return Encoding("data file: rank above 8");
   }
-  std::uint64_t count = 1;
   dataset.extents.resize(rank);
+  bool empty = false;
   for (std::int64_t& extent : dataset.extents) {
     std::uint64_t value = 0;
     if (!reader.Get(value)) {
@@ -157,11 +157,17 @@ Status GetDatasetShape(Reader& reader, Dataset& dataset) {
     if (value > kMaximumExtent) {
       return Encoding("data file: extent out of range");
     }
-    if (value != 0 && count > kMaximumExtent / value) {
+    empty = empty || value == 0;
+    extent = static_cast<std::int64_t>(value);
+  }
+  // A zero extent anywhere makes the dataset empty, whatever the others.
+  std::uint64_t count = empty ? 0 : 1;
+  for (std::size_t i = 0; !empty && i < dataset.extents.size(); ++i) {
+    const auto value = static_cast<std::uint64_t>(dataset.extents[i]);
+    if (count > kMaximumExtent / value) {
       return Encoding("data file: element count overflows");
     }
     count *= value;
-    extent = static_cast<std::int64_t>(value);
   }
   if (count > kMaximumExtent / size) {
     return Encoding("data file: element count overflows");

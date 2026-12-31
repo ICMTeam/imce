@@ -6,10 +6,12 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <bit>
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <initializer_list>
 #include <span>
 #include <string>
 #include <string_view>
@@ -45,6 +47,52 @@ DataFile Frame(std::int64_t step) {
   return file;
 }
 
+// The data file of Frame(step), built field by field from the layout of
+// container.h (not by the encoder under test).
+std::vector<std::byte> FrameImage(std::int64_t step) {
+  data_test::ImageBuilder b;
+  b.Header(4, 1, 1);
+  b.Name("step").U32(1).I64(step);
+  b.Name("x").U32(6).U32(1).U64(2).U64(16);
+  b.U64(std::bit_cast<std::uint64_t>(static_cast<double>(step)));
+  b.U64(UINT64_C(0x8000000000000000));
+  return b.Finish();
+}
+
+// A stream image of the frames `steps`, built by hand.
+std::vector<std::byte> StreamImage(std::initializer_list<std::int64_t> steps) {
+  std::vector<std::byte> image = FromHex(kHeaderHex);
+  for (const std::int64_t step : steps) {
+    const std::vector<std::byte> frame = FrameImage(step);
+    for (std::size_t i = 0; i < 8; ++i) {
+      image.push_back(
+          static_cast<std::byte>((frame.size() >> (8 * i)) & 0xFFU));
+    }
+    image.insert(image.end(), frame.begin(), frame.end());
+  }
+  return image;
+}
+
+// Checks that `file` holds the values of Frame(step), field by field.
+void ExpectFrame(const DataFile& file, std::int64_t step) {
+  EXPECT_EQ(file.kind, DataFileKind::kCollection);
+  ASSERT_EQ(file.attributes.size(), 1U);
+  EXPECT_EQ(file.attributes[0].name, "step");
+  EXPECT_EQ(file.attributes[0].type, AttributeType::kInteger);
+  EXPECT_EQ(file.attributes[0].integer, step);
+  ASSERT_EQ(file.datasets.size(), 1U);
+  EXPECT_EQ(file.datasets[0].name, "x");
+  EXPECT_EQ(file.datasets[0].type, ElementType::kFloat64);
+  EXPECT_EQ(file.datasets[0].extents, std::vector<std::int64_t>{2});
+  std::vector<double> values;
+  ASSERT_TRUE(DatasetValues(file.datasets[0], values).ok());
+  ASSERT_EQ(values.size(), 2U);
+  EXPECT_EQ(std::bit_cast<std::uint64_t>(values[0]),
+            std::bit_cast<std::uint64_t>(static_cast<double>(step)));
+  EXPECT_EQ(std::bit_cast<std::uint64_t>(values[1]),
+            UINT64_C(0x8000000000000000));
+}
+
 TEST(AppendStream, LayoutIsHeaderThenLengthPrefixedDataFiles) {
   const TemporaryDirectory directory;
   const std::filesystem::path path = directory.path() / "s";
@@ -53,14 +101,14 @@ TEST(AppendStream, LayoutIsHeaderThenLengthPrefixedDataFiles) {
   EXPECT_EQ(data_test::ReadRaw(path), FromHex(kHeaderHex));
   ASSERT_TRUE(stream->Append(Frame(7)).ok());
   ASSERT_TRUE(stream->Close().ok());
-  std::vector<std::byte> expected = FromHex(kHeaderHex);
-  const std::vector<std::byte> frame = *EncodeDataFile(Frame(7));
-  for (std::size_t i = 0; i < 8; ++i) {
-    expected.push_back(
-        static_cast<std::byte>((frame.size() >> (8 * i)) & 0xFFU));
-  }
-  expected.insert(expected.end(), frame.begin(), frame.end());
-  EXPECT_EQ(data_test::ReadRaw(path), expected);
+  EXPECT_EQ(data_test::ReadRaw(path), StreamImage({7}));
+  // The hand-built image reads back as the frame's values.
+  data_test::WriteRaw(path, StreamImage({7, -1}));
+  const Result<std::vector<DataFile>> frames = ReadAppendStream(path, kLimit);
+  ASSERT_TRUE(frames.ok()) << frames.status().message();
+  ASSERT_EQ(frames->size(), 2U);
+  ExpectFrame((*frames)[0], 7);
+  ExpectFrame((*frames)[1], -1);
 }
 
 TEST(AppendStream, FramesAccumulateAcrossReopenings) {
@@ -89,9 +137,9 @@ TEST(AppendStream, FramesAccumulateAcrossReopenings) {
   ASSERT_TRUE(frames.ok()) << frames.status().message();
   ASSERT_EQ(frames->size(), 5U);
   for (std::size_t i = 0; i < 5; ++i) {
-    EXPECT_EQ(*EncodeDataFile((*frames)[i]),
-              *EncodeDataFile(Frame(static_cast<std::int64_t>(i))));
+    ExpectFrame((*frames)[i], static_cast<std::int64_t>(i));
   }
+  EXPECT_EQ(data_test::ReadRaw(path), StreamImage({0, 1, 2, 3, 4}));
   // An empty stream reads as no frame.
   const std::filesystem::path empty = directory.path() / "e";
   ASSERT_TRUE(CreateAppendStream(empty).ok());
@@ -110,11 +158,61 @@ TEST(AppendStream, CreateRefusesAnExistingFile) {
   EXPECT_EQ(data_test::ReadRaw(path), FromHex(kHeaderHex));
   EXPECT_EQ(CreateAppendStream("").status().code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(CreateAppendStream(std::string("a\0b", 3)).status().code(),
-            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(
+      CreateAppendStream(directory.path().native() + std::string("/a\0b", 4))
+          .status()
+          .code(),
+      ErrorCode::kInvalidArgument);
   EXPECT_EQ(CreateAppendStream(directory.path() / "no" / "s").status().code(),
             ErrorCode::kIo);
   EXPECT_EQ(directory.Names(), std::vector<std::string>{"s"});
+}
+
+// A failed header write (stopped by the file-size limit) removes the file.
+TEST(AppendStream, CreateRemovesTheFileWhenTheHeaderFails) {
+  const TemporaryDirectory directory;
+  const std::filesystem::path path = directory.path() / "s";
+  {
+    const data_test::FileSizeLimit limit(8);
+    ASSERT_TRUE(limit.ok());
+    const Result<AppendStream> created = CreateAppendStream(path);
+    EXPECT_EQ(created.status().code(), ErrorCode::kIo);
+    EXPECT_EQ(created.status().native_code(), EFBIG);
+    EXPECT_EQ(created.status().message(),
+              "append stream: the header cannot be written");
+  }
+  EXPECT_TRUE(directory.Names().empty());
+}
+
+// Two streams on one file: an append through the stream that did not see
+// the other's frame is refused before it writes, so a failed append (which
+// cuts the file back) cannot remove the other stream's frame.
+TEST(AppendStream, AStaleStreamIsRefusedAndCutsNothing) {
+  const TemporaryDirectory directory;
+  const std::filesystem::path path = directory.path() / "s";
+  Result<AppendStream> a = CreateAppendStream(path);
+  ASSERT_TRUE(a.ok());
+  Result<AppendStream> b = OpenAppendStream(path, kLimit);
+  ASSERT_TRUE(b.ok());
+  ASSERT_TRUE(a->Append(Frame(1)).ok());
+  const std::vector<std::byte> before = data_test::ReadRaw(path);
+  EXPECT_EQ(before, StreamImage({1}));
+  {
+    const data_test::FileSizeLimit limit(before.size() + 20);
+    ASSERT_TRUE(limit.ok());
+    const Status stale = b->Append(Frame(2));
+    EXPECT_EQ(stale.code(), ErrorCode::kInvalidState);
+    EXPECT_EQ(stale.message(),
+              "append stream: the file changed since the last append");
+  }
+  EXPECT_EQ(data_test::ReadRaw(path), before);
+  EXPECT_EQ(b->Append(Frame(2)).code(), ErrorCode::kInvalidState);
+  EXPECT_EQ(data_test::ReadRaw(path), before);
+  EXPECT_EQ(b->frames(), 0);
+  ASSERT_TRUE(a->Append(Frame(3)).ok());
+  ASSERT_TRUE(a->Close().ok());
+  ASSERT_TRUE(b->Close().ok());
+  EXPECT_EQ(data_test::ReadRaw(path), StreamImage({1, 3}));
 }
 
 // A valid stream of two frames.
@@ -132,7 +230,8 @@ TEST(AppendStream, ReaderRefusesEachDefectByName) {
   const TemporaryDirectory directory;
   const std::filesystem::path path = directory.path() / "s";
   const std::vector<std::byte> good = TwoFrames(path);
-  const std::size_t first_frame = 8 + EncodeDataFile(Frame(1))->size();
+  ASSERT_EQ(good, StreamImage({1, 2}));
+  const std::size_t first_frame = 8 + FrameImage(1).size();
   struct Case {
     std::string label;
     std::vector<std::byte> bytes;
@@ -248,11 +347,15 @@ TEST(AppendStream, FailedAppendLeavesTheEarlierFrames) {
   ASSERT_TRUE(reopened.ok());
   DataFile invalid = Frame(4);
   invalid.datasets.push_back(invalid.datasets[0]);
+  const std::vector<std::byte> two = data_test::ReadRaw(path);
+  EXPECT_EQ(two, StreamImage({1, 3}));
   EXPECT_EQ(reopened->Append(invalid).code(), ErrorCode::kInvalidArgument);
   EXPECT_EQ(reopened->frames(), 2);
-  const std::vector<std::byte> after = data_test::ReadRaw(path);
+  EXPECT_EQ(data_test::ReadRaw(path), two);
+  // The stream stays usable after the refusal.
+  ASSERT_TRUE(reopened->Append(Frame(5)).ok());
   ASSERT_TRUE(reopened->Close().ok());
-  EXPECT_EQ(data_test::ReadRaw(path), after);
+  EXPECT_EQ(data_test::ReadRaw(path), StreamImage({1, 3, 5}));
 }
 
 }  // namespace

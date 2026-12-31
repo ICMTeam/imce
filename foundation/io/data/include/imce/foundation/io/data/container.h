@@ -132,7 +132,11 @@ struct DataAttribute {
  *
  * Make one with MakeDataset() and read its elements with
  * DatasetValues(); both check the element type and that `bytes` holds
- * exactly the product of the extents elements.
+ * exactly the product of the extents elements. Every extent is checked
+ * first; a zero extent then makes the product 0 whatever the other
+ * extents (so the order of the extents does not decide a refusal), and
+ * only a product of nonzero extents can overflow. The decoder counts
+ * alike.
  * @ingroup imce_foundation
  */
 struct Dataset {

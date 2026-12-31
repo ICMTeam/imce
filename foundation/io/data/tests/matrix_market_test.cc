@@ -252,6 +252,53 @@ TEST(MatrixMarket, EntryCountIsCheckedAgainstTheText) {
   EXPECT_EQ(a.status().message(), "Matrix Market: missing entries");
 }
 
+// The writer accepts exactly the entry counts the reader accepts: every
+// position (repeated positions allowed) of a general and of a symmetric
+// matrix is written and read back.
+TEST(MatrixMarket, WriterAndReaderAgreeOnTheEntryLimit) {
+  MatrixMarketMatrix general;
+  general.rows = 1;
+  general.columns = 2;
+  general.row_indices = {0, 0};
+  general.column_indices = {0, 0};
+  general.values = {1.0, 2.0};
+  MatrixMarketMatrix symmetric;
+  symmetric.symmetry = MatrixMarketSymmetry::kSymmetric;
+  symmetric.rows = 2;
+  symmetric.columns = 2;
+  symmetric.row_indices = {1, 1, 1};
+  symmetric.column_indices = {0, 0, 1};
+  symmetric.values = {1.0, 2.0, 3.0};
+  for (const MatrixMarketMatrix& m : {general, symmetric}) {
+    const Result<std::string> text = FormatMatrixMarket(m);
+    ASSERT_TRUE(text.ok()) << text.status().message();
+    const Result<MatrixMarketMatrix> read = ParseMatrixMarket(*text);
+    ASSERT_TRUE(read.ok()) << read.status().message();
+    EXPECT_EQ(read->row_indices, m.row_indices);
+    EXPECT_EQ(read->column_indices, m.column_indices);
+    EXPECT_EQ(read->values, m.values);
+  }
+  EXPECT_EQ(*FormatMatrixMarket(general),
+            "%%MatrixMarket matrix coordinate real general\n1 2 2\n"
+            "1 1 1\n1 1 2\n");
+  // One entry more than the positions: the reader refuses it, as the
+  // writer does (WriterRefusesEachDefectByName).
+  const Result<MatrixMarketMatrix> over = ParseMatrixMarket(
+      "%%MatrixMarket matrix coordinate real general\n1 2 3\n"
+      "1 1 1\n1 1 2\n1 1 3\n");
+  EXPECT_EQ(over.status().message(), "Matrix Market: size out of range");
+  const Result<MatrixMarketMatrix> over_symmetric = ParseMatrixMarket(
+      "%%MatrixMarket matrix coordinate real symmetric\n2 2 4\n"
+      "2 1 1\n2 1 2\n2 2 3\n1 1 4\n");
+  EXPECT_EQ(over_symmetric.status().message(),
+            "Matrix Market: size out of range");
+  general.values.push_back(3.0);
+  general.row_indices.push_back(0);
+  general.column_indices.push_back(1);
+  EXPECT_EQ(FormatMatrixMarket(general).status().message(),
+            "Matrix Market: size out of range");
+}
+
 TEST(MatrixMarket, WriterRefusesEachDefectByName) {
   using enum ErrorCode;
   MatrixMarketMatrix good;
@@ -283,6 +330,9 @@ TEST(MatrixMarket, WriterRefusesEachDefectByName) {
       {"array symmetric", edited([](MatrixMarketMatrix& m) {
          m.format = MatrixMarketFormat::kArray;
          m.symmetry = MatrixMarketSymmetry::kSymmetric;
+         m.row_indices.clear();
+         m.column_indices.clear();
+         m.values = {1, 2, 2, 3};
        }),
        kUnsupported, "Matrix Market: array symmetric"},
       {"rows -1", edited([](MatrixMarketMatrix& m) { m.rows = -1; }), kShape,
@@ -296,6 +346,19 @@ TEST(MatrixMarket, WriterRefusesEachDefectByName) {
          m.columns = 3;
        }),
        kShape, "Matrix Market: not square"},
+      {"5 entries in 2 x 2", edited([](MatrixMarketMatrix& m) {
+         m.row_indices = {0, 0, 1, 1, 1};
+         m.column_indices = {0, 1, 0, 1, 1};
+         m.values = {1, 2, 3, 4, 5};
+       }),
+       kShape, "Matrix Market: size out of range"},
+      {"4 symmetric entries in 2 x 2", edited([](MatrixMarketMatrix& m) {
+         m.symmetry = MatrixMarketSymmetry::kSymmetric;
+         m.row_indices = {0, 1, 1, 1};
+         m.column_indices = {0, 0, 1, 1};
+         m.values = {1, 2, 3, 4};
+       }),
+       kShape, "Matrix Market: size out of range"},
       {"index lengths",
        edited([](MatrixMarketMatrix& m) { m.row_indices.push_back(0); }),
        kShape, "Matrix Market: index vectors"},

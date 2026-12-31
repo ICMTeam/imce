@@ -378,7 +378,9 @@ struct Simulation {
     step = checkpoint.step;
     time = checkpoint.time;
     std::vector<std::uint64_t> r;
+    bool has_u = false;
     for (const Dataset& d : checkpoint.state) {
+      has_u = has_u || d.name == "u";
       if (d.name == "u" && !DatasetValues(d, u).ok()) {
         return false;
       }
@@ -386,7 +388,7 @@ struct Simulation {
         return false;
       }
     }
-    if (r.size() != 1) {
+    if (r.size() != 1 || !has_u) {
       return false;
     }
     random = r[0];
@@ -468,13 +470,13 @@ TEST(Checkpoint, KeepsStepTimeAndStateBits) {
   ASSERT_EQ(read->state.size(), 1U);
   EXPECT_EQ(read->state[0].bytes, checkpoint.state[0].bytes);
   EXPECT_EQ(read->state[0].bytes, FromHex("000000800100807f"));
-  // A refused write keeps the earlier checkpoint whole.
+  // A refused write keeps the earlier checkpoint byte for byte.
+  const std::vector<std::byte> before = data_test::ReadRaw(path);
   checkpoint.state.push_back(checkpoint.state[0]);
   EXPECT_EQ(WriteCheckpoint(path, checkpoint).code(),
             ErrorCode::kInvalidArgument);
-  const Result<Checkpoint> again = ReadCheckpoint(path, kLimit);
-  ASSERT_TRUE(again.ok());
-  EXPECT_EQ(again->state.size(), 1U);
+  EXPECT_EQ(data_test::ReadRaw(path), before);
+  EXPECT_EQ(directory.Names(), std::vector<std::string>{"c"});
 }
 
 TEST(Checkpoint, RefusesEachDefectByName) {

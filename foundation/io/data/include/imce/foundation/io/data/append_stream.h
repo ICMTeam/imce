@@ -78,10 +78,15 @@ class AppendStream final {
    * @brief Appends `file` as one frame and flushes it to the device.
    * @param[in] file The frame's contents.
    * @return OK; kInvalidState for a closed stream; the failures of
-   *   EncodeDataFile() (nothing is written); kIo (provider "system") when
-   *   a write or the flush fails, after cutting the file back to its
-   *   earlier length. If that cut fails too, the stream is closed and the
-   *   file may hold a partial frame.
+   *   EncodeDataFile() (nothing is written); kInvalidState "append stream:
+   *   the file changed since the last append" when the file's size is not
+   *   the one this stream left (another stream appended, or the file was
+   *   cut; nothing is written), so the cut-back below never removes bytes
+   *   this stream did not write when the file is not changed between this
+   *   check and the cut; kIo (provider "system") when the size cannot be
+   *   read, or when a write or the flush fails, after cutting the file
+   *   back to its earlier length. If that cut fails too, the stream is
+   *   closed and the file may hold a partial frame.
    */
   [[nodiscard]] Status Append(const DataFile& file) noexcept;
 

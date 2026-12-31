@@ -113,6 +113,31 @@ TEST(Vtk, WritesTheExpectedUnstructuredFile) {
             "SCALARS id double 1\n"
             "LOOKUP_TABLE default\n"
             "0\n1\n2\n");
+  // Four components (the largest accepted), written to a file.
+  const std::vector<VtkField> four = {
+      {"q", 4, {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, -12}}};
+  constexpr std::string_view kFourText =
+      "# vtk DataFile Version 3.0\n"
+      "mesh\n"
+      "ASCII\n"
+      "DATASET UNSTRUCTURED_GRID\n"
+      "POINTS 5 double\n"
+      "0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n"
+      "CELLS 3 14\n"
+      "3 0 1 2\n"
+      "4 0 1 3 2\n"
+      "4 0 1 2 4\n"
+      "CELL_TYPES 3\n"
+      "5\n9\n10\n"
+      "CELL_DATA 3\n"
+      "SCALARS q double 4\n"
+      "LOOKUP_TABLE default\n"
+      "1 2 3 4\n5 6 7 8\n9 10 11 -12\n";
+  EXPECT_EQ(*FormatVtk("mesh", Mesh(), {}, four), kFourText);
+  const TemporaryDirectory directory;
+  const std::filesystem::path path = directory.path() / "m.vtk";
+  ASSERT_TRUE(WriteVtkFile(path, "mesh", Mesh(), {}, four).ok());
+  EXPECT_EQ(*ReadTextFile(path, 10000), kFourText);
 }
 
 TEST(Vtk, EveryCellTypeHasItsNumberAndNodeCount) {

@@ -208,6 +208,18 @@ Status AppendStream::Append(const DataFile& file) noexcept {
   if (!bytes.ok()) {
     return bytes.status();
   }
+  // Another stream (or anything else) that changed the file since this
+  // stream's last append would lose its bytes to the cut-back below.
+  struct stat status{};
+  if (::fstat(descriptor_, &status) != 0) {
+    return internal_foundation_io_data::SystemError(
+        "append stream: the file cannot be examined", errno);
+  }
+  if (status.st_size < 0 ||
+      static_cast<std::uint64_t>(status.st_size) != length_) {
+    return Status(ErrorCode::kInvalidState,
+                  "append stream: the file changed since the last append");
+  }
   std::array<std::byte, internal_foundation_io_data::kFrameLengthBytes>
       length{};
   static_cast<void>(EncodeLittleEndian(

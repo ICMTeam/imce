@@ -2,55 +2,74 @@ kind: Claim
 id: CLM-DATAIO-FILES
 context: CTX-F-DATAIO
 acceptance: A1
-statement: 'foundation/io/data writes and reads these files, on the host, each written atomically
-  (WriteFileAtomically(): a new file in the same directory, flushed with fsync and renamed
-  over the path, then the directory flushed): (1) the IMCE data file of container.h, version
-  1, little-endian on every host, a kind, named attributes (int64, the bits of a double, printable
-  text) and named datasets of the element types uint8, int32, int64, uint64, float, double,
-  Complex<float> and Complex<double> with rank 0 to 8 and extents in [0, 2^62], closed by
-  the SHA-256 of the preceding bytes; on it, versioned binary array files (kind 1) and CSR
-  sparse-matrix files with double values (kind 2) of data_files.h; (2) append streams (append_stream.h):
-  a versioned header and length-prefixed data files appended one per Append() and flushed
-  with fsync; (3) CSV tables of named double columns (csv.h); (4) Matrix Market files of real
-  matrices, coordinate general, coordinate symmetric and array general (matrix_market.h);
-  (5) VTK legacy files, version 3.0 ASCII, of rectilinear and unstructured grids (vertex,
-  line, triangle, quad, tetra, hexahedron, wedge, pyramid) with point and cell data of 1 to
-  4 components, written only (vtk.h). HDF5 is not provided by this node''s build: no HDF5
-  reader or writer exists yet, and IMCE_WITH_HDF5 (ADR 0016, default OFF) stops the configuration
+statement: 'foundation/io/data writes and reads these files on the host. Every whole-file
+  writer (data, array, CSR, checkpoint, CSV, Matrix Market and VTK files) writes atomically
+  with WriteFileAtomically(): a new file in the same directory, flushed with fsync and renamed
+  over the path, then the directory flushed. Append streams are not replaced atomically: they
+  grow in place, as stated in (2). (1) the IMCE data file of container.h, version 1, little-endian
+  on every host, a kind, named attributes (int64, the bits of a double, printable text) and
+  named datasets of the element types uint8, int32, int64, uint64, float, double, Complex<float>
+  and Complex<double> with rank 0 to 8 and extents in [0, 2^62], closed by the SHA-256 of
+  the preceding bytes; on it, versioned binary array files (kind 1) and CSR sparse-matrix
+  files with double values (kind 2) of data_files.h; (2) append streams (append_stream.h):
+  a versioned header, written to a new file (O_EXCL) and flushed, which is removed when that
+  write fails; then length-prefixed data files written at the end of the file by Append(),
+  one per call, and flushed with fsync; a failed write or flush cuts the file back to its
+  length before the call, and Append() first refuses, writing nothing, when the file''s length
+  is not the one the stream left (another stream appended or the file was cut); a reader can
+  see a partial last frame while an append is under way, and refuses it as a truncated frame;
+  (3) CSV tables of named double columns (csv.h); (4) Matrix Market files of real matrices,
+  coordinate general, coordinate symmetric and array general (matrix_market.h); (5) VTK legacy
+  files, version 3.0 ASCII, of rectilinear and unstructured grids (vertex, line, triangle,
+  quad, tetra, hexahedron, wedge, pyramid) with point and cell data of 1 to 4 components,
+  written only (vtk.h). A coordinate Matrix Market matrix holds at most as many entries as
+  it has positions (the lower triangle for symmetric), and the writer and the reader refuse
+  the same counts. A dataset with a zero extent is empty wherever the zero stands; only products
+  of nonzero extents can overflow. HDF5 is not provided by this node''s build: no HDF5 reader
+  or writer exists yet, and IMCE_WITH_HDF5 (ADR 0016, default OFF) stops the configuration
   when ON; the IMCE formats are always built. Every refusal named in the tables and lists
   of the headers (container.h DecodeDataFile() and EncodeDataFile(), MakeDataset(), DatasetValues(),
   data_files.h, append_stream.h, csv.h, matrix_market.h, vtk.h) is returned with its code
-  and message and has a test case that violates that one condition, against byte images built
-  field by field by the tests (with foundation.io''s SHA-256) or texts written by hand. The
-  tests show, with expected bytes written by hand from the layouts and the published formats:
-  a 149-byte data file written out by hand (its trailer computed by Python''s hashlib) decodes
-  to its contents, and the encoder and the writer produce it byte for byte, the same bytes
-  on every call; the payload of one element of each type matches its IEC 559 or two''s complement
-  bytes; every element type round-trips through a file bit for bit, including both zeros,
-  both infinities, quiet and signalling NaNs with payloads, subnormal numbers and the integer
-  extremes, and real attributes keep NaN payloads and the sign of zero; flipping any one bit
-  of the 149-byte file is detected; array and CSR files round-trip and refuse other kinds
-  and layouts by name; a stream reads back its frames across reopenings, every cut inside
-  its frames is refused as a truncated frame, and an append stopped by the file-size limit
-  (EFBIG) leaves the earlier frames and the stream usable, and a frame refused by the encoder
-  writes nothing; an atomic write stopped by the file-size limit, onto a directory or into
-  a missing directory leaves the earlier file and no temporary file, invalid paths create
-  nothing, a symbolic link at the path is replaced and its target kept, and the new file has
-  mode 0644 under umask 022; CSV, Matrix Market and VTK writers produce texts written by hand
-  (shortest round-trip numbers by std::to_chars, the fixed form for 123456789012345680 and
-  1e+21 forms as std::to_chars chooses); 200006 finite doubles of random bit patterns (fixed
-  seed) and the extremes round-trip through CSV bit for bit, each also read back by the C
-  library''s strtod; Matrix Market reads the example of its format description and refuses
-  a stated number of entries the text cannot hold before reserving memory; CSV writes and
-  reads as in the C locale in the de_DE and ps_AF locales (built by foundation.io''s fixture).
-  Numbers in text are read and written independently of the locale, and a finite double reads
-  back bit for bit under the default rounding mode, by the round-trip guarantee of std::to_chars
-  and std::from_chars. The public headers compile with exceptions disabled (imce.foundation.io.data.no_exceptions)
-  and Doxygen reports no warning for them (imce.foundation.io.data.docs). These pass, on the
-  remote test host, in the full build and ctest of cpu-debug and cpu-release with g++-15 and
-  with clang++-21, which include the repository''s clang-format, clang-tidy and SPDX checks
-  and every test of foundation. The tests are what these cases show; they are not a proof
-  of the absence of other defects.'
+  and message and has a test case that changes one field of an otherwise valid input (for
+  an element count or byte size above 2^62 the payload cannot be that large, so those cases
+  change the extents only), against byte images built field by field by the tests (with foundation.io''s
+  SHA-256) or texts written by hand; exceptions: the kInvalidState refusal of OpenAppendStream()
+  when the file''s size changes between its check and its opening, the failed directory flush
+  after the rename, and every kAllocation refusal have no test, since nothing in the tested
+  environment makes them happen. The tests show, with expected bytes written by hand from
+  the layouts and the published formats: a 149-byte data file written out by hand (its trailer
+  computed by Python''s hashlib) decodes to its contents, and the encoder and the writer produce
+  it byte for byte, the same bytes on every call; the payload of one element of each type
+  matches its IEC 559 or two''s complement bytes; every element type round-trips through a
+  file bit for bit, including both zeros, both infinities, quiet and signalling NaNs with
+  payloads, subnormal numbers and the integer extremes, and real attributes keep NaN payloads
+  and the sign of zero; flipping any one bit of the 149-byte file is detected; array and CSR
+  files round-trip and refuse other kinds and layouts by name; a stream reads back its frames
+  across reopenings, every cut inside its frames is refused as a truncated frame, and an append
+  stopped by the file-size limit (EFBIG) leaves the earlier frames and the stream usable,
+  a frame refused by the encoder writes nothing and the stream stays usable, a stream that
+  did not see another stream''s frame is refused and cuts nothing, and a header write stopped
+  by the file-size limit leaves no file; the stream layouts are compared with images built
+  field by field by the tests, and frames read back are compared field by field with the values
+  written; an atomic write stopped by the file-size limit, onto a directory or into a missing
+  directory leaves the earlier file and no temporary file, invalid paths create nothing, a
+  symbolic link at the path is replaced and its target kept, and the new file has mode 0644
+  under umask 022; CSV, Matrix Market and VTK writers produce texts written by hand (VTK with
+  fields of 1 to 4 components) (shortest round-trip numbers by std::to_chars, the fixed form
+  for 123456789012345680 and 1e+21 forms as std::to_chars chooses); 200000 finite doubles
+  of random bit patterns (fixed seed) and 6 chosen values (the smallest and the largest positive
+  subnormal, the smallest positive normal, the largest finite and its negative, and -0) round-trip
+  through CSV bit for bit, each also read back by the C library''s strtod; Matrix Market reads
+  the example of its format description and refuses a stated number of entries the text cannot
+  hold before reserving memory; CSV writes and reads as in the C locale in the de_DE and ps_AF
+  locales (built by foundation.io''s fixture). Numbers in text are read and written independently
+  of the locale, and a finite double reads back bit for bit under the default rounding mode,
+  by the round-trip guarantee of std::to_chars and std::from_chars. The public headers compile
+  with exceptions disabled (imce.foundation.io.data.no_exceptions) and Doxygen reports no
+  warning for them (imce.foundation.io.data.docs). These pass, on the remote test host, in
+  the full build and ctest of cpu-debug and cpu-release with g++-15 and with clang++-21, which
+  include the repository''s clang-format, clang-tidy and SPDX checks and every test of foundation.
+  The tests are what these cases show; they are not a proof of the absence of other defects.'
 status: proposed
 inputs:
 - foundation/io/data

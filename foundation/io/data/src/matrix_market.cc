@@ -356,6 +356,10 @@ Status CheckForFormat(const MatrixMarketMatrix& matrix) noexcept {
           : !matrix.row_indices.empty() || !matrix.column_indices.empty()) {
     return MmError(ErrorCode::kShape, "Matrix Market: index vectors");
   }
+  // The reader refuses more entries than positions; so does the writer.
+  if (coordinate && !EntriesFit(matrix, matrix.values.size())) {
+    return MmError(ErrorCode::kShape, "Matrix Market: size out of range");
+  }
   const auto rows = static_cast<std::uint64_t>(matrix.rows);
   const auto columns = static_cast<std::uint64_t>(matrix.columns);
   if (!coordinate && ((rows != 0 && columns > kMaximumExtent / rows) ||

@@ -648,6 +648,26 @@ struct EncodeCase {
   std::string message;
 };
 
+// Replaces the attributes of `f` by 65536 valid ones with distinct names.
+void ManyAttributes(DataFile& f) {
+  f.attributes.clear();
+  for (int i = 0; i < 65536; ++i) {
+    DataAttribute a;
+    a.name = "a" + std::to_string(i);
+    f.attributes.push_back(a);
+  }
+}
+
+// Replaces the datasets of `f` by 65536 valid empty ones with distinct names.
+void ManyDatasets(DataFile& f) {
+  const std::array<std::int64_t, 1> zero = {0};
+  f.datasets.clear();
+  for (int i = 0; i < 65536; ++i) {
+    f.datasets.push_back(
+        *MakeDataset("d" + std::to_string(i), zero, std::span<const double>()));
+  }
+}
+
 std::vector<EncodeCase> EncodeCases() {
   using enum ErrorCode;
   std::vector<EncodeCase> cases;
@@ -665,12 +685,11 @@ std::vector<EncodeCase> EncodeCases() {
                      f.kind = data_test::Unnamed<DataFileKind>(5);
                    }),
                    kInvalidArgument, "data file: unknown kind"});
-  cases.push_back({"65536 attributes",
-                   edited([](DataFile& f) { f.attributes.resize(65536); }),
-                   kOverflow, "data file: too many sections"});
-  cases.push_back({"65536 datasets",
-                   edited([](DataFile& f) { f.datasets.resize(65536); }),
-                   kOverflow, "data file: too many sections"});
+  // 65536 valid sections with distinct names: only their count is wrong.
+  cases.push_back({"65536 attributes", edited(ManyAttributes), kOverflow,
+                   "data file: too many sections"});
+  cases.push_back({"65536 datasets", edited(ManyDatasets), kOverflow,
+                   "data file: too many sections"});
   cases.push_back({"attribute name",
                    edited([](DataFile& f) { f.attributes[0].name = "a/b"; }),
                    kInvalidArgument, "data file: invalid name"});
@@ -697,7 +716,9 @@ std::vector<EncodeCase> EncodeCases() {
                    }),
                    kInvalidArgument, "data file: unknown element type"});
   cases.push_back({"rank 9", edited([](DataFile& f) {
+                     // Still 2 elements, as the payload holds.
                      f.datasets[0].extents.assign(9, 1);
+                     f.datasets[0].extents[0] = 2;
                    }),
                    kShape, "data file: rank above 8"});
   cases.push_back({"negative extent",
@@ -754,8 +775,9 @@ TEST(DataContainer, DatasetBuildersRefuseEachDefectByName) {
   expect(make(std::string(256, 'n'), {2}), kInvalidArgument,
          "data file: invalid name");
   EXPECT_TRUE(make(std::string(255, 'n'), {2}).ok());
-  expect(make("a", std::vector<std::int64_t>(9, 1)), kShape,
+  expect(make("a", {2, 1, 1, 1, 1, 1, 1, 1, 1}), kShape,
          "data file: rank above 8");
+  EXPECT_TRUE(make("a", {2, 1, 1, 1, 1, 1, 1, 1}).ok());
   expect(make("a", {-1}), kShape, "data file: extent out of range");
   expect(make("a", {(INT64_C(1) << 62) + 1}), kShape,
          "data file: extent out of range");
@@ -766,23 +788,97 @@ TEST(DataContainer, DatasetBuildersRefuseEachDefectByName) {
   expect(make("a", {3}), kShape, "data file: values do not match the extents");
   expect(make("a", {1, 1}), kShape,
          "data file: values do not match the extents");
-  // Reading values: the output is unchanged on a refusal.
-  Dataset dataset = *make("a", {2});
+  // Reading values: each case edits one field of a valid dataset, and the
+  // output is unchanged on a refusal.
+  const Dataset good = *make("a", {2});
+  struct ValuesCase {
+    std::string label;
+    Dataset dataset;
+    ErrorCode code;
+    std::string message;
+  };
+  const auto edited = [&good](auto edit) {
+    Dataset d = good;
+    edit(d);
+    return d;
+  };
+  const std::vector<ValuesCase> cases = {
+      {"short payload", edited([](Dataset& d) { d.bytes.pop_back(); }), kShape,
+       "data file: payload length mismatch"},
+      {"extent -2", edited([](Dataset& d) {
+         d.extents = {-2};
+         d.bytes.clear();
+       }),
+       kShape, "data file: extent out of range"},
+      {"extent 2^62 + 1",
+       edited([](Dataset& d) { d.extents = {(INT64_C(1) << 62) + 1}; }), kShape,
+       "data file: extent out of range"},
+      {"rank 9", edited([](Dataset& d) {
+         d.extents.assign(9, 1);
+         d.extents[0] = 2;
+       }),
+       kShape, "data file: rank above 8"},
+      {"count overflows", edited([](Dataset& d) {
+         d.extents = {INT64_C(1) << 31, INT64_C(1) << 31, 2};
+       }),
+       kShape, "data file: element count overflows"},
+      {"bytes overflow",
+       edited([](Dataset& d) { d.extents = {INT64_C(1) << 60}; }), kShape,
+       "data file: element count overflows"},
+  };
+  for (const ValuesCase& c : cases) {
+    std::vector<double> doubles = {9.0};
+    const Status read = DatasetValues(c.dataset, doubles);
+    EXPECT_EQ(read.code(), c.code) << c.label;
+    EXPECT_EQ(read.message(), c.message) << c.label;
+    EXPECT_EQ(doubles, std::vector<double>{9.0}) << c.label;
+  }
   std::vector<float> floats = {9.0F};
-  Status read = DatasetValues(dataset, floats);
+  const Status read = DatasetValues(good, floats);
   EXPECT_EQ(read.code(), kInvalidArgument);
   EXPECT_EQ(read.message(), "data file: element type differs");
   EXPECT_EQ(floats, std::vector<float>{9.0F});
-  std::vector<double> doubles = {9.0};
-  dataset.bytes.pop_back();
-  read = DatasetValues(dataset, doubles);
-  EXPECT_EQ(read.code(), kShape);
-  EXPECT_EQ(read.message(), "data file: payload length mismatch");
-  dataset.extents = {-2};
-  read = DatasetValues(dataset, doubles);
-  EXPECT_EQ(read.code(), kShape);
-  EXPECT_EQ(read.message(), "data file: extent out of range");
-  EXPECT_EQ(doubles, std::vector<double>{9.0});
+}
+
+// A zero extent makes a dataset empty wherever it stands, even after
+// extents whose product exceeds 2^62.
+TEST(DataContainer, AZeroExtentAnywhereGivesAnEmptyDataset) {
+  const std::int64_t big = (INT64_C(1) << 31) + 1;
+  const std::int64_t half = INT64_C(1) << 31;
+  for (const std::vector<std::int64_t>& extents :
+       {std::vector<std::int64_t>{big, half, 0},
+        std::vector<std::int64_t>{big, 0, half},
+        std::vector<std::int64_t>{0, big, half}}) {
+    const Result<Dataset> made =
+        MakeDataset("z", extents, std::span<const double>());
+    ASSERT_TRUE(made.ok()) << made.status().message();
+    EXPECT_TRUE(made->bytes.empty());
+    std::vector<double> values = {1.0};
+    ASSERT_TRUE(DatasetValues(*made, values).ok());
+    EXPECT_TRUE(values.empty());
+    DataFile file;
+    file.datasets.push_back(*made);
+    const Result<std::vector<std::byte>> encoded = EncodeDataFile(file);
+    ASSERT_TRUE(encoded.ok()) << encoded.status().message();
+    // The image built by hand decodes to the same extents.
+    ImageBuilder b;
+    b.Header(4, 0, 1).Name("z").U32(6).U32(3);
+    for (const std::int64_t e : extents) {
+      b.U64(static_cast<std::uint64_t>(e));
+    }
+    b.U64(0);
+    const std::vector<std::byte> image = b.Finish();
+    EXPECT_EQ(*encoded, image);
+    const Result<DataFile> decoded = DecodeDataFile(image);
+    ASSERT_TRUE(decoded.ok()) << decoded.status().message();
+    ASSERT_EQ(decoded->datasets.size(), 1U);
+    EXPECT_EQ(decoded->datasets[0].extents, extents);
+    EXPECT_TRUE(decoded->datasets[0].bytes.empty());
+  }
+  // Without the zero the same extents overflow, in each check.
+  const std::array<std::int64_t, 2> two = {big, half};
+  EXPECT_EQ(MakeDataset("z", two, std::span<const double>()).status().message(),
+            "data file: element count overflows");
 }
 
 TEST(DataContainer, AtomicWriteReplacesWholeFilesOnly) {
@@ -824,9 +920,12 @@ TEST(DataContainer, AtomicWriteReplacesWholeFilesOnly) {
   EXPECT_EQ(WriteFileAtomically("", first).code(), ErrorCode::kInvalidArgument);
   EXPECT_EQ(WriteFileAtomically(directory.path() / "", first).code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(WriteFileAtomically(std::string("a\0b", 3), first).code(),
+  EXPECT_EQ(WriteFileAtomically(
+                directory.path().native() + std::string("/a\0b", 4), first)
+                .code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(directory.Names(), (std::vector<std::string>{"a.bin", "d"}));
+  EXPECT_EQ(data_test::ReadRaw(path), second);
 }
 
 TEST(DataContainer, AtomicWriteReplacesALinkNotItsTarget) {
