@@ -8,3 +8,5 @@
 {"commit": "319dbfaabd709608f423880540e539ff965d1915", "context": "CTX-K-DD", "event": "evidence:pass", "note": "EVD-DD-DEBUG-CLANG-1 test by claude", "time": "2026-12-31T05:06:50+00:00"}
 {"commit": "4df6538211b96fd9ff06e46ab6a35522b83bf646", "context": "CTX-K-DD", "event": "evidence:pass", "note": "EVD-DD-RELEASE-GCC-1 test by claude", "time": "2026-12-31T05:37:03+00:00"}
 {"commit": "e1b5ba09ea47e1fd3940f94c1b643b5de291f35d", "context": "CTX-K-DD", "event": "evidence:pass", "note": "EVD-DD-RELEASE-CLANG-1 test by claude", "time": "2026-12-31T06:06:02+00:00"}
+{"commit": "e87dad10980f901dd91fb31f77c59e493e37f6df", "context": "CTX-K-DD", "event": "claim:seal", "note": "CLM-DD-METHODS", "time": "2026-12-31T06:06:24+00:00"}
+{"commit": "e87dad10980f901dd91fb31f77c59e493e37f6df", "context": "CTX-K-DD", "event": "glue", "manifest_hash": "3ba12d5d717c017f5eab75f2f335ca1dbe7e4ebc5db04186b80d7d60ffe2c70f", "time": "2026-12-31T06:06:31+00:00"}
