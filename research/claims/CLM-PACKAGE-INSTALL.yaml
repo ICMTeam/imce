@@ -9,7 +9,7 @@ statement: |-
   -DCMAKE_PROJECT_IMCE_INCLUDE=<source>/cmake/package/ImcePackage.cmake, at the configure
   of IMCE itself or of a project that adds the IMCE source tree with add_subdirectory().
   The file defers its rules with cmake_language(DEFER) to the end of the IMCE root
-  directory (CMAKE_PROJECT_<name>_INCLUDE needs CMake 3.15 and DEFER 3.19; the repository
+  directory (DEFER needs CMake 3.19; the repository
   requires 3.25 and the recorded runs used 4.4.4; the project include variable is documented
   since CMake 3.12). Including the module from the root
   CMakeLists.txt, so that every configure has the rules, is owed to the M1 layer-end

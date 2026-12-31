@@ -260,7 +260,7 @@ elseif(STEP STREQUAL "components")
   # fail|regex of the output
   set(_cases
     "no components||pass|${_found} ${_none}"
-    "all layers|COMPONENTS,foundation,kernels,solvers,engine|pass|${_found}"
+    "all layers|COMPONENTS,foundation,kernels,solvers,engine|pass|${_found} ${_none}"
     "one layer|COMPONENTS,kernels|pass|IMCE_FOUND=1 .*kernels=1"
     "version 0.1|0.1|pass|IMCE_FOUND=1"
     "version 0.1.0 exact|0.1.0,EXACT|pass|IMCE_FOUND=1"
@@ -391,42 +391,55 @@ elseif(STEP STREQUAL "presets")
     "imce-coverage|gcc-debug|CMAKE_CXX_FLAGS=-fprofile-arcs -ftest-coverage!CMAKE_EXE_LINKER_FLAGS=-fprofile-arcs!CMAKE_SHARED_LINKER_FLAGS=-fprofile-arcs|"
     "imce-openmp|gcc-release|IMCE_WITH_OPENMP=ON|"
     "imce-cuda|cuda-gcc-release|IMCE_WITH_CUBLAS=ON!IMCE_WITH_CUSOLVER=ON!IMCE_WITH_CUSPARSE=ON!IMCE_WITH_CUFFT=ON|")
-  # members(<out> <json object>): its members as sorted name=value items.
-  function(members out object)
-    set(_items "")
+  # same_object(<what> <json object> <expected name=value items>): the
+  # object has exactly these members, each a string equal to its value
+  # (compared as strings, so a value holding ";" cannot pose as two).
+  function(same_object what object)
     string(JSON _count LENGTH "${object}")
-    if(_count GREATER 0)
-      math(EXPR _last "${_count} - 1")
-      foreach(_i RANGE ${_last})
-        string(JSON _key MEMBER "${object}" ${_i})
-        string(JSON _value GET "${object}" "${_key}")
-        list(APPEND _items "${_key}=${_value}")
-      endforeach()
+    list(LENGTH ARGN _expected)
+    if(NOT _count EQUAL _expected)
+      message(FATAL_ERROR "package_test: ${what} has ${_count} members, "
+                          "expected ${_expected}: ${object}")
     endif()
-    list(SORT _items)
-    set(${out} "${_items}" PARENT_SCOPE)
+    foreach(_pair IN LISTS ARGN)
+      string(FIND "${_pair}" "=" _eq)
+      string(SUBSTRING "${_pair}" 0 ${_eq} _key)
+      math(EXPR _eq "${_eq} + 1")
+      string(SUBSTRING "${_pair}" ${_eq} -1 _value)
+      string(JSON _type ERROR_VARIABLE _error TYPE "${object}" "${_key}")
+      string(JSON _got ERROR_VARIABLE _error GET "${object}" "${_key}")
+      if(_error OR NOT _type STREQUAL "STRING" OR NOT _got STREQUAL _value)
+        message(FATAL_ERROR "package_test: ${what}: ${_key} is not the "
+                            "string '${_value}': ${object}")
+      endif()
+    endforeach()
   endfunction()
-  # array(<out> <json array>): its elements as a list.
-  function(array out json)
-    set(_items "")
+  # same_array(<what> <json array> <expected items>): exactly these strings.
+  function(same_array what json)
     string(JSON _count LENGTH "${json}")
-    if(_count GREATER 0)
-      math(EXPR _last "${_count} - 1")
-      foreach(_i RANGE ${_last})
-        string(JSON _item GET "${json}" ${_i})
-        list(APPEND _items "${_item}")
-      endforeach()
+    list(LENGTH ARGN _expected)
+    if(NOT _count EQUAL _expected)
+      message(FATAL_ERROR "package_test: ${what} has ${_count} items, "
+                          "expected ${_expected}: ${json}")
     endif()
-    set(${out} "${_items}" PARENT_SCOPE)
+    set(_i 0)
+    foreach(_item IN LISTS ARGN)
+      string(JSON _type TYPE "${json}" ${_i})
+      string(JSON _got GET "${json}" ${_i})
+      if(NOT _type STREQUAL "STRING" OR NOT _got STREQUAL _item)
+        message(FATAL_ERROR "package_test: ${what} item ${_i} is not "
+                            "'${_item}': ${json}")
+      endif()
+      math(EXPR _i "${_i} + 1")
+    endforeach()
   endfunction()
   file(READ "${SOURCE}/cmake/package/presets.json" _json)
   string(JSON _version GET "${_json}" version)
-  string(JSON _include GET "${_json}" include)
-  array(_include "${_include}")
-  if(NOT _version EQUAL 6 OR NOT _include STREQUAL "../../CMakePresets.json")
-    message(FATAL_ERROR "package_test: presets.json version ${_version}, "
-                        "include ${_include}")
+  if(NOT _version EQUAL 6)
+    message(FATAL_ERROR "package_test: presets.json version ${_version}")
   endif()
+  string(JSON _include GET "${_json}" include)
+  same_array("include" "${_include}" "../../CMakePresets.json")
   set(_names "")
   foreach(_kind IN ITEMS configurePresets buildPresets testPresets)
     string(JSON _n LENGTH "${_json}" ${_kind})
@@ -450,43 +463,43 @@ elseif(STEP STREQUAL "presets")
     list(SORT _cache)
     list(SORT _environment)
     list(APPEND _names "${_name}")
-    # configure preset _i
+    # configure preset _i: name, inherits and cache variables exactly
     string(JSON _c GET "${_json}" configurePresets ${_i})
     string(JSON _got GET "${_c}" name)
-    string(JSON _inh GET "${_c}" inherits)
-    array(_inh "${_inh}")
-    string(JSON _cv GET "${_c}" cacheVariables)
-    members(_cv "${_cv}")
-    if(NOT _got STREQUAL _name OR NOT _inh STREQUAL _inherits
-       OR NOT _cv STREQUAL _cache)
-      message(FATAL_ERROR "package_test: configure preset ${_i} is ${_got} "
-                          "inheriting ${_inh} with ${_cv}; expected ${_name} "
-                          "inheriting ${_inherits} with ${_cache}")
+    if(NOT _got STREQUAL _name)
+      message(FATAL_ERROR "package_test: configure preset ${_i} is ${_got}, "
+                          "expected ${_name}")
     endif()
+    string(JSON _inh GET "${_c}" inherits)
+    same_array("${_name} inherits" "${_inh}" "${_inherits}")
+    string(JSON _cv GET "${_c}" cacheVariables)
+    same_object("${_name} cacheVariables" "${_cv}" ${_cache})
     # build preset _i: its name and configure preset, nothing else
     string(JSON _b GET "${_json}" buildPresets ${_i})
-    members(_bm "${_b}")
-    if(NOT _bm STREQUAL "configurePreset=${_name};name=${_name}")
-      message(FATAL_ERROR "package_test: build preset ${_i} is ${_bm}")
-    endif()
-    # test preset _i
+    same_object("build preset ${_i}" "${_b}" "name=${_name}"
+                "configurePreset=${_name}")
+    # test preset _i: name, configure preset, inherits and environment
     string(JSON _t GET "${_json}" testPresets ${_i})
+    string(JSON _members LENGTH "${_t}")
+    set(_expected_members 3)
+    if(_environment)
+      set(_expected_members 4)
+    endif()
+    if(NOT _members EQUAL _expected_members)
+      message(FATAL_ERROR "package_test: test preset ${_i} has ${_members} "
+                          "members: ${_t}")
+    endif()
     string(JSON _tn GET "${_t}" name)
     string(JSON _tc GET "${_t}" configurePreset)
-    string(JSON _ti GET "${_t}" inherits)
-    array(_ti "${_ti}")
-    string(JSON _te ERROR_VARIABLE _none GET "${_t}" environment)
-    if(_none)
-      set(_te "")
-    else()
-      members(_te "${_te}")
-    endif()
-    if(NOT _tn STREQUAL _name OR NOT _tc STREQUAL _name
-       OR NOT _ti STREQUAL "per-configuration"
-       OR NOT _te STREQUAL _environment)
+    if(NOT _tn STREQUAL _name OR NOT _tc STREQUAL _name)
       message(FATAL_ERROR "package_test: test preset ${_i} is ${_tn} for "
-                          "${_tc} inheriting ${_ti} with ${_te}; expected "
-                          "${_name} with ${_environment}")
+                          "${_tc}, expected ${_name}")
+    endif()
+    string(JSON _ti GET "${_t}" inherits)
+    same_array("test preset ${_name} inherits" "${_ti}" per-configuration)
+    if(_environment)
+      string(JSON _te GET "${_t}" environment)
+      same_object("test preset ${_name} environment" "${_te}" ${_environment})
     endif()
     set(_cache_${_i} "${_cache}")
     math(EXPR _i "${_i} + 1")
