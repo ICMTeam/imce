@@ -17,9 +17,22 @@
 #                         Doxygen reports no warning for the public headers,
 #                         with foundation.core's check (registered when
 #                         Doxygen is found, as there)
+#   IMCE_WITH_HDF5        option, OFF (ADR 0016): the HDF5 provider of
+#                         this module is not provided yet (HDF5 is not in
+#                         docs/dependencies.json), so ON stops the
+#                         configuration; the IMCE formats are always built
 #
-# No third-party library is used: HDF5 is not provided by this build.
+# No third-party library is used.
 imce_add_module()
+
+option(IMCE_WITH_HDF5
+  "Provide HDF5 files in foundation.io (ADR 0016; not provided yet)" OFF)
+if(IMCE_WITH_HDF5)
+  message(FATAL_ERROR
+    "IMCE_WITH_HDF5=ON: the HDF5 provider of foundation.io is not provided "
+    "by this build (HDF5 is not in docs/dependencies.json). The IMCE data "
+    "files of foundation/io/data are always built.")
+endif()
 
 if(NOT BUILD_TESTING)
   return()
