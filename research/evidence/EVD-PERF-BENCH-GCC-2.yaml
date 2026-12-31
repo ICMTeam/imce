@@ -1,0 +1,87 @@
+kind: Evidence
+id: EVD-PERF-BENCH-GCC-2
+type: benchmark
+by: claude
+verdict: pass
+commit: ae072901385339df7534d223f841f0648489d233
+command: rm -rf build/cpu-release-g++-15 && export CXX=g++-15 && cmake --preset
+  cpu-release && cmake --build --preset cpu-release --target imce_benchmarks &&
+  cmake -E env build/cpu-release-g++-15/foundation/metering/profile/imce_benchmarks
+recorded_at: '2026-12-31T20:24:46+00:00'
+sources:
+- path: .imce-evidence/CTX-F-PERF/bench-gcc-2.log
+  sha256: b6563a810de7567a2482b4441d58d80e44e3236371eafe0b2312785cff4934a2
+  size: 9339
+  excerpt: '-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+
+    -- Check for working C compiler: /usr/bin/cc - skipped
+
+    -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+
+    -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+
+    [12/47] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o
+
+    ok reduce.sum n=4194304 reps=5 min_ns=3587316.00 median_ns=3742297.00 mad_ns=154981.00
+    max_ns=4359794.00
+
+    ok blas1.dot n=4194304 reps=5 min_ns=42079053.00 median_ns=42089490.00 mad_ns=3103.00
+    max_ns=42097511.00
+
+    ok blas1.axpy n=4194304 reps=5 min_ns=63118061.00 median_ns=63127936.00 mad_ns=7354.00
+    max_ns=63146635.00
+
+    ok blas2.gemv n=2048 reps=5 min_ns=24829606.00 median_ns=24944395.00 mad_ns=114789.00
+    max_ns=25381000.00
+
+    ok blas3.gemm n=256 reps=5 min_ns=28740033.00 median_ns=28743272.00 mad_ns=3239.00
+    max_ns=28770381.00
+
+    ok tridiagonal.solve n=1048576 reps=5 min_ns=43086679.00 median_ns=43090045.00
+    mad_ns=3366.00 max_ns=43116045.00
+
+    ok banded.solve n=262144,kl=4,ku=4 reps=5 min_ns=112154491.00 median_ns=112228401.00
+    mad_ns=73910.00 max_ns=156939211.00
+
+    ok factor.lu n=256 reps=5 min_ns=7102652.00 median_ns=7130334.00 mad_ns=25394.00
+    max_ns=7193159.00
+
+    ok sparse.csr_mv grid=512x512 reps=5 min_ns=1193691.00 median_ns=1221387.00
+    mad_ns=17369.00 max_ns=1300395.00
+
+    ok random.uniform n=4194304 reps=5 min_ns=85344857.00 median_ns=85564363.00
+    mad_ns=219506.00 max_ns=106298645.00
+
+    ok fft.complex_forward n=65536 reps=5 min_ns=7014251.00 median_ns=7044441.00
+    mad_ns=9886.00 max_ns=7473326.00
+
+    benchmarks: 11 passed, 0 failed
+
+    == imce-os remote 87bc21ab78a929c2da551f5aa4a10d5f exit 0
+
+    == imce-os remote: exit status 0, inputs digest 0b1e0f81a0cceef3ce066ceb840b8198231e0cb4e496ab61148f64a470a5eda8
+    on the host before and after'
+tested_inputs:
+  foundation/metering/profile: 3b0a7a9cff9564b26ed2e1b0cdbd1fb368503b71dc22c46d7ef487d0c850a258
+  benchmarks/performance: 9b82733d8a3106ee2207e783c9f3dccbd5b32101e5cf52630b74d877ea34ff8c
+supports:
+- CLM-PERF
+claim_specs:
+  CLM-PERF: e0c38c15d6b04c654ecf1b2d5d40440b9be292b55a199cd562e6b90077f6ad8f
+config: gcc-15
+input_exports:
+  CTX-F-METERING: 675616fdba655a9e9217fabc99d67c06e7b84231fe068f995612b0ca8da84bde
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-BANDED: 33f8448e6c4afca0a2527f691133951e8bb5cbdfe7736faf84d6fc2210aa8be2
+  CTX-F-FACTOR: e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+  CTX-F-RANDOM: 4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d
+  CTX-F-FFT: 84057def56c87b51804e7a318b5f7d59a37f32c881ecff517db53ca40e6ab6af
+  CTX-F-IO: 5fa728adb27968b7e04f27ac9e9ada279f95582585b11aa47cb0e440024115ab
+subject: 34d853c04da56b34e61c390b73254a6be658d9528ca5587e34f5861755fb8595
+note: 'measured on cpu-release-g++-15 on the remote test host at ae07290: default
+  sizes, 5 timed runs after 1 warm-up; a baseline for comparison, no threshold'

@@ -8,6 +8,16 @@ modules:
 inputs:
 - CTX-F-METERING
 - CTX-F-EXEC-2
+- CTX-F-ARRAY
+- CTX-F-SCALARS
+- CTX-F-LINALG
+- CTX-F-BLAS23
+- CTX-F-BANDED
+- CTX-F-FACTOR
+- CTX-F-SPARSE
+- CTX-F-RANDOM
+- CTX-F-FFT
+- CTX-F-IO
 question: Is performance measured and regressions visible?
 outputs:
   paths:
@@ -17,6 +27,10 @@ acceptance:
 - id: A1
   text: Scoped timers and counters with host and device memory per request, trace
     export, and a benchmark suite with recorded baselines for every kernel family.
+required_evidence:
+- test
+- review
+- benchmark
 references:
 - docs/PLAN.md#33-capability-scope
 excluded: []

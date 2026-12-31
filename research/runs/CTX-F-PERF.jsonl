@@ -1,0 +1,15 @@
+{"commit": "f72f45bb602d5c3c4c3ddfc889df95f0bcde9ced", "context": "CTX-F-PERF", "event": "status:active", "implementer": "claude", "time": "2026-12-31T14:11:38+00:00"}
+{"commit": "e6cd4c1155450f35e20218a8fe19152f9e008dfc", "context": "CTX-F-PERF", "event": "evidence:fail", "note": "EVD-PERF-REVIEW-1 review by codex", "time": "2026-12-31T15:15:50+00:00"}
+{"commit": "f4b0f5944e022e863cc54086b5dae5a9120d22dd", "context": "CTX-F-PERF", "event": "evidence:fail", "note": "EVD-PERF-REVIEW-2 review by codex", "time": "2026-12-31T16:51:06+00:00"}
+{"commit": "ecb2c38492cfbe73b3b29a5b824fb023d233b025", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-REVIEW-3 review by codex", "time": "2026-12-31T16:57:54+00:00"}
+{"commit": "b44d31943e118b8215aad3bb3914034daf30cee0", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-REVIEW-4 review by codex", "time": "2026-12-31T17:07:45+00:00"}
+{"commit": "a6d914eb77ded2182fbbcc98e3beba4a2506971f", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-DEBUG-GCC-1 test by claude", "time": "2026-12-31T18:33:07+00:00"}
+{"commit": "ca4b8247af05f12ed472dcc8b12aee4448d41143", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-DEBUG-CLANG-1 test by claude", "time": "2026-12-31T19:25:50+00:00"}
+{"commit": "fa489a5a5378765ecacd4b204d5df32a708b6193", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-RELEASE-GCC-1 test by claude", "time": "2026-12-31T19:53:53+00:00"}
+{"commit": "fdfef3231e8628b04bbe961ecdc8f383f22ef38b", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-RELEASE-CLANG-1 test by claude", "time": "2026-12-31T20:22:14+00:00"}
+{"commit": "7f2fe2e15ea51978b7e5bddc793612ee776ca5f6", "context": "CTX-F-PERF", "event": "evidence:fail", "note": "EVD-PERF-BENCH-GCC-1 benchmark by claude", "time": "2026-12-31T20:23:38+00:00"}
+{"commit": "ae072901385339df7534d223f841f0648489d233", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-BENCH-GCC-2 benchmark by claude", "time": "2026-12-31T20:24:47+00:00"}
+{"commit": "9741aedcefcc0b3bd792d60203b3405125d67f75", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-BENCH-CLANG-2 benchmark by claude", "time": "2026-12-31T20:25:33+00:00"}
+{"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-REVIEW-5 review by codex", "time": "2026-12-31T20:27:50+00:00"}
+{"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "claim:seal", "note": "CLM-PERF", "time": "2026-12-31T20:27:50+00:00"}
+{"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "glue", "manifest_hash": "4b4043633f8decff43b7a876fd333940484bc501e260f8b7d5c4e8533ca15e03", "time": "2026-12-31T20:27:57+00:00"}
