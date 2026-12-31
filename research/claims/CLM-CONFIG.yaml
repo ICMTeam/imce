@@ -1,0 +1,128 @@
+kind: Claim
+id: CLM-CONFIG
+context: CTX-F-CONFIG
+acceptance: A1
+statement: 'foundation/io/config (config.h) lets an application declare typed configuration
+  keys (boolean; 64-bit integer and finite double within closed bounds; UTF-8 string of
+  bounded length; choice from a list) with defaults, deprecation notes and a sensitive flag
+  (ConfigSchema); validates a configuration text (the JSON subset whose grammar config.h
+  states: one object, objects as sections, strings, numbers, true and false, UTF-8, at most
+  1 MiB) or a command line (the rules config.h states) against the schema in full before
+  it changes anything (ApplyConfigText(), ApplyConfigFile(), ApplyCommandLine()); records
+  the origin of every value (OriginOf()) and a notice for each deprecated key named; and
+  renders the configuration as canonical JSON (WriteConfigJson()) and as a listing with
+  origins (RenderConfig()), sensitive values redacted unless revealed, and the help from
+  the schema (RenderConfigHelp()). The tests imce.foundation.io.config.schema, .text, .command_line
+  and .render show it as follows.
+
+  (1) Refusals, as a table of input defect -> named ConfigRefusal (number of test cases,
+  each violating one condition). For every case the call returns kConfiguration; the diagnostic
+  holds the refusal, the line and column (text; lines counted by line feeds, byte columns
+  from 1) or the argument (from 0) and column, and the key excerpt; the whole message equals
+  the refusal name, the source and position and the key, so it holds no value; and the complete
+  state of the configuration (every value with its origin, sensitive values revealed, and
+  every notice) is unchanged. Text (74 cases): empty text, a top-level value that is not
+  an object (true, []), a byte order mark, a comment, a trailing comma, a missing colon or
+  comma, single quotes, a number with no fraction or exponent digits, a leading zero, a plus
+  sign, a leading point, NaN, Infinity, True, a raw tab in a string, and an error after CR
+  LF -> kSyntax (19); a string or key with no closing quotation mark before the end of the
+  text or of its line -> kUnterminatedString (3); \x, a lone high or low surrogate escape,
+  a high surrogate followed by a non-surrogate escape, a bad hexadecimal digit -> kInvalidEscape
+  (5); text after the object, a second object -> kTrailingContent (2); null, an array for
+  a key or a section -> kUnsupportedValue (3); a key of 129 bytes -> kKeyTooLong (1); a 128-byte
+  key not in the schema, an abbreviated key, a key in another case, a dotted member, an unknown
+  nested key, an unknown key after a section -> kUnknownKey (6); a repeated key (also through
+  an escape) or section -> kDuplicateKey (3); a boolean given 1 or a string, an integer given
+  a fraction, an exponent or a string, a number given a string or a boolean, a string given
+  a number, a choice given a boolean, a section given a number, a key given an object -> kWrongType
+  (11); an integer above 2^63 - 1 or below -2^63 -> kIntegerOverflow (2); 1e309, -1.8e308,
+  1e-400 and 2.4703282292062327e-324 (rounding to infinity or to zero) -> kNumberRange (4);
+  2^63 - 1 for a key bounded by 10, numbers above and below [0, 1], an integer below its
+  minimum, a value on line 4 -> kOutOfBounds (5); a choice in another case, an empty choice
+  -> kNotAChoice (2); a string one byte over its largest length, directly or through escapes
+  -> kStringTooLong (2); an overlong form, an encoded surrogate, a code point above U+10FFFF,
+  a lone continuation byte, a truncated sequence, an invalid byte outside strings -> kInvalidUtf8
+  (6); and a text of 1 MiB + 1 bytes, or a file of that size -> kTooLarge (line 1, column
+  1). Command line (34 cases): -v and -5 -> kShortOption (2); --help=1, and --help or a positional
+  argument when the caller takes none -> kUnexpectedValue (3); --help twice, an option repeated
+  in the same or the other form -> kDuplicateKey (3); an abbreviated option, another case,
+  a section, --no-verbose, an empty name -> kUnknownKey (5); a name of 129 bytes -> kKeyTooLong
+  (1); a value-taking option as the last argument -> kMissingValue (1); a boolean given yes
+  or nothing, an integer given 1.5, +5 or " 5", a number given abc, nothing, 1,5, nan, inf
+  or 0x10 -> kWrongType (11); 2^63 -> kIntegerOverflow (1); 1e999 and -1e-999 -> kNumberRange
+  (2); a value out of bounds, not a choice, a string too long (1 each); invalid UTF-8, also
+  in an argument after a short option -> kInvalidUtf8 (2); and 4097 arguments or an argument
+  of 1 MiB + 1 bytes -> kTooLarge. Schema (39 cases, each ErrorCode::kInvalidArgument, the
+  schema unchanged and its help the same): keys that are empty, upper-case, start with a
+  digit or ''_'', hold ''-'', a space, a non-ASCII byte, a leading or trailing dot or an empty
+  segment, have 9 segments or 129 bytes, are "help", repeat a key, use a key as a section
+  or are a section of a key; help texts or deprecation notes with a control byte, invalid
+  UTF-8 or 1025 bytes; unordered, non-finite (NaN or infinite) bounds or a NaN default; defaults
+  outside the bounds, longer than the largest length or not UTF-8; a largest length above
+  65536; no choices, 65 choices, an empty, repeated, control-byte or 1025-byte choice, a
+  default not among the choices; and a 1025th key.
+
+  (2) Accepted at each boundary: white space with tabs and CR LF, every escape (surrogate
+  pairs included) and a key written with an escape; empty objects; a string of 256 decoded
+  bytes for a largest length of 256; values at both integer and number bounds; -0.0 keeps
+  its sign in [0, 1]; 0e-99999 is +0; a text of exactly 1 MiB; 4096 arguments; an argument
+  of exactly 1 MiB; keys of 8 segments and of 128 bytes, help of 1024 bytes, 64 choices,
+  a largest length of 65536, the full integer range and [-DBL_MAX, DBL_MAX] as bounds, and
+  1024 keys.
+
+  (3) Numbers to the last bit: 12 texts with their 64 bits written out in the test (0.1,
+  -0.0, -0 for a number key, 0, 1, 5e-324, 2.4703282292062328e-324 rounding up to the least
+  subnormal, the least normal, plus and minus the largest double, 9007199254740993 rounding
+  to even, 1e23), and the finite doubles among 20000 random 64-bit patterns from a fixed seed
+  written with 17 significant digits (which the C library''s strtod reads back to the same
+  bits): each read to the same bits through a text and through the command line, and written
+  by WriteConfigJson and read back to the same bits; in the de_DE and ps_AF locales (decimal
+  separators '','' and U+066B, built by the fixture imce.foundation.io.locales) 0.1 and -2.5e-3
+  read to the same bits through a text and 0.1 through the command line, "1,5" is refused,
+  and WriteConfigJson writes 0.1.
+
+  (4) Command-line rules: --KEY=VALUE and --KEY VALUE; a value-taking option takes the next
+  argument whatever it is (-5, --x, --); a boolean option takes no next argument (--verbose
+  false leaves "false" positional) and --KEY=true or false sets it; -- ends the options;
+  - alone is positional; positional arguments are kept in order; --help is reported while
+  the other options apply; the integer token -0 reads as 0.
+
+  (5) Precedence default < text < command line, pair by pair: text over default; command
+  line over default; command line over text when applied after it and when applied before
+  it (the later text then still applies its other keys, and a shadowed value of the wrong
+  type is still refused); a later text over an earlier one; a later command line over an
+  earlier one.
+
+  (6) Origins and notices: a text value carries the source name and the line and column of
+  its member''s key (also on later lines, after tabs and CR LF, and for a file, whose path
+  is the name); a command-line value carries the option''s argument index, also when the
+  value is the next argument; an untouched key keeps the default origin; a deprecated key
+  named in a text or command line adds one notice with its key, note and origin, also when
+  shadowed, and a refused input adds none.
+
+  (7) Rendering: WriteConfigJson writes the defaults of a 10-key schema as an exact expected
+  canonical text with the sensitive value as "<redacted>", also after it was set, and reveals
+  it only with kReveal; the revealed text of non-default values (quotation mark, reverse solidus,
+  line feed, U+0001, non-ASCII and supplementary characters, -0.0, the least subnormal) read
+  back into a fresh configuration gives the same values and the same text; RenderConfig lists
+  the defaults as an exact expected text and shows each origin form (text name as a JSON string
+  with line and column, command line argument) and hides the sensitive value unless revealed;
+  RenderConfigHelp writes an exact expected text for a 6-key schema (byte order of keys, the
+  form, rule and default of each type, a sensitive default as "hidden", a deprecation line),
+  and for the 10-key schema names --help and then each key once in byte order, each accepted
+  by the command line as an option.
+
+  (8) Files and getters: ApplyConfigFile reads a file and refuses a missing file (kIo), a
+  path that is not UTF-8 or holds a NUL (kInvalidArgument) and a refused content, leaving
+  the configuration unchanged; a source name that is not UTF-8 or is over 1024 bytes is kInvalidArgument;
+  a getter refuses a key not in the schema (also a section) with kInvalidArgument and a key
+  of another type with kInvalidState; a configuration keeps working after its schema object
+  is gone; an empty schema writes {} and lists nothing.
+
+  Not tested: failed allocations (kAllocation). These pass, on the remote test host, in the
+  full build and ctest of cpu-debug and cpu-release with g++-15 and with clang++-21. The tests
+  are what these cases show; they are not a proof of the absence of other defects.'
+status: proposed
+inputs:
+- foundation/io/config
+evidence: []
