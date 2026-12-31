@@ -33,24 +33,14 @@ statement: |-
   checks that cmake --list-presets lists the seven presets of each kind (configure, build,
   test), and configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every
   cache variable of the table in the configured cache. imce-cuda is written, compared and
-  listed, not configured, built or run: the test hosts have no CUDA toolchain the presets
-  accept; that run is owed to the M1 layer-end round. In unrecorded trials on the remote
-  test host (no recorded result covers them), imce-asan (at commit 40c2ffe, before the
-  component case x-NOTFOUND existed), imce-ubsan (at 190315c), imce-coverage and imce-openmp
-  (at 3797fc0) built the whole tree and ran the package and foundation tests. The package tests
-  passed under imce-asan; under the other three, imce.package.components failed on the
-  request REQUIRED COMPONENTS x-NOTFOUND (a defect of IMCEConfig.cmake.in fixed afterwards,
-  at afb4a2d) and the other package tests passed; these presets were not run again after
-  the fix. imce-tsan and imce-lsan stopped at linking imce.foundation.core.allocation_test,
-  a test of another node whose replaced operator new and delete the ThreadSanitizer and
-  LeakSanitizer runtimes also define. The claim does not say that the test suite passes,
-  or that the tree builds, in any of these presets.
+  listed, not configured, built or run (the test hosts have no CUDA toolchain the presets
+  accept); that run is owed to the M1 layer-end round. Building the tree and running its
+  tests under the sanitizer, coverage and OpenMP presets is not claimed here.
 
   Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
   461 strong global symbols (types T, D, B and R of nm --format=posix, mangled), written
-  on 2027-01-01 from this installation (the symbols common to the four configurations
-  below; Debug and Release agree for each compiler, and clang++ additionally defines
-  some typeinfo symbols as strong ones). In cpu-debug and cpu-release with g++-15 and
+  on 2027-01-01 from installations of this node's content (a regression snapshot, not an
+  independent reference). In cpu-debug and cpu-release with g++-15 and
   clang++-21 on the remote test host, on the installation of imce.package.install:
   imce.package.headers passes when every baseline header is installed and every installed
   header compiles alone (one translation unit per header including only it, C++20,

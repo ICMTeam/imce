@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Strong global symbols (types T, D, B and R of nm --format=posix, mangled) that
 # the four archives of an installation must define (CTX-F-PACKAGE A2). Written
-# 2027-01-01 as the symbols common to the installations of the four recorded
-# configurations (g++ 15.2.0 and clang++ 21.1.8, Debug and Release), which agree
-# between Debug and Release; clang additionally defines some typeinfo symbols as
+# 2027-01-01 from installations of this node's content in cpu-debug and
+# cpu-release with g++ 15.2.0 and clang++ 21.1.8: the symbols the four have in
+# common (clang++ also defines some typeinfo symbols as
 # strong ones. A symbol added later is reported by imce.package.symbols, not
 # refused. Lines starting with # are comments.
 _ZN4imce10ByteSourceD0Ev
