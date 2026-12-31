@@ -11,7 +11,7 @@ statement: 'foundation/metering/profile provides, in profiler.h, a Profiler for 
   per thread and region path (calls, total, self, min and max time, and the first,
   last and largest host and device reading of the region and of the request); and
   trace export in the Chrome trace event format (TraceJson(), and WriteTrace() through
-  a .partial file renamed once complete), under the table of rules in profiler.h.
+  a .partial file renamed once complete), under the rules listed in profiler.h.
   benchmark.h provides the harness of a benchmark suite (ParseBenchmarkArguments,
   SummarizeSamples, RunBenchmark, BenchmarkResultsJson with the schema imce.benchmark/1,
   RunBenchmarkSuite), and benchmarks/performance is the suite, the executable imce_benchmarks

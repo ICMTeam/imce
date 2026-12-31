@@ -10,36 +10,39 @@
  * named counters (Count), and the request reads the result as a
  * ProfileReport and, optionally, as a trace.
  *
- * Rules, each tested by imce.foundation.metering.profile.profiler_test:
+ * Rules, each tested by imce.foundation.metering.profile.profiler:
  *
- * | Subject | Rule |
- * |---|---|
- * | Clock | Times are read from the Clock given to MakeProfiler (the steady
- * clock in production, a ManualClock in tests); a region's duration is the
- * clock's time at Exit minus its time at Enter. | | Regions | Regions nest per
- * thread: Exit closes the innermost open region of the calling thread and must
- * name it. Statistics are kept per thread and per path (the names from the
- * outermost open region to the region). | | Self time | The self time of a path
- * is its total time minus the time its completed calls spent in child regions.
- * | | Names | A region or counter name is 1 to 256 bytes of valid UTF-8 without
- * control characters (U+0000 to U+001F and U+007F); any other name is refused
- * with kInvalidArgument. | | Refusals | A refused call (kInvalidArgument,
- * kInvalidState, kOverflow) changes nothing: the report and the trace are as
- * before it. | | Overflow | A duration, total time or counter that would leave
- * the int64 range is refused with kOverflow; Exit then leaves the region open.
- * | | Memory | With a probe, the probe is read at MakeProfiler (request start),
- * at every Enter and Exit, and at Report (request end); a reading that fails is
- * left out. | | Trace | At most `trace_capacity` events are kept. An Enter is
- * traced only when its event and the event of its Exit both fit, so the trace
- * stays balanced; every event not kept is counted in `dropped_events`. Region
- * statistics are kept for every call, traced or not. | | Disabled | A profiler
- * made with `enabled = false` records nothing: every call returns OK and
- * changes no state, and no call allocates memory. | | Threads | Every member
- * function may be called concurrently; one lock serialises the recording. A
- * thread's index is the order of its first recorded call (0, 1, ...). |
+ * - Clock: times are read from the Clock given to MakeProfiler (the steady
+ *   clock in production, a ManualClock in tests); a region's duration is the
+ *   clock's time at Exit minus its time at Enter.
+ * - Regions: regions nest per thread; Exit closes the innermost open region
+ *   of the calling thread and must name it. Statistics are kept per thread
+ *   and per path (the names from the outermost open region to the region).
+ * - Self time: the self time of a path is its total time minus the time its
+ *   completed calls spent in child regions.
+ * - Names: a region or counter name is 1 to 256 bytes of valid UTF-8 without
+ *   control characters (U+0000 to U+001F and U+007F); another name is
+ *   refused with kInvalidArgument.
+ * - Refusals: a refused call (kInvalidArgument, kInvalidState, kOverflow)
+ *   leaves the report and the trace as they were.
+ * - Overflow: a duration, total time or counter that would leave the int64
+ *   range is refused with kOverflow; Exit then leaves the region open.
+ * - Memory: with a probe, the probe is read at MakeProfiler (request start),
+ *   at each Enter and Exit, and at Report (request end); a reading that
+ *   fails is left out.
+ * - Trace: at most `trace_capacity` events are kept. An Enter is traced
+ *   when its event and the event of its Exit both fit, so the trace stays
+ *   balanced; each event not kept is counted in `dropped_events`. Region
+ *   statistics are kept for traced and untraced calls alike.
+ * - Disabled: a profiler made with `enabled = false` records nothing: Enter,
+ *   Exit and Count return OK and change no state, and MakeProfiler, Enter,
+ *   Exit, Count and ScopedRegion allocate no memory.
+ * - Threads: the member functions may be called concurrently; one lock
+ *   serialises the recording. A thread's index is the order of its first
+ *   recorded call (0, 1, ...).
  *
- * Profiling reads clocks and counters only; it does not change the numbers
- * the profiled code computes.
+ * The profiler reads the clock and the memory probe and writes only its own
+ * records.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_METERING_PROFILE_PROFILER_H_

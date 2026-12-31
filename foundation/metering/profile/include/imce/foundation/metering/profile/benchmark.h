@@ -13,11 +13,10 @@
  *
  * Statistics of a sample of durations x_1..x_n (SummarizeSamples):
  *
- * | Statistic | Definition |
- * |---|---|
- * | min, max | the smallest and largest x_i |
- * | median | the middle value of the sorted sample for odd n, the mean of the
- * two middle values for even n | | MAD | the median of \|x_i - median\| |
+ * - min and max: the smallest and largest x_i;
+ * - median: the middle value of the sorted sample for odd n, the mean of
+ *   the two middle values for even n;
+ * - MAD: the median of |x_i - median|.
  *
  * For samples in [0, 2^50) ns every statistic is a multiple of 1/4 ns
  * below 2^50 and is computed exactly in double.
