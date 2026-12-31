@@ -183,17 +183,91 @@ TEST(Substructuring, AnchoringByTheDecisionMargin) {
 }
 
 TEST(Substructuring, FixturesAreClearlyAnchored) {
-  // Every fixture of these tests is floating or anchored with a factor 16
-  // to spare, and its floating substructures are those found.
+  // Every substructure of every finite-element fixture of these tests is
+  // floating or anchored with a factor 16 to spare (r_s from its input CSR
+  // in long double), and each one's class equals s.floating(i) and
+  // ClassifyAnchoring(). Excluded: the matrices perturbed into or towards
+  // the band on purpose (AnchoringByTheDecisionMargin, WeakAnchorIsAmbiguous,
+  // SingularGtGIsANamedFailure, FloatingIsolatedPositiveDefinite) and the
+  // hand-made refusal and failure inputs.
   std::vector<FeProblem> problems = Three();
   problems.push_back(ManyFloating());
+  problems.push_back(FiniteElements<2>(4, 1));
   for (const FeProblem& fe : problems) {
-    index_t floating = 0;
-    EXPECT_TRUE(ClearlyAnchored(fe.subs, floating)) << fe.n;
+    const std::vector<int> classes = ClassesOf(fe.subs);
     SubstructuringReport r;
     const Substructuring s = Make(fe, &r);
+    EXPECT_EQ(FloatingOf(s), classes) << fe.n;
+    index_t floating = 0;
+    for (std::size_t i = 0; i < classes.size(); ++i) {
+      floating += classes[i] == 1 ? 1 : 0;
+      const Result<SubstructureAnchoring> c =
+          ClassifyAnchoring(fe.subs[i].matrix);
+      ASSERT_TRUE(c.ok());
+      EXPECT_EQ(*c, classes[i] == 1 ? SubstructureAnchoring::kFloating
+                                    : SubstructureAnchoring::kAnchored)
+          << fe.n << " " << i;
+    }
     EXPECT_EQ(r.floating, floating) << fe.n;
   }
+}
+
+TEST(Substructuring, ClassifyAnchoringAtTheWidthCap) {
+  // A star with 2^21 leaves (the graph Laplacian, centre 0 with 2^21 + 1
+  // stored entries, so tau_lo = min(64 m u, 2^-31) = 2^-31), leaf 1's
+  // diagonal raised by delta: r = delta / 2^22 exactly. delta = 2^-10:
+  // r = 2^-32, floating; delta = 2^-8: r = 2^-30, in the band (without the
+  // cap 64 m u > 2^-26 would make it floating); delta = 2^-4: r = 2^-26 =
+  // tau_hi, anchored.
+  constexpr index_t kLeaves = index_t{1} << 21;
+  const index_t n = kLeaves + 1;
+  std::vector<index_t> offsets = {0, n};
+  std::vector<index_t> columns;
+  std::vector<double> values;
+  columns.reserve(static_cast<std::size_t>((3 * kLeaves) + 1));
+  values.reserve(static_cast<std::size_t>((3 * kLeaves) + 1));
+  for (index_t j = 0; j < n; ++j) {
+    columns.push_back(j);
+    values.push_back(j == 0 ? static_cast<double>(kLeaves) : -1.0);
+  }
+  for (index_t i = 1; i < n; ++i) {
+    columns.push_back(0);
+    values.push_back(-1.0);
+    columns.push_back(i);
+    values.push_back(1.0);
+    offsets.push_back(offsets.back() + 2);
+  }
+  Array<index_t, 1> o = HostArrayOf(offsets);
+  Array<index_t, 1> c = HostArrayOf(columns);
+  Array<double, 1> v = HostArrayOf(values);
+  Result<CsrMatrix<double>> star = MakeCsr<double>(n, n, o, c, v);
+  ASSERT_TRUE(star.ok()) << star.status().message();
+  const std::size_t leaf_diagonal = static_cast<std::size_t>(n) + 1;
+  struct Case {
+    int delta;
+    SubstructureAnchoring expected;
+  };
+  for (const Case& k : {Case{-10, SubstructureAnchoring::kFloating},
+                        Case{-8, SubstructureAnchoring::kAmbiguous},
+                        Case{-4, SubstructureAnchoring::kAnchored}}) {
+    star->values()(static_cast<index_t>(leaf_diagonal)) =
+        1.0 + std::ldexp(1.0, k.delta);
+    const Anchoring a = AnchoringOf(*star);
+    EXPECT_EQ(a.r, std::ldexp(1.0L, k.delta - 22)) << k.delta;
+    EXPECT_EQ(a.tau_lo, std::ldexp(1.0L, -31)) << k.delta;
+    const Result<SubstructureAnchoring> got = ClassifyAnchoring(*star);
+    ASSERT_TRUE(got.ok());
+    EXPECT_EQ(*got, k.expected) << k.delta;
+  }
+  // Refusals: not square, no row.
+  Array<index_t, 1> wo = HostArrayOf(Ints{0, 1});
+  Array<index_t, 1> wc = HostArrayOf(Ints{1});
+  Array<double, 1> wv = HostArrayOf(std::vector<double>{1.0});
+  const Result<CsrMatrix<double>> wide = MakeCsr<double>(1, 2, wo, wc, wv);
+  ASSERT_TRUE(wide.ok());
+  EXPECT_EQ(ClassifyAnchoring(*wide).status().code(), ErrorCode::kShape);
+  EXPECT_EQ(ClassifyAnchoring(CsrMatrix<double>()).status().code(),
+            ErrorCode::kShape);
 }
 
 // The dense quantities of the test's own assembled matrix (fe.assembled)
@@ -366,29 +440,12 @@ TEST(Substructuring, RightHandSideAndRecoveryGiveTheSolution) {
   }
 }
 
-// Whether the local matrix k (m x m) is floating by the rule of the file:
-// every row has |sum_j k_ij| <= 2^-32 sum_j |k_ij|.
-// The floating rule of the file (r_s <= tau_lo), in long double; the
-// fixtures stay clear of the band (FixturesAreClearlyAnchored).
-bool FloatingByRule(const Dense& k, std::size_t m) {
-  long double sums = 0.0L;
-  long double norm = 0.0L;
-  std::size_t stored = 0;
-  for (std::size_t i = 0; i < m; ++i) {
-    long double sum = 0.0L;
-    long double size = 0.0L;
-    std::size_t row = 0;
-    for (std::size_t j = 0; j < m; ++j) {
-      sum += k[(i * m) + j];
-      size += std::fabs(k[(i * m) + j]);
-      row += k[(i * m) + j] != 0.0L ? 1 : 0;
-    }
-    sums = std::max(sums, std::fabs(sum));
-    norm = std::max(norm, size);
-    stored = std::max(stored, row);
-  }
-  const long double r = norm == 0.0L ? 0.0L : sums / norm;
-  return r <= 64.0L * static_cast<long double>(stored) * std::ldexp(1.0L, -53);
+// The floating rule of the file (r_s <= tau_lo) on the stored CSR
+// entries, in long double; the fixtures stay clear of the band
+// (FixturesAreClearlyAnchored).
+bool FloatingByRule(const CsrMatrix<double>& k) {
+  const Anchoring a = AnchoringOf(k);
+  return a.r <= a.tau_lo;
 }
 
 // The Neumann-Neumann part of BDD, sum_s D_s S_s^+ D_s with
@@ -411,7 +468,7 @@ NeumannParts NeumannReference(const FeProblem& fe, const Split& d) {
   for (const Substructure& sub : fe.subs) {
     const std::size_t m = sub.unknowns.size();
     const Dense k = ToDense(sub.matrix);
-    const bool floating = FloatingByRule(k, m);
+    const bool floating = FloatingByRule(sub.matrix);
     const std::size_t kept = floating ? m - 1 : m;
     Dense kk(kept * kept);
     for (std::size_t i = 0; i < kept; ++i) {
@@ -649,7 +706,7 @@ std::vector<long double> AddSubstructure(const FeProblem& fe, const Split& d,
   const Substructure& sub = fe.subs[q];
   const std::size_t m = sub.unknowns.size();
   const Dense k = ToDense(sub.matrix);
-  const bool floating = FloatingByRule(k, m);
+  const bool floating = FloatingByRule(sub.matrix);
   const Dense kplus = PseudoInverse(k, m, floating);
   Dense b(l * m, 0.0L);
   Dense bd(l * m, 0.0L);
@@ -773,7 +830,7 @@ std::vector<long double> DualRhs(const FeProblem& fe, const FetiRef& ref,
         dv[row] += ref.b[q][(row * m) + k] * kf[k];
       }
     }
-    if (FloatingByRule(ToDense(fe.subs[q].matrix), m)) {
+    if (FloatingByRule(fe.subs[q].matrix)) {
       long double sum = 0.0L;
       for (const long double v : f) {
         sum += v;
@@ -1122,6 +1179,19 @@ TEST(Substructuring, WeakAnchorIsAmbiguous) {
   ExpectFailure(2, subs, DecompositionFailure::kAmbiguousAnchoring, 0);
 }
 
+TEST(Substructuring, FloatingIsolatedPositiveDefinite) {
+  // The classification is numerical: K = [[1 + 2^-52, -1], [-1, 1 + 2^-52]]
+  // is positive definite (eigenvalues 2^-52 and 2 + 2^-52) but r_s =
+  // 2^-52 / (2 + 2^-52) <= tau_lo, so as the only substructure it is
+  // classified floating and has no interface: kFloatingIsolated.
+  const double e = std::ldexp(1.0, -52);
+  const std::vector<Substructure> subs =
+      Subs(Sub(FromDense(2, {1.0 + e, -1.0, -1.0, 1.0 + e}), {0, 1}));
+  const Anchoring a = AnchoringOf(subs[0].matrix);
+  EXPECT_LE(a.r, a.tau_lo);
+  ExpectFailure(2, subs, DecompositionFailure::kFloatingIsolated, 0);
+}
+
 TEST(Substructuring, SingularGtGIsANamedFailure) {
   // Three substructures on the cycle {0, 1}, {1, 2}, {2, 0}, each
   // [[1 + e, -1], [-1, 1 + e]]. With e = 2^-52 (r_s = 2^-52 / (2 + 2^-52)
@@ -1386,7 +1456,7 @@ class SolveFixture {
 
 TEST(Substructuring, SolveRefusalsWriteNothing) {
   // Table R6, one call each. Small() has n = 9: b is elements [0, 9) and
-  // x elements [9, 18) of the fixture's buffer, the report at 20.
+  // x elements [9, 18) of the fixture's buffer; the report is separate.
   const Substructuring s = Make(Small());
   const double nan = std::numeric_limits<double>::quiet_NaN();
   std::vector<SubstructuringSolveOptions> bad(9);

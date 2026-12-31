@@ -109,8 +109,11 @@ Result<CsrMatrix<double>> CopyCsr(const CsrMatrix<double>& a) noexcept {
 /// The anchored bound tau_hi of the file.
 constexpr double kAnchoredBound = 0x1p-26;
 
-/// The factor c of the floating bound tau_lo = c m u.
+/// The factor c of the floating bound tau_lo = c min(m, kWidthCap) u.
 constexpr double kFloatingFactor = 64.0;
+
+/// The row width at which tau_lo stops growing: tau_lo <= 2^-31 < tau_hi.
+constexpr index_t kWidthCap = index_t{1} << 16;
 
 /// The most FETI multipliers.
 constexpr index_t kMaxMultipliers = index_t{1} << 31;
@@ -217,8 +220,8 @@ Status CheckSubstructures(index_t n,
 enum class Anchoring : std::uint8_t { kFloating, kAnchored, kAmbiguous };
 
 /// r_s = max_i |sum_j k_ij| / max_i sum_j |k_ij| (sums in double, in
-/// stored order; r_s = 0 for K_s = 0), compared with tau_lo = 64 m u (m
-/// the most stored entries of a row) and tau_hi = 2^-26.
+/// stored order; r_s = 0 for K_s = 0), compared with tau_lo = 64 min(m,
+/// 2^16) u (m the most stored entries of a row) and tau_hi = 2^-26.
 Anchoring AnchoringOf(const common::Csr& a) noexcept {
   double sums = 0.0;
   double norm = 0.0;
@@ -235,7 +238,8 @@ Anchoring AnchoringOf(const common::Csr& a) noexcept {
     m = std::max(m, a.offsets[i + 1] - a.offsets[i]);
   }
   const double r = norm == 0.0 ? 0.0 : sums / norm;
-  if (r <= kFloatingFactor * static_cast<double>(m) * common::kUnitRoundoff) {
+  const double width = static_cast<double>(std::min(m, kWidthCap));
+  if (r <= kFloatingFactor * width * common::kUnitRoundoff) {
     return Anchoring::kFloating;
   }
   return r >= kAnchoredBound ? Anchoring::kAnchored : Anchoring::kAmbiguous;
@@ -977,6 +981,25 @@ Result<CsrMatrix<double>> Substructuring::assembled() const noexcept {
     return Status(ErrorCode::kInvalidState, "the substructuring is empty");
   }
   return isub::CopyCsr(data_->assembled);
+}
+
+Result<SubstructureAnchoring> ClassifyAnchoring(
+    const CsrMatrix<double>& k) noexcept {
+  if (k.space() != MemorySpace::kHost) {
+    return Status(ErrorCode::kMemoryAccess,
+                  "a local matrix must be on the host");
+  }
+  if (k.rows() != k.cols() || k.rows() < 1) {
+    return Status(ErrorCode::kShape, "a local matrix must be square");
+  }
+  switch (isub::AnchoringOf(isub::common::RawCsr(k))) {
+    case isub::Anchoring::kFloating:
+      return SubstructureAnchoring::kFloating;
+    case isub::Anchoring::kAnchored:
+      return SubstructureAnchoring::kAnchored;
+    default:
+      return SubstructureAnchoring::kAmbiguous;
+  }
 }
 
 Result<Substructuring> MakeSubstructuring(

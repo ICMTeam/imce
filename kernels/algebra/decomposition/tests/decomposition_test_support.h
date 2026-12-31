@@ -127,25 +127,29 @@ inline Entries EntriesOf(const CsrMatrix<double>& a) {
 inline std::vector<std::uint64_t> CsrBits(const CsrMatrix<double>& a) {
   std::vector<std::uint64_t> out = {static_cast<std::uint64_t>(a.rows()),
                                     static_cast<std::uint64_t>(a.cols())};
-  if (a.rows() == 0) {
-    return out;
+  // The views' own lengths: a zero-row matrix may store one offset.
+  const auto o = a.row_offsets();
+  const auto c = a.col_indices();
+  const auto v = a.values();
+  out.push_back(static_cast<std::uint64_t>(o.extent(0)));
+  for (index_t i = 0; i < o.extent(0); ++i) {
+    out.push_back(static_cast<std::uint64_t>(o(i)));
   }
-  const index_t* o = a.row_offsets().data();
-  const index_t* c = a.col_indices().data();
-  const double* v = a.values().data();
-  for (index_t i = 0; i <= a.rows(); ++i) {
-    out.push_back(static_cast<std::uint64_t>(o[i]));
+  out.push_back(static_cast<std::uint64_t>(c.extent(0)));
+  for (index_t k = 0; k < c.extent(0); ++k) {
+    out.push_back(static_cast<std::uint64_t>(c(k)));
   }
-  for (index_t k = 0; k < o[a.rows()]; ++k) {
-    out.push_back(static_cast<std::uint64_t>(c[k]));
-    out.push_back(std::bit_cast<std::uint64_t>(v[k]));
+  out.push_back(static_cast<std::uint64_t>(v.extent(0)));
+  for (index_t k = 0; k < v.extent(0); ++k) {
+    out.push_back(std::bit_cast<std::uint64_t>(v(k)));
   }
   return out;
 }
 
 // The anchoring margin of substructures (substructuring.h), evaluated by
 // the test in long double: r = max_i |sum_j k_ij| / max_i sum_j |k_ij|,
-// tau_lo = 64 m u (m the most stored entries of a row), tau_hi = 2^-26.
+// tau_lo = 64 min(m, 2^16) u (m the most stored entries of a row),
+// tau_hi = 2^-26.
 struct Anchoring {
   long double r = 0.0L;
   long double tau_lo = 0.0L;
@@ -170,27 +174,39 @@ inline Anchoring AnchoringOf(const CsrMatrix<double>& a) {
     m = std::max(m, o[i + 1] - o[i]);
   }
   out.r = norm == 0.0L ? 0.0L : sums / norm;
-  out.tau_lo = 64.0L * static_cast<long double>(m) * std::ldexp(1.0L, -53);
+  out.tau_lo = 64.0L * static_cast<long double>(std::min(m, index_t{1} << 16)) *
+               std::ldexp(1.0L, -53);
   return out;
 }
 
 inline constexpr long double kAnchoredBound = 0x1p-26L;
 
-// Whether every substructure is floating or anchored with a margin of 16
-// on its side of the band (the fixtures stay clear of the thresholds);
-// the floating ones are counted in `floating`.
-inline bool ClearlyAnchored(const std::vector<Substructure>& subs,
-                            index_t& floating) {
-  floating = 0;
+// The class of each substructure with a margin of 16 on its side of the
+// band (the fixtures stay clear of the thresholds): 1 floating, 0
+// anchored, -1 when r_s is within a factor 16 of the band or inside it.
+inline std::vector<int> ClassesOf(const std::vector<Substructure>& subs) {
+  std::vector<int> out;
+  out.reserve(subs.size());
   for (const Substructure& s : subs) {
     const Anchoring a = AnchoringOf(s.matrix);
     if (a.r <= a.tau_lo / 16.0L) {
-      ++floating;
-    } else if (!(a.r >= 16.0L * kAnchoredBound)) {
-      return false;
+      out.push_back(1);
+    } else if (a.r >= 16.0L * kAnchoredBound) {
+      out.push_back(0);
+    } else {
+      out.push_back(-1);
     }
   }
-  return true;
+  return out;
+}
+
+// The classes of a substructuring as ClassesOf() writes them.
+inline std::vector<int> FloatingOf(const Substructuring& s) {
+  std::vector<int> out(static_cast<std::size_t>(s.subdomains()));
+  for (index_t i = 0; i < s.subdomains(); ++i) {
+    out[static_cast<std::size_t>(i)] = s.floating(i) ? 1 : 0;
+  }
+  return out;
 }
 
 // The finite-difference Laplacian (2d on the diagonal, -1 per neighbour;

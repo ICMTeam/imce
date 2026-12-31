@@ -9,6 +9,7 @@
 // counts of the same test.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -78,17 +79,19 @@ constexpr double kPrimal = 1e-6;
 int SubstructuringIterations(const FeProblem& fe, Solver solver,
                              const std::string& what) {
   // Every substructure is floating or anchored by the decision margin
-  // with a factor 16 to spare (r_s evaluated by the test in long double),
-  // and the floating ones are those the substructuring finds.
-  index_t floating = 0;
-  EXPECT_TRUE(ClearlyAnchored(fe.subs, floating)) << what;
+  // with a factor 16 to spare (r_s from its input CSR in long double), and
+  // each one's class is the one the substructuring found.
+  const std::vector<int> classes = ClassesOf(fe.subs);
   SubstructuringReport built;
   const Result<Substructuring> s = MakeSubstructuring(fe.n, fe.subs, &built);
   EXPECT_TRUE(s.ok()) << what << ": " << s.status().message();
   if (!s.ok()) {
     return -1;
   }
-  EXPECT_EQ(built.floating, floating) << what;
+  EXPECT_EQ(FloatingOf(*s), classes) << what;
+  EXPECT_EQ(built.floating,
+            static_cast<index_t>(std::count(classes.begin(), classes.end(), 1)))
+      << what;
   const std::vector<double> bv =
       RandomVector(static_cast<std::size_t>(fe.n), 11);
   Array<double, 1> b = HostVector(bv);

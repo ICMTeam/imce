@@ -47,7 +47,9 @@ Status UseSubstructuring(const std::vector<Substructure>& subs,
   Result<FetiProjectedPreconditioner> dirichlet =
       MakeFetiPreconditioner(*s, FetiPreconditioner::kDirichlet);
   Result<CsrMatrix<double>> a = s->assembled();
-  if (!schur.ok() || !bdd.ok() || !feti.ok() || !dirichlet.ok() || !a.ok()) {
+  Result<SubstructureAnchoring> c = ClassifyAnchoring(subs[0].matrix);
+  if (!schur.ok() || !bdd.ok() || !feti.ok() || !dirichlet.ok() || !a.ok() ||
+      !c.ok()) {
     return Status(ErrorCode::kInvalidState, "no operator");
   }
   Status st = SchurRightHandSide(*s, b, g);

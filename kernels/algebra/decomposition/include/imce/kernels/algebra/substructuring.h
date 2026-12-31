@@ -28,20 +28,24 @@
  * |\sum_j k_{ij}| / \max_i \sum_j |k_{ij}|@f$ (the sums in double, in
  * stored order; @f$r_s = 0@f$ for @f$K_s = 0@f$), @f$m@f$ the most stored
  * entries of a row of @f$K_s@f$ and @f$u = 2^{-53}@f$, @f$s@f$ is
- * floating when @f$r_s \le \tau_{lo} = 64\,m\,u@f$, anchored when
- * @f$r_s \ge \tau_{hi} = 2^{-26}@f$, and for @f$\tau_{lo} < r_s <
- * \tau_{hi}@f$ MakeSubstructuring() fails with
- * DecompositionFailure::kAmbiguousAnchoring. @f$\tau_{lo}@f$ covers the
- * rounding of an assembled singular matrix (each row sum of exactly zero
- * computed with at most a few times @f$m@f$ roundings); a matrix anchored
- * by less than @f$\tau_{hi}@f$ is neither treated as singular nor
- * factored as if well anchored. A floating substructure's null space is
- * taken to be the constants (scalar diffusion, where a substructure that
- * touches no Dirichlet boundary has exactly that null space). Its Neumann
- * solves fix its last local unknown to zero: @f$K_s^+ r@f$ solves the
- * system without that row and column (exact for a right-hand side
- * orthogonal to the constants). For an anchored substructure @f$K_s^+ =
- * K_s^{-1}@f$.
+ * classified floating when @f$r_s \le \tau_{lo} = \min(64\,m\,u, \tau_{hi} /
+ * 2^5) = 64 \min(m, 2^{16})\,u@f$, anchored when @f$r_s \ge \tau_{hi} =
+ * 2^{-26}@f$, and for @f$\tau_{lo} < r_s < \tau_{hi}@f$
+ * MakeSubstructuring() fails with DecompositionFailure::kAmbiguousAnchoring;
+ * the three regions are disjoint for every @f$m@f$. @f$\tau_{lo}@f$ covers
+ * the rounding of an assembled matrix whose rows sum to exactly zero.
+ * The classification is numerical: a classified-floating substructure is
+ * treated as if its null space were the constants (scalar diffusion, where
+ * a substructure that touches no Dirichlet boundary has exactly that null
+ * space), whether or not @f$K_s 1 = 0@f$ holds exactly. Its Neumann solves
+ * fix its last local unknown to zero: @f$K_s^+ r@f$ solves the system
+ * without that row and column, which solves @f$K_s v = r@f$ exactly only
+ * when @f$K_s 1 = 0@f$ and @f$1^T r = 0@f$. For an anchored substructure
+ * @f$K_s^+ = K_s^{-1}@f$. A positive definite @f$K_s@f$ classified
+ * floating (its smallest eigenvalue at most about @f$\tau_{lo} \|K_s\|@f$)
+ * can make a positive definite input fail with kFloatingIsolated or with
+ * a singular @f$G^T G@f$ (below), or perturb the solution by the error
+ * that the reported residual shows.
  *
  * **Schur complement.** @f$S = \sum_s R_{\Gamma s}^T S_s R_{\Gamma s}@f$,
  * @f$S_s = K_{\Gamma\Gamma} - K_{\Gamma I} K_{II}^{-1} K_{I\Gamma}@f$,
@@ -87,11 +91,13 @@
  * (FetiPreconditioner::kLumped) on @f$\Gamma_s@f$, or @f$M = I@f$
  * (FetiPreconditioner::kNone). MakeFetiOperator() and
  * MakeFetiPreconditioner() give @f$P F P@f$ and @f$P M P@f$ as operators.
- * In the problem class @f$G^T G@f$ is nonsingular (a vector @f$c \ne 0@f$
- * with @f$G c = 0@f$ would make the piecewise constant field @f$c_s@f$ on
- * the floating substructures and 0 elsewhere a null vector of @f$A@f$);
- * outside it a Cholesky pivot of @f$G^T G@f$ at most @f$4\,q\,u@f$ times
- * its diagonal entry gives ErrorCode::kNumerical, @f$x@f$ unwritten.
+ * When every classified-floating @f$K_s@f$ has @f$K_s 1 = 0@f$ exactly and
+ * @f$A@f$ is positive definite, @f$G^T G@f$ is nonsingular (a vector
+ * @f$c \ne 0@f$ with @f$G c = 0@f$ would make the piecewise constant field
+ * @f$c_s@f$ on the floating substructures and 0 elsewhere a null vector of
+ * @f$A@f$). Otherwise it can be singular: a Cholesky pivot of @f$G^T G@f$
+ * at most @f$4\,q\,u@f$ times its diagonal entry gives
+ * ErrorCode::kNumerical, @f$x@f$ unwritten.
  *
  * **Reports.** Both solves report the Krylov solve (its iterations and
  * residuals are those of the interface or dual system) and the Euclidean
@@ -100,13 +106,14 @@
  *
  * **Problem class.** Symmetric positive semi-definite local matrices
  * whose assembled matrix is positive definite (scalar diffusion), each
- * floating or anchored by the margin above. A
+ * classified floating or anchored by the margin above. A
  * failure of a factorisation is reported as DecompositionFailure::
  * kSingularInterior (@f$K_{II}@f$), kSingularSubdomain (the Neumann
  * matrix, pinned for a floating substructure) or kSingularCoarse, with the
- * substructure; a floating substructure without interface unknowns (the
- * assembled matrix is then singular) as kFloatingIsolated; an anchoring
- * in the band as kAmbiguousAnchoring, each with
+ * substructure; a classified-floating substructure without interface
+ * unknowns as kFloatingIsolated (the assembled matrix is then singular if
+ * @f$K_s 1 = 0@f$ exactly); an anchoring in the band as
+ * kAmbiguousAnchoring, each with
  * ErrorCode::kNumerical (or the refusal of the factorisation, returned
  * unchanged).
  *
@@ -284,6 +291,28 @@ class Substructuring {
 
   std::shared_ptr<const internal_substructuring::Data> data_;
 };
+
+/**
+ * @brief The anchoring classes of the decision margin (see the file).
+ * @ingroup imce_kernels
+ */
+enum class SubstructureAnchoring : std::uint8_t {
+  kFloating,   ///< @f$r_s \le \tau_{lo}@f$.
+  kAnchored,   ///< @f$r_s \ge \tau_{hi}@f$.
+  kAmbiguous,  ///< @f$\tau_{lo} < r_s < \tau_{hi}@f$.
+};
+
+/**
+ * @brief The class MakeSubstructuring() gives a local matrix by the
+ *   decision margin of the file (a numerical classification; it does not
+ *   decide whether @f$K_s 1 = 0@f$).
+ * @param[in] k @f$K_s@f$: square, in host memory.
+ * @return The class; ErrorCode::kShape when `k` is not square or has no
+ *   row, ErrorCode::kMemoryAccess when it is not in host memory.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] Result<SubstructureAnchoring> ClassifyAnchoring(
+    const CsrMatrix<double>& k) noexcept;
 
 /**
  * @brief Checks the substructures, assembles @f$A@f$, finds the interface
