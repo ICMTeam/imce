@@ -9,3 +9,4 @@
 {"commit": "fdfef3231e8628b04bbe961ecdc8f383f22ef38b", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-RELEASE-CLANG-1 test by claude", "time": "2026-12-31T20:22:14+00:00"}
 {"commit": "7f2fe2e15ea51978b7e5bddc793612ee776ca5f6", "context": "CTX-F-PERF", "event": "evidence:fail", "note": "EVD-PERF-BENCH-GCC-1 benchmark by claude", "time": "2026-12-31T20:23:38+00:00"}
 {"commit": "ae072901385339df7534d223f841f0648489d233", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-BENCH-GCC-2 benchmark by claude", "time": "2026-12-31T20:24:47+00:00"}
+{"commit": "9741aedcefcc0b3bd792d60203b3405125d67f75", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-BENCH-CLANG-2 benchmark by claude", "time": "2026-12-31T20:25:33+00:00"}
