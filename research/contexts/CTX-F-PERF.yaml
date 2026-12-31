@@ -8,6 +8,15 @@ modules:
 inputs:
 - CTX-F-METERING
 - CTX-F-EXEC-2
+- CTX-F-ARRAY
+- CTX-F-SCALARS
+- CTX-F-LINALG
+- CTX-F-BLAS23
+- CTX-F-BANDED
+- CTX-F-FACTOR
+- CTX-F-SPARSE
+- CTX-F-RANDOM
+- CTX-F-FFT
 question: Is performance measured and regressions visible?
 outputs:
   paths:

@@ -1,0 +1,502 @@
+// SPDX-License-Identifier: Apache-2.0
+// The benchmark harness (CTX-F-PERF A1): options, statistics, repetition and
+// warm-up counting, the result file and the suite runner, on a ManualClock
+// that scripted cases advance, so every sample and statistic is written by
+// hand.
+#include "imce/foundation/metering/profile/benchmark.h"
+
+#include <gtest/gtest.h>
+#include <unistd.h>
+
+#include <array>
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <ios>
+#include <iterator>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+#include "imce/foundation/metering/clock.h"
+#include "imce/foundation/metering/profile/profiler.h"
+
+namespace imce {
+namespace {
+
+Result<BenchmarkOptions> Parse(std::vector<std::string_view> arguments) {
+  return ParseBenchmarkArguments(arguments);
+}
+
+TEST(BenchmarkOptions, DefaultsAndEveryOption) {
+  const Result<BenchmarkOptions> defaults = Parse({});
+  ASSERT_TRUE(defaults.ok());
+  EXPECT_EQ(defaults->repetitions, 5);
+  EXPECT_EQ(defaults->warmup, 1);
+  EXPECT_EQ(defaults->filter, "");
+  EXPECT_EQ(defaults->out, "");
+  EXPECT_EQ(defaults->trace, "");
+  EXPECT_EQ(defaults->size, BenchmarkSize::kDefault);
+  EXPECT_FALSE(defaults->list);
+
+  const Result<BenchmarkOptions> all =
+      Parse({"--repetitions=1000000", "--warmup=0", "--filter=blas3.",
+             "--out=r=1.json", "--trace=t.json", "--size=small", "--list"});
+  ASSERT_TRUE(all.ok()) << all.status().message();
+  EXPECT_EQ(all->repetitions, 1000000);
+  EXPECT_EQ(all->warmup, 0);
+  EXPECT_EQ(all->filter, "blas3.");
+  EXPECT_EQ(all->out, "r=1.json");
+  EXPECT_EQ(all->trace, "t.json");
+  EXPECT_EQ(all->size, BenchmarkSize::kSmall);
+  EXPECT_TRUE(all->list);
+
+  const Result<BenchmarkOptions> edges =
+      Parse({"--repetitions=1", "--warmup=1000000", "--size=default"});
+  ASSERT_TRUE(edges.ok());
+  EXPECT_EQ(edges->repetitions, 1);
+  EXPECT_EQ(edges->warmup, 1000000);
+  EXPECT_EQ(edges->size, BenchmarkSize::kDefault);
+  const Result<BenchmarkOptions> leading = Parse({"--repetitions=007"});
+  ASSERT_TRUE(leading.ok());
+  EXPECT_EQ(leading->repetitions, 7);
+}
+
+TEST(BenchmarkOptions, EveryRefusalNamesItsArgument) {
+  const std::vector<std::vector<std::string_view>> refused = {
+      {"--foo=1"},
+      {"--repetitions_x=1"},
+      {"repetitions=5"},
+      {"--repetitions"},
+      {"--repetitions="},
+      {"--repetitions=0"},
+      {"--repetitions=1000001"},
+      {"--repetitions=-1"},
+      {"--repetitions=+5"},
+      {"--repetitions=1e3"},
+      {"--repetitions= 5"},
+      {"--repetitions=12345678"},
+      {"--warmup=-1"},
+      {"--warmup=1000001"},
+      {"--size=large"},
+      {"--size=Small"},
+      {"--filter="},
+      {"--out"},
+      {"--list=1"},
+      {"--filter=a", "--filter=b"},
+      {"--list", "--list"},
+      {"--size=small", "--size=default"},
+  };
+  for (const std::vector<std::string_view>& arguments : refused) {
+    const Result<BenchmarkOptions> parsed = Parse(arguments);
+    ASSERT_FALSE(parsed.ok()) << arguments.back();
+    EXPECT_EQ(parsed.status().code(), ErrorCode::kInvalidArgument);
+    EXPECT_NE(parsed.status().message().find(arguments.back()),
+              std::string_view::npos)
+        << parsed.status().message();
+  }
+}
+
+struct SummaryCase {
+  std::vector<std::int64_t> samples;
+  double min;
+  double median;
+  double mad;
+  double max;
+};
+
+TEST(SummarizeSamples, StatisticsAreExact) {
+  constexpr std::int64_t kTop = (std::int64_t{1} << 50) - 1;
+  // Hand-computed from the definitions in benchmark.h.
+  const std::vector<SummaryCase> cases = {
+      {{5}, 5, 5, 0, 5},
+      {{3, 1, 2}, 1, 2, 1, 3},         // deviations 1, 1, 0
+      {{1, 2, 3, 4}, 1, 2.5, 1, 4},    // deviations 1.5, 0.5, 0.5, 1.5
+      {{1, 1, 1, 10}, 1, 1, 0, 10},    // deviations 0, 0, 0, 9
+      {{0, 0, 1, 2}, 0, 0.5, 0.5, 2},  // deviations 0.5, 0.5, 0.5, 1.5
+      {{7, 7}, 7, 7, 0, 7},
+      {{10, 0}, 0, 5, 5, 10},
+      // median kTop / 2; deviations kTop / 2 - 1 (twice) and kTop / 2
+      // (twice), so the MAD is kTop / 2 - 1 / 2.
+      {{0, 1, kTop - 1, kTop},
+       0,
+       0.5 * static_cast<double>(kTop),
+       (0.5 * static_cast<double>(kTop)) - 0.5,
+       static_cast<double>(kTop)},
+  };
+  for (const SummaryCase& row : cases) {
+    std::vector<Nanoseconds> samples;
+    samples.reserve(row.samples.size());
+    for (const std::int64_t value : row.samples) {
+      samples.emplace_back(value);
+    }
+    const Result<SampleSummary> summary = SummarizeSamples(samples);
+    ASSERT_TRUE(summary.ok());
+    EXPECT_EQ(summary->count, static_cast<std::int64_t>(samples.size()));
+    EXPECT_EQ(summary->min_ns, row.min);
+    EXPECT_EQ(summary->median_ns, row.median);
+    EXPECT_EQ(summary->mad_ns, row.mad);
+    EXPECT_EQ(summary->max_ns, row.max);
+  }
+}
+
+TEST(SummarizeSamples, RefusesNoSampleNegativeAndTooLargeSamples) {
+  EXPECT_EQ(SummarizeSamples({}).status().code(), ErrorCode::kInvalidArgument);
+  const std::array<Nanoseconds, 2> negative = {Nanoseconds(1), Nanoseconds(-1)};
+  EXPECT_EQ(SummarizeSamples(negative).status().code(),
+            ErrorCode::kInvalidArgument);
+  const std::array<Nanoseconds, 2> large = {Nanoseconds(1),
+                                            Nanoseconds(std::int64_t{1} << 50)};
+  EXPECT_EQ(SummarizeSamples(large).status().code(), ErrorCode::kOverflow);
+}
+
+// A case whose k-th Run advances the clock by durations[k], and which
+// records the order of the calls.
+class ScriptedCase final : public BenchmarkCase {
+ public:
+  ScriptedCase(ManualClock& clock, std::vector<std::int64_t> durations)
+      : clock_(&clock), durations_(std::move(durations)) {}
+
+  [[nodiscard]] std::string_view family() const noexcept override {
+    return family_;
+  }
+  [[nodiscard]] std::string_view name() const noexcept override {
+    return name_;
+  }
+  [[nodiscard]] Status Prepare(BenchmarkSize size) noexcept override {
+    calls_ += size == BenchmarkSize::kSmall ? "p" : "P";
+    return prepare_;
+  }
+  [[nodiscard]] std::string Problem() const override { return "n=4"; }
+  [[nodiscard]] Status Run() noexcept override {
+    const std::size_t k = runs_++;
+    calls_ += "r";
+    if (k == fail_run_) {
+      return Status(ErrorCode::kNumerical, "run failed");
+    }
+    const std::int64_t step = k < durations_.size() ? durations_[k] : 0;
+    return clock_->Advance(Nanoseconds(step));
+  }
+  [[nodiscard]] Status Check() noexcept override {
+    calls_ += "c";
+    return check_;
+  }
+
+  std::string family_ = "fam";
+  std::string name_ = "case";
+  Status prepare_;
+  Status check_;
+  std::size_t fail_run_ = 1000;
+  std::string calls_;
+
+ private:
+  ManualClock* clock_;
+  std::vector<std::int64_t> durations_;
+  std::size_t runs_ = 0;
+};
+
+BenchmarkOptions Options(std::int64_t warmup, std::int64_t repetitions) {
+  BenchmarkOptions options;
+  options.warmup = warmup;
+  options.repetitions = repetitions;
+  return options;
+}
+
+TEST(RunBenchmark, CountsWarmupAndRepetitionsAndTimesOnlyTheRepetitions) {
+  ManualClock clock;
+  ScriptedCase scripted(clock, {1000, 2000, 30, 10, 20});
+  const Result<BenchmarkResult> result =
+      RunBenchmark(scripted, clock, Options(2, 3), nullptr);
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(scripted.calls_, "Prrrrrc");
+  EXPECT_TRUE(result->check.ok());
+  EXPECT_EQ(result->family, "fam");
+  EXPECT_EQ(result->name, "case");
+  EXPECT_EQ(result->problem, "n=4");
+  EXPECT_EQ(result->warmup, 2);
+  EXPECT_EQ(result->samples,
+            (std::vector<Nanoseconds>{Nanoseconds(30), Nanoseconds(10),
+                                      Nanoseconds(20)}));
+  EXPECT_EQ(result->summary.count, 3);
+  EXPECT_EQ(result->summary.min_ns, 10.0);
+  EXPECT_EQ(result->summary.median_ns, 20.0);
+  EXPECT_EQ(result->summary.mad_ns, 10.0);  // deviations 10, 10, 0
+  EXPECT_EQ(result->summary.max_ns, 30.0);
+}
+
+TEST(RunBenchmark, FailuresStopTheCaseAndAreKept) {
+  ManualClock clock;
+  {
+    ScriptedCase scripted(clock, {});
+    scripted.prepare_ = Status(ErrorCode::kAllocation, "no memory");
+    const Result<BenchmarkResult> result =
+        RunBenchmark(scripted, clock, Options(1, 3), nullptr);
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(scripted.calls_, "P");
+    EXPECT_EQ(result->check.code(), ErrorCode::kAllocation);
+    EXPECT_TRUE(result->samples.empty());
+  }
+  {
+    ScriptedCase scripted(clock, {5, 6, 7, 8});
+    scripted.fail_run_ = 3;  // the third timed run
+    const Result<BenchmarkResult> result =
+        RunBenchmark(scripted, clock, Options(1, 5), nullptr);
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(scripted.calls_, "Prrrr");
+    EXPECT_EQ(result->check.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(result->samples,
+              (std::vector<Nanoseconds>{Nanoseconds(6), Nanoseconds(7)}));
+    EXPECT_EQ(result->summary.median_ns, 6.5);
+  }
+  {
+    ScriptedCase scripted(clock, {5});
+    scripted.check_ = Status(ErrorCode::kNumerical, "differs by 1");
+    const Result<BenchmarkResult> result =
+        RunBenchmark(scripted, clock, Options(0, 1), nullptr);
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(scripted.calls_, "Prc");
+    EXPECT_EQ(result->check.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(result->check.message(), "differs by 1");
+    EXPECT_EQ(result->samples, std::vector<Nanoseconds>{Nanoseconds(5)});
+  }
+}
+
+TEST(RunBenchmark, RefusesCountsOutsideTheirRanges) {
+  ManualClock clock;
+  const std::vector<std::pair<std::int64_t, std::int64_t>> refused = {
+      {0, 0}, {0, 1000001}, {-1, 1}, {1000001, 1}};
+  for (const auto& [warmup, repetitions] : refused) {
+    ScriptedCase scripted(clock, {});
+    const Result<BenchmarkResult> result =
+        RunBenchmark(scripted, clock, Options(warmup, repetitions), nullptr);
+    ASSERT_FALSE(result.ok());
+    EXPECT_EQ(result.status().code(), ErrorCode::kInvalidArgument);
+    EXPECT_EQ(scripted.calls_, "");
+  }
+}
+
+TEST(RunBenchmark, ProfilesThePhasesOfTheCase) {
+  ManualClock clock;
+  Result<Profiler> profiler = MakeProfiler(clock, ProfilerOptions{});
+  ASSERT_TRUE(profiler.ok());
+  ScriptedCase scripted(clock, {4, 5, 6});
+  const Result<BenchmarkResult> result =
+      RunBenchmark(scripted, clock, Options(1, 2), &profiler.value());
+  ASSERT_TRUE(result.ok());
+  const Result<ProfileReport> report = profiler->Report();
+  ASSERT_TRUE(report.ok());
+  ASSERT_EQ(report->threads.size(), 1U);
+  const std::vector<RegionStats>& regions = report->threads[0].regions;
+  ASSERT_EQ(regions.size(), 5U);
+  const std::vector<std::vector<std::string>> paths = {{"fam.case"},
+                                                       {"fam.case", "prepare"},
+                                                       {"fam.case", "warmup"},
+                                                       {"fam.case", "measure"},
+                                                       {"fam.case", "check"}};
+  const std::vector<std::int64_t> totals = {15, 0, 4, 11, 0};
+  for (std::size_t k = 0; k < regions.size(); ++k) {
+    EXPECT_EQ(regions[k].path, paths[k]);
+    EXPECT_EQ(regions[k].calls, 1);
+    EXPECT_EQ(regions[k].total.count(), totals[k]);
+  }
+  EXPECT_EQ(regions[0].self.count(), 0);
+}
+
+TEST(BenchmarkResultsJson, IsTheExactSchemaText) {
+  BenchmarkResult first;
+  first.family = "blas3";
+  first.name = "gemm";
+  first.problem = "n=2";
+  first.warmup = 1;
+  first.samples = {Nanoseconds(3), Nanoseconds(1)};
+  first.summary = SampleSummary{2, 1.0, 2.0, 1.0, 3.0};
+  BenchmarkResult second;
+  second.family = "f\"q";
+  second.name = "n\\b";
+  second.problem = "x\ny\x01";
+  second.check = Status(ErrorCode::kNumerical, "off by\t1");
+  const std::array<BenchmarkResult, 2> results = {first, second};
+  const BenchmarkEnvironment environment{"gcc 15.2.0", "Release", "-O2"};
+  const Result<std::string> json = BenchmarkResultsJson(results, environment);
+  ASSERT_TRUE(json.ok());
+  EXPECT_EQ(*json,
+            "{\"schema\":\"imce.benchmark/1\",\"environment\":{"
+            "\"compiler\":\"gcc 15.2.0\",\"build_type\":\"Release\","
+            "\"flags\":\"-O2\"},\"cases\":["
+            "{\"family\":\"blas3\",\"name\":\"gemm\",\"problem\":\"n=2\","
+            "\"warmup\":1,\"repetitions\":2,\"samples_ns\":[3,1],"
+            "\"min_ns\":1.00,\"median_ns\":2.00,\"mad_ns\":1.00,"
+            "\"max_ns\":3.00,\"check\":\"pass\",\"message\":\"\"},"
+            "{\"family\":\"f\\\"q\",\"name\":\"n\\\\b\",\"problem\":"
+            "\"x\\ny\\u0001\",\"warmup\":0,\"repetitions\":0,"
+            "\"samples_ns\":[],\"min_ns\":0.00,\"median_ns\":0.00,"
+            "\"mad_ns\":0.00,\"max_ns\":0.00,\"check\":\"fail\","
+            "\"message\":\"off by\\t1\"}]}");
+}
+
+TEST(BenchmarkResultsJson, WritesQuarterNanosecondsExactly) {
+  BenchmarkResult result;
+  result.summary = SampleSummary{1, 0.25, 0.5, 0.75, 1125899906842623.0};
+  const std::array<BenchmarkResult, 1> results = {result};
+  const Result<std::string> json =
+      BenchmarkResultsJson(results, BenchmarkEnvironment{});
+  ASSERT_TRUE(json.ok());
+  EXPECT_NE(json->find("\"min_ns\":0.25,\"median_ns\":0.50,\"mad_ns\":0.75,"
+                       "\"max_ns\":1125899906842623.00"),
+            std::string::npos)
+      << *json;
+}
+
+class Suite : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    directory_ = std::filesystem::path(::testing::TempDir()) /
+                 ("imce_benchmark_" + std::to_string(::getpid()));
+    std::filesystem::remove_all(directory_);
+    ASSERT_TRUE(std::filesystem::create_directories(directory_));
+    out_ = std::tmpfile();
+    ASSERT_NE(out_, nullptr);
+  }
+  void TearDown() override {
+    if (out_ != nullptr) {
+      static_cast<void>(std::fclose(out_));
+    }
+    std::filesystem::remove_all(directory_);
+  }
+  // What the suite wrote to out_.
+  std::string Written() {
+    std::string text;
+    if (std::fseek(out_, 0, SEEK_SET) != 0) {
+      return "(cannot rewind)";
+    }
+    char buffer[4096];
+    std::size_t read = 0;
+    while ((read = std::fread(buffer, 1, sizeof(buffer), out_)) > 0) {
+      text.append(buffer, read);
+    }
+    return text;
+  }
+  static std::string Read(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in),
+            std::istreambuf_iterator<char>()};
+  }
+
+  std::filesystem::path directory_;
+  std::FILE* out_ = nullptr;
+  BenchmarkEnvironment environment_{"cc 1", "Debug", ""};
+};
+
+TEST_F(Suite, RunsTheSelectedCasesAndWritesLinesAndFiles) {
+  ManualClock clock;
+  ScriptedCase a(clock, {100, 10, 30, 20});
+  a.family_ = "blas1";
+  a.name_ = "dot";
+  ScriptedCase b(clock, {});
+  b.family_ = "fft";
+  b.name_ = "c2c";
+  ScriptedCase c(clock, {7, 8});
+  c.family_ = "blas3";
+  c.name_ = "gemm";
+  const std::array<BenchmarkCase*, 3> cases = {&a, &b, &c};
+  BenchmarkOptions options = Options(1, 3);
+  options.filter = "blas";
+  options.size = BenchmarkSize::kSmall;
+  options.out = (directory_ / "result.json").string();
+  options.trace = (directory_ / "trace.json").string();
+  ASSERT_TRUE(
+      RunBenchmarkSuite(cases, options, environment_, clock, out_).ok());
+  EXPECT_EQ(a.calls_, "prrrrc");
+  EXPECT_EQ(b.calls_, "");
+  EXPECT_EQ(c.calls_, "prrrrc");
+  EXPECT_EQ(Written(),
+            "ok blas1.dot n=4 reps=3 min_ns=10.00 median_ns=20.00 "
+            "mad_ns=10.00 max_ns=30.00\n"
+            "ok blas3.gemm n=4 reps=3 min_ns=0.00 median_ns=0.00 "
+            "mad_ns=0.00 max_ns=8.00\n"
+            "benchmarks: 2 passed, 0 failed\n");
+  // The result file holds the same results as BenchmarkResultsJson.
+  BenchmarkResult first;
+  first.family = "blas1";
+  first.name = "dot";
+  first.problem = "n=4";
+  first.warmup = 1;
+  first.samples = {Nanoseconds(10), Nanoseconds(30), Nanoseconds(20)};
+  first.summary = SampleSummary{3, 10.0, 20.0, 10.0, 30.0};
+  BenchmarkResult second = first;
+  second.family = "blas3";
+  second.name = "gemm";
+  second.samples = {Nanoseconds(8), Nanoseconds(0), Nanoseconds(0)};
+  second.summary = SampleSummary{3, 0.0, 0.0, 0.0, 8.0};
+  const std::array<BenchmarkResult, 2> expected = {first, second};
+  const Result<std::string> json = BenchmarkResultsJson(expected, environment_);
+  ASSERT_TRUE(json.ok());
+  EXPECT_EQ(Read(directory_ / "result.json"), *json);
+  const std::string trace = Read(directory_ / "trace.json");
+  EXPECT_EQ(trace.rfind("{\"traceEvents\":[{\"name\":\"blas1.dot\",", 0), 0U)
+      << trace;
+}
+
+TEST_F(Suite, ListsTheSelectedCases) {
+  ManualClock clock;
+  ScriptedCase a(clock, {});
+  ScriptedCase b(clock, {});
+  b.name_ = "other";
+  const std::array<BenchmarkCase*, 2> cases = {&a, &b};
+  BenchmarkOptions options;
+  options.list = true;
+  ASSERT_TRUE(
+      RunBenchmarkSuite(cases, options, environment_, clock, out_).ok());
+  EXPECT_EQ(Written(), "fam.case\nfam.other\n");
+  EXPECT_EQ(a.calls_, "");
+}
+
+TEST_F(Suite, AFailedCaseIsReportedAndTheOthersRun) {
+  ManualClock clock;
+  ScriptedCase a(clock, {3});
+  a.check_ = Status(ErrorCode::kNumerical, "off by 2");
+  ScriptedCase b(clock, {4});
+  b.name_ = "next";
+  const std::array<BenchmarkCase*, 2> cases = {&a, &b};
+  const Status status =
+      RunBenchmarkSuite(cases, Options(0, 1), environment_, clock, out_);
+  EXPECT_EQ(status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(Written(),
+            "FAILED fam.case n=4: off by 2\n"
+            "ok fam.next n=4 reps=1 min_ns=4.00 median_ns=4.00 mad_ns=0.00 "
+            "max_ns=4.00\n"
+            "benchmarks: 1 passed, 1 failed\n");
+}
+
+TEST_F(Suite, RefusalsAreNamed) {
+  ManualClock clock;
+  ScriptedCase a(clock, {});
+  const std::array<BenchmarkCase*, 1> cases = {&a};
+  BenchmarkOptions options;
+  options.filter = "nothing";
+  EXPECT_EQ(RunBenchmarkSuite(cases, options, environment_, clock, out_).code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(Written(), "");
+  // The result file cannot be created.
+  options = Options(0, 1);
+  options.out = (directory_ / "missing" / "result.json").string();
+  EXPECT_EQ(RunBenchmarkSuite(cases, options, environment_, clock, out_).code(),
+            ErrorCode::kIo);
+  // The lines cannot be written.
+  const std::unique_ptr<std::FILE, int (*)(std::FILE*)> read_only(
+      std::fopen("/dev/null", "r"), &std::fclose);
+  ASSERT_NE(read_only, nullptr);
+  EXPECT_EQ(RunBenchmarkSuite(cases, Options(0, 1), environment_, clock,
+                              read_only.get())
+                .code(),
+            ErrorCode::kIo);
+  EXPECT_TRUE(std::filesystem::is_empty(directory_));
+}
+
+}  // namespace
+}  // namespace imce
