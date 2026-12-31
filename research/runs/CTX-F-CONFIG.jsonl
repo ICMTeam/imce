@@ -6,3 +6,5 @@
 {"commit": "07b24da59874a8169f5dd74fd8abe5d53227cff7", "context": "CTX-F-CONFIG", "event": "evidence:pass", "note": "EVD-CONFIG-DEBUG-CLANG-1 test by claude", "time": "2026-12-31T11:08:18+00:00"}
 {"commit": "b23e834472de82244bcf2efb66b7f3dad025eeac", "context": "CTX-F-CONFIG", "event": "evidence:pass", "note": "EVD-CONFIG-RELEASE-GCC-1 test by claude", "time": "2026-12-31T11:36:49+00:00"}
 {"commit": "8c4da51c4b67597fb785ae06516ae1d4e8c1a66e", "context": "CTX-F-CONFIG", "event": "evidence:pass", "note": "EVD-CONFIG-RELEASE-CLANG-1 test by claude", "time": "2026-12-31T12:05:53+00:00"}
+{"commit": "6be31f2786208c9f2996fc2fdd444c90ee72bd4a", "context": "CTX-F-CONFIG", "event": "claim:seal", "note": "CLM-CONFIG", "time": "2026-12-31T12:06:29+00:00"}
+{"commit": "6be31f2786208c9f2996fc2fdd444c90ee72bd4a", "context": "CTX-F-CONFIG", "event": "glue", "manifest_hash": "e857b9c94d7980839e6ba715545575fd250b9167c44ce95a45aebbe7065fcd31", "time": "2026-12-31T12:06:34+00:00"}
