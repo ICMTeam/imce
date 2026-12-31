@@ -10,3 +10,6 @@
 {"commit": "7f2fe2e15ea51978b7e5bddc793612ee776ca5f6", "context": "CTX-F-PERF", "event": "evidence:fail", "note": "EVD-PERF-BENCH-GCC-1 benchmark by claude", "time": "2026-12-31T20:23:38+00:00"}
 {"commit": "ae072901385339df7534d223f841f0648489d233", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-BENCH-GCC-2 benchmark by claude", "time": "2026-12-31T20:24:47+00:00"}
 {"commit": "9741aedcefcc0b3bd792d60203b3405125d67f75", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-BENCH-CLANG-2 benchmark by claude", "time": "2026-12-31T20:25:33+00:00"}
+{"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-REVIEW-5 review by codex", "time": "2026-12-31T20:27:50+00:00"}
+{"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "claim:seal", "note": "CLM-PERF", "time": "2026-12-31T20:27:50+00:00"}
+{"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "glue", "manifest_hash": "4b4043633f8decff43b7a876fd333940484bc501e260f8b7d5c4e8533ca15e03", "time": "2026-12-31T20:27:57+00:00"}
