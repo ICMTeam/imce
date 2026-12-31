@@ -72,6 +72,9 @@ Status WriteAtomically(const std::filesystem::path& path,
       !created.ok()) {
     return created;
   }
+  if (descriptor < 0) {  // Not reached: CreateTemporary() succeeded.
+    return SystemError("the temporary file cannot be created", EBADF);
+  }
   int error = WriteFully(descriptor, bytes);
   const char* step = "the temporary file cannot be written";
   if (error == 0 && ::fsync(descriptor) != 0) {
