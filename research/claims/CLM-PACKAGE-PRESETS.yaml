@@ -36,8 +36,8 @@ statement: |-
   listed, not configured, built or run: the test hosts have no CUDA toolchain the presets
   accept; that run is owed to the M1 layer-end round. In unrecorded trials on the remote
   test host (no recorded result covers them), imce-asan (at commit 40c2ffe, before the
-  component case x-NOTFOUND existed), imce-ubsan, imce-coverage and imce-openmp (at commit
-  3797fc0) built the whole tree and ran the package and foundation tests. The package tests
+  component case x-NOTFOUND existed), imce-ubsan (at 190315c), imce-coverage and imce-openmp
+  (at 3797fc0) built the whole tree and ran the package and foundation tests. The package tests
   passed under imce-asan; under the other three, imce.package.components failed on the
   request REQUIRED COMPONENTS x-NOTFOUND (a defect of IMCEConfig.cmake.in fixed afterwards,
   at afb4a2d) and the other package tests passed; these presets were not run again after
