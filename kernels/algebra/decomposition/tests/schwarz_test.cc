@@ -163,33 +163,6 @@ Dense Applied(const LinearOperator<double>& m, std::size_t n) {
   return out;
 }
 
-long double MaxAbs(const Dense& a) {
-  long double m = 0.0L;
-  for (const long double v : a) {
-    EXPECT_TRUE(std::isfinite(v));
-    m = std::max(m, std::fabs(v));
-  }
-  return m;
-}
-
-long double MaxDiff(const Dense& a, const Dense& b) {
-  long double m = 0.0L;
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    m = std::max(m, std::fabs(a[i] - b[i]));
-  }
-  return m;
-}
-
-long double Asymmetry(const Dense& a, std::size_t n) {
-  long double m = 0.0L;
-  for (std::size_t i = 0; i < n; ++i) {
-    for (std::size_t j = 0; j < n; ++j) {
-      m = std::max(m, std::fabs(a[(i * n) + j] - a[(j * n) + i]));
-    }
-  }
-  return m;
-}
-
 // The test problems: 1D path of 10 in 3 parts, 2D 4 x 4 with the
 // coefficient 1 + x + 2 y in 2 x 2 boxes, 3D 3 x 3 x 3 in 2 x 2 x 2 boxes.
 struct Problem {
@@ -258,6 +231,21 @@ std::string Label(const Problem& p, index_t overlap, const SchwarzOptions& o) {
   return p.name + " overlap=" + std::to_string(overlap) +
          " method=" + std::to_string(static_cast<int>(o.method)) +
          " coarse=" + std::to_string(static_cast<int>(o.coarse));
+}
+
+TEST(Schwarz, ProblemsAreExactlySymmetric) {
+  // The definition and the SPD statements of the tests below need
+  // a_ij = a_ji bit for bit (the face coefficient is evaluated at the
+  // same midpoint from both sides).
+  for (const Problem& p : Problems()) {
+    for (const auto& [rc, v] : p.entries) {
+      const auto other = p.entries.find({rc.second, rc.first});
+      ASSERT_NE(other, p.entries.end()) << p.name;
+      EXPECT_EQ(std::bit_cast<std::uint64_t>(other->second),
+                std::bit_cast<std::uint64_t>(v))
+          << p.name << " " << rc.first << " " << rc.second;
+    }
+  }
 }
 
 TEST(Schwarz, EqualsTheMatrixOfItsDefinition) {
@@ -452,6 +440,8 @@ TEST(Schwarz, RefusalsWriteNothing) {
   const Result<SubdomainPartition> part =
       MakeSubdomainPartition(a, Ints{0, 0, 0, 1, 1, 1}, 2, 1);
   ASSERT_TRUE(part.ok());
+  const Entries before = EntriesOf(a);
+  const Ints owner(part->owner().begin(), part->owner().end());
   const double nan = std::numeric_limits<double>::quiet_NaN();
   const double inf = std::numeric_limits<double>::infinity();
   struct Case {
@@ -485,6 +475,9 @@ TEST(Schwarz, RefusalsWriteNothing) {
     o.robin_weight = cases[i].theta;
     SchwarzReport r = Sentinel();
     const Result<SchwarzPreconditioner> m = MakeSchwarz(a, *part, o, &r);
+    EXPECT_EQ(EntriesOf(a), before) << "case " << i;
+    EXPECT_EQ(Ints(part->owner().begin(), part->owner().end()), owner)
+        << "case " << i;
     ASSERT_FALSE(m.ok()) << "case " << i;
     EXPECT_EQ(m.status().code(), ErrorCode::kInvalidArgument) << "case " << i;
     ExpectSentinel(r, "case " + std::to_string(i));
@@ -492,7 +485,9 @@ TEST(Schwarz, RefusalsWriteNothing) {
   // A partition of another order, and a matrix that is not square.
   const CsrMatrix<double> b = Csr(5, GridLaplacian({5}));
   SchwarzReport r = Sentinel();
+  const Entries b_before = EntriesOf(b);
   Result<SchwarzPreconditioner> m = MakeSchwarz(b, *part, SchwarzOptions{}, &r);
+  EXPECT_EQ(EntriesOf(b), b_before);
   ASSERT_FALSE(m.ok());
   EXPECT_EQ(m.status().code(), ErrorCode::kShape);
   ExpectSentinel(r, "order");

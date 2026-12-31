@@ -31,7 +31,13 @@
  * boundary has exactly that null space). Its Neumann solves fix its last
  * local unknown to zero: @f$K_s^+ r@f$ solves the system without that row
  * and column (exact for a right-hand side orthogonal to the constants).
- * For a substructure that is not floating @f$K_s^+ = K_s^{-1}@f$.
+ * For a substructure that is not floating @f$K_s^+ = K_s^{-1}@f$. The rule
+ * is a precondition on the input, not a test of singularity: a
+ * substructure that meets it must have exactly the constants as its null
+ * space (@f$K_s 1 = 0@f$ in exact arithmetic). One that meets it while
+ * nonsingular (a row anchored by less than @f$2^{-32}@f$ of its magnitude)
+ * is outside the problem class: its solves can return an @f$x@f$ with a
+ * large residual, which the report's residual norm shows.
  *
  * **Schur complement.** @f$S = \sum_s R_{\Gamma s}^T S_s R_{\Gamma s}@f$,
  * @f$S_s = K_{\Gamma\Gamma} - K_{\Gamma I} K_{II}^{-1} K_{I\Gamma}@f$,
@@ -75,7 +81,13 @@
  * B_{D,s}^T@f$ with @f$X_s@f$ zero on @f$I@f$ and @f$S_s@f$
  * (FetiPreconditioner::kDirichlet) or @f$K_{\Gamma\Gamma}@f$
  * (FetiPreconditioner::kLumped) on @f$\Gamma_s@f$, or @f$M = I@f$
- * (FetiPreconditioner::kNone).
+ * (FetiPreconditioner::kNone). MakeFetiOperator() and
+ * MakeFetiPreconditioner() give @f$P F P@f$ and @f$P M P@f$ as operators.
+ * In the problem class @f$G^T G@f$ is nonsingular (a vector @f$c \ne 0@f$
+ * with @f$G c = 0@f$ would make the piecewise constant field @f$c_s@f$ on
+ * the floating substructures and 0 elsewhere a null vector of @f$A@f$);
+ * outside it a Cholesky pivot of @f$G^T G@f$ at most @f$4\,q\,u@f$ times
+ * its diagonal entry gives ErrorCode::kNumerical, @f$x@f$ unwritten.
  *
  * **Reports.** Both solves report the Krylov solve (its iterations and
  * residuals are those of the interface or dual system) and the Euclidean
@@ -101,11 +113,15 @@
  * an empty substructure, a global number repeated in one substructure, a
  * global unknown in no substructure, a local matrix that is not exactly
  * symmetric or whose graph is not connected, or more than @f$2^{31}@f$
- * multipliers. The solves refuse an empty (default or moved-from)
- * substructuring (ErrorCode::kInvalidState), vectors of another size
- * (ErrorCode::kShape) or not in host memory (ErrorCode::kMemoryAccess),
- * @f$x@f$ overlapping @f$b@f$ or the report, and options outside their
- * ranges (ErrorCode::kInvalidArgument), writing nothing.
+ * multipliers (the count of global unknowns is compared with the sum of
+ * the substructure sizes before any storage of order @f$n@f$ is made).
+ * The solves refuse an empty (default or moved-from) substructuring
+ * (ErrorCode::kInvalidState), vectors of another size (ErrorCode::kShape)
+ * or not in host memory (ErrorCode::kMemoryAccess), @f$x@f$ overlapping
+ * @f$b@f$ or the report, @f$b@f$ overlapping the report, and options
+ * outside their ranges (ErrorCode::kInvalidArgument), writing nothing.
+ * Every matrix the methods read is a private copy: no output can overlap
+ * it.
  *
  * **Determinism.** Sequential: the same input gives the same bits. No
  * parallel speed is claimed.
@@ -174,6 +190,7 @@ struct SubstructuringReport {
 
 namespace internal_substructuring {
 struct Data;
+struct Feti;
 class Access;
 }  // namespace internal_substructuring
 
@@ -244,13 +261,15 @@ class Substructuring {
    */
   [[nodiscard]] bool floating(index_t s) const noexcept;
   /**
-   * @brief The assembled matrix @f$A = \sum_s R_s^T K_s R_s@f$ (entries
-   *   summed in the order of the substructures; an entry is stored where
-   *   some @f$K_s@f$ stores it).
-   * @return @f$A@f$ (0 by 0 when empty).
+   * @brief A copy of the assembled matrix @f$A = \sum_s R_s^T K_s R_s@f$
+   *   (entries summed in the order of the substructures; an entry is
+   *   stored where some @f$K_s@f$ stores it). The substructuring keeps its
+   *   own copy, which no caller can reach.
+   * @return @f$A@f$; ErrorCode::kInvalidState when empty;
+   *   ErrorCode::kAllocation when the copy cannot be made.
    * @ingroup imce_kernels
    */
-  [[nodiscard]] const CsrMatrix<double>& assembled() const noexcept;
+  [[nodiscard]] Result<CsrMatrix<double>> assembled() const noexcept;
 
  private:
   friend class internal_substructuring::Access;
@@ -423,6 +442,123 @@ enum class FetiPreconditioner : std::uint8_t {
   kLumped,     ///< @f$X_s = K_{\Gamma\Gamma}@f$ on the interface.
   kNone,       ///< @f$M = I@f$.
 };
+
+/**
+ * @brief The projected FETI-1 operator @f$P F P@f$ on the @f$\ell@f$
+ *   multipliers (see the file), symmetric; its transpose is itself. Made
+ *   by MakeFetiOperator().
+ * @ingroup imce_kernels
+ */
+class FetiOperator final : public LinearOperator<double> {
+ public:
+  /**
+   * @brief Moves the operator; `other` keeps its order but no data, and
+   *   its Apply() and Diagonal() then fail with ErrorCode::kInvalidState.
+   * @param[in,out] other The source.
+   * @ingroup imce_kernels
+   */
+  FetiOperator(FetiOperator&& other) noexcept;
+  /**
+   * @brief Moves the operator (as the move constructor).
+   * @param[in,out] other The source.
+   * @return This operator.
+   * @ingroup imce_kernels
+   */
+  FetiOperator& operator=(FetiOperator&& other) noexcept;
+  /**
+   * @brief Destroys this share of the data.
+   * @ingroup imce_kernels
+   */
+  ~FetiOperator() override;
+  FetiOperator(const FetiOperator&) = delete;
+  FetiOperator& operator=(const FetiOperator&) = delete;
+
+ private:
+  friend class internal_substructuring::Access;
+  // Inline, so that every translation unit using the class instantiates
+  // the virtual members of LinearOperator<double>.
+  FetiOperator(std::shared_ptr<const internal_substructuring::Feti> feti,
+               index_t order) noexcept
+      : LinearOperator<double>(order, order, MemorySpace::kHost),
+        feti_(std::move(feti)) {}
+
+  [[nodiscard]] Status ApplyChecked(
+      bool transpose, double alpha, const ReadOnlyArrayView<double, 1>& x,
+      double beta, const ArrayView<double, 1>& y) const noexcept override;
+  [[nodiscard]] Status DiagonalChecked(
+      const ArrayView<double, 1>& d) const noexcept override;
+
+  std::shared_ptr<const internal_substructuring::Feti> feti_;
+};
+
+/**
+ * @brief The projected FETI-1 preconditioner @f$P M P@f$ (see the file)
+ *   with @f$M@f$ the Dirichlet, lumped or identity preconditioner. Made by
+ *   MakeFetiPreconditioner().
+ * @ingroup imce_kernels
+ */
+class FetiProjectedPreconditioner final : public Preconditioner<double> {
+ public:
+  /**
+   * @brief Moves the preconditioner; `other` keeps its order but no data,
+   *   and its Apply() then fails with ErrorCode::kInvalidState.
+   * @param[in,out] other The source.
+   * @ingroup imce_kernels
+   */
+  FetiProjectedPreconditioner(FetiProjectedPreconditioner&& other) noexcept;
+  /**
+   * @brief Moves the preconditioner (as the move constructor).
+   * @param[in,out] other The source.
+   * @return This preconditioner.
+   * @ingroup imce_kernels
+   */
+  FetiProjectedPreconditioner& operator=(
+      FetiProjectedPreconditioner&& other) noexcept;
+  /**
+   * @brief Destroys this share of the data.
+   * @ingroup imce_kernels
+   */
+  ~FetiProjectedPreconditioner() override;
+  FetiProjectedPreconditioner(const FetiProjectedPreconditioner&) = delete;
+  FetiProjectedPreconditioner& operator=(const FetiProjectedPreconditioner&) =
+      delete;
+
+ private:
+  friend class internal_substructuring::Access;
+  // Inline, so that every translation unit using the class instantiates
+  // the virtual members of Preconditioner<double>.
+  FetiProjectedPreconditioner(
+      std::shared_ptr<const internal_substructuring::Feti> feti,
+      index_t order) noexcept
+      : Preconditioner<double>(order), feti_(std::move(feti)) {}
+
+  [[nodiscard]] Status Solve(const double* x,
+                             double* z) const noexcept override;
+
+  std::shared_ptr<const internal_substructuring::Feti> feti_;
+};
+
+/**
+ * @brief The projected FETI-1 operator of `s`.
+ * @param[in] s The substructuring.
+ * @return The operator; ErrorCode::kInvalidState when `s` is empty;
+ *   ErrorCode::kNumerical when @f$G^T G@f$ is singular (see the file).
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] Result<FetiOperator> MakeFetiOperator(
+    const Substructuring& s) noexcept;
+
+/**
+ * @brief The projected FETI-1 preconditioner `kind` of `s`.
+ * @param[in] s The substructuring.
+ * @param[in] kind The preconditioner.
+ * @return The preconditioner; ErrorCode::kInvalidState when `s` is empty;
+ *   ErrorCode::kInvalidArgument for a `kind` outside the enumerators;
+ *   ErrorCode::kNumerical when @f$G^T G@f$ is singular (see the file).
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] Result<FetiProjectedPreconditioner> MakeFetiPreconditioner(
+    const Substructuring& s, FetiPreconditioner kind) noexcept;
 
 /**
  * @brief The options of SolveBdd() and SolveFeti().

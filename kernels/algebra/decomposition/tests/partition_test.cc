@@ -309,9 +309,11 @@ TEST(SubdomainPartition, Refusals) {
       {{0, 0, 0, 2, 2, 2}, 3, 0, ErrorCode::kInvalidArgument, "subdomain 1"},
       {{0, 1, 0, 1, 1, 1}, 2, 0, ErrorCode::kInvalidArgument, "subdomain 0"},
   };
+  const Entries before = EntriesOf(a);
   for (std::size_t i = 0; i < cases.size(); ++i) {
     const Result<SubdomainPartition> p = MakeSubdomainPartition(
         a, cases[i].owner, cases[i].subdomains, cases[i].overlap);
+    EXPECT_EQ(EntriesOf(a), before) << "case " << i;
     ASSERT_FALSE(p.ok()) << "case " << i;
     EXPECT_EQ(p.status().code(), cases[i].code) << "case " << i;
     EXPECT_NE(std::string(p.status().message()).find(cases[i].message),
@@ -328,7 +330,26 @@ TEST(SubdomainPartition, Refusals) {
       MakeSubdomainPartition(*wide, Ints{0, 0}, 1, 0);
   ASSERT_FALSE(p.ok());
   EXPECT_EQ(p.status().code(), ErrorCode::kShape);
+  // kMaxSubdomains singleton cores of a path of 4096 are accepted; 4097
+  // singleton cores of a path of 4097 are refused (only the count fails).
+  for (const index_t n : {index_t{4096}, index_t{4097}}) {
+    const CsrMatrix<double> path = Path(n);
+    Ints owner(static_cast<std::size_t>(n));
+    for (index_t k = 0; k < n; ++k) {
+      owner[static_cast<std::size_t>(k)] = k;
+    }
+    const Result<SubdomainPartition> q =
+        MakeSubdomainPartition(path, owner, n, 0);
+    if (n == 4096) {
+      ASSERT_TRUE(q.ok()) << q.status().message();
+      EXPECT_EQ(q->subdomains(), 4096);
+    } else {
+      ASSERT_FALSE(q.ok());
+      EXPECT_EQ(q.status().code(), ErrorCode::kInvalidArgument);
+    }
+  }
   // The edges of the ranges are accepted.
+  EXPECT_TRUE(MakeSubdomainPartition(a, Ints{0, 1, 2, 3, 4, 5}, 6, 64).ok());
   EXPECT_TRUE(MakeSubdomainPartition(a, Ints{0, 1, 2, 3, 4, 5}, 6, 0).ok());
   EXPECT_TRUE(MakeSubdomainPartition(a, Ints(6, 0), 1, 64).ok());
 }

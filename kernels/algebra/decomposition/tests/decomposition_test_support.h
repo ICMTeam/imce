@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <utility>
 #include <vector>
@@ -124,7 +125,7 @@ inline Entries EntriesOf(const CsrMatrix<double>& a) {
 // point (i0, i1, i2) numbered i0 + N0 (i1 + N1 i2). With `coefficient`,
 // the face between two points (and towards the boundary) carries the
 // coefficient of its midpoint (face-midpoint finite differences on the
-// unit cube, h = 1 / (N + 1)).
+// unit cube, h = 1 / (N + 1)); the matrix is exactly symmetric.
 template <class Coefficient>
 Entries GridLaplacian(const std::vector<index_t>& points,
                       const Coefficient& coefficient) {
@@ -149,7 +150,11 @@ Entries GridLaplacian(const std::vector<index_t>& points,
           mid[j] = (static_cast<double>(c[j]) + 1.0) /
                    static_cast<double>(points[j] + 1);
         }
-        mid[k] += 0.5 * side / static_cast<double>(points[k] + 1);
+        // The face at (2 c_k + 2 + side) / (2 (N_k + 1)): one rounding of
+        // an exact quotient, the same from both of its points, so the
+        // matrix is exactly symmetric.
+        mid[k] = static_cast<double>((2 * c[k]) + 2 + side) /
+                 static_cast<double>(2 * (points[k] + 1));
         const double w = coefficient(mid);
         e[{i, i}] += w;
         const index_t ck = c[k] + side;
@@ -361,6 +366,49 @@ template <std::size_t Dim>
 FeProblem FiniteElements(extent_t cells, index_t parts) {
   return FiniteElements<Dim>(cells, parts,
                              [](const std::array<double, 3>&) { return 1.0; });
+}
+
+// The largest |a_i|; NaN when an entry is not finite, so that every
+// comparison with the result fails.
+inline long double MaxAbs(const Dense& a) {
+  long double m = 0.0L;
+  for (const long double v : a) {
+    if (!std::isfinite(v)) {
+      return std::numeric_limits<long double>::quiet_NaN();
+    }
+    m = std::max(m, std::fabs(v));
+  }
+  return m;
+}
+
+// The largest |a_i - b_i|; NaN when an entry of either is not finite.
+inline long double MaxDiff(const Dense& a, const Dense& b) {
+  EXPECT_EQ(a.size(), b.size());
+  long double m = 0.0L;
+  for (std::size_t i = 0; i < a.size() && i < b.size(); ++i) {
+    if (!std::isfinite(a[i]) || !std::isfinite(b[i])) {
+      return std::numeric_limits<long double>::quiet_NaN();
+    }
+    m = std::max(m, std::fabs(a[i] - b[i]));
+  }
+  return m;
+}
+
+// The largest |a_ij - a_ji| of the n x n matrix a; NaN when an entry is not
+// finite.
+inline long double Asymmetry(const Dense& a, std::size_t n) {
+  long double m = 0.0L;
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = 0; j < n; ++j) {
+      const long double u = a[(i * n) + j];
+      const long double v = a[(j * n) + i];
+      if (!std::isfinite(u) || !std::isfinite(v)) {
+        return std::numeric_limits<long double>::quiet_NaN();
+      }
+      m = std::max(m, std::fabs(u - v));
+    }
+  }
+  return m;
 }
 
 // x = A^{-1} b by Gaussian elimination with partial pivoting in long double.

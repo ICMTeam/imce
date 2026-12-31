@@ -54,7 +54,7 @@
  *   symmetric and positive definite for a symmetric positive definite A
  *   (preconditioned conjugate gradients).
  * - SchwarzMethod::kRestricted: @f$M_1 = \sum_s \tilde R_s^T A_s^{-1}
- *   R_s@f$, not symmetric for @f$\delta > 0@f$ (GMRES).
+ *   R_s@f$, in general not symmetric for @f$\delta > 0@f$ (GMRES).
  * - SchwarzMethod::kOptimizedRestricted: @f$M_1 = \sum_s \tilde R_s^T
  *   B_s^{-1} R_s@f$ (GMRES).
  *

@@ -43,7 +43,11 @@ Status UseSubstructuring(const std::vector<Substructure>& subs,
   }
   Result<SchurComplement> schur = MakeSchurComplement(*s);
   Result<BddPreconditioner> bdd = MakeBdd(*s);
-  if (!schur.ok() || !bdd.ok()) {
+  Result<FetiOperator> feti = MakeFetiOperator(*s);
+  Result<FetiProjectedPreconditioner> dirichlet =
+      MakeFetiPreconditioner(*s, FetiPreconditioner::kDirichlet);
+  Result<CsrMatrix<double>> a = s->assembled();
+  if (!schur.ok() || !bdd.ok() || !feti.ok() || !dirichlet.ok() || !a.ok()) {
     return Status(ErrorCode::kInvalidState, "no operator");
   }
   Status st = SchurRightHandSide(*s, b, g);

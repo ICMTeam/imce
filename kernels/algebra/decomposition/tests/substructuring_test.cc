@@ -126,7 +126,9 @@ TEST(Substructuring, AssembledIsTheSumOfTheLocalMatrices) {
       }
     }
     const Substructuring s = Make(fe);
-    const Entries got = EntriesOf(s.assembled());
+    const Result<CsrMatrix<double>> copy = s.assembled();
+    ASSERT_TRUE(copy.ok());
+    const Entries got = EntriesOf(*copy);
     ASSERT_EQ(got.size(), sum.size());
     for (const auto& [rc, v] : sum) {
       EXPECT_EQ(std::bit_cast<std::uint64_t>(got.at(rc)),
@@ -160,26 +162,36 @@ TEST(Substructuring, FloatingRuleAtItsThreshold) {
   }
 }
 
-// The dense quantities of the assembled matrix on interior (I) and
-// interface (G) unknowns.
+// The dense quantities of the test's own assembled matrix (fe.assembled)
+// on interior (I) and interface (G) unknowns, with the multiplicities and
+// the interface derived by the test from the substructures' unknown lists.
 struct Split {
   std::size_t n = 0;
+  Ints multiplicity;
   Ints gamma;
   Ints inner;
   Dense a;
   Dense aii_inv;
 };
 
-Split SplitOf(const Substructuring& s) {
+Split SplitOf(const FeProblem& fe) {
   Split d;
-  d.n = static_cast<std::size_t>(s.unknowns());
-  d.gamma.assign(s.interface().begin(), s.interface().end());
-  for (index_t i = 0; i < s.unknowns(); ++i) {
-    if (std::find(d.gamma.begin(), d.gamma.end(), i) == d.gamma.end()) {
-      d.inner.push_back(i);
+  d.n = static_cast<std::size_t>(fe.n);
+  d.multiplicity.assign(d.n, 0);
+  for (const Substructure& sub : fe.subs) {
+    for (const index_t g : sub.unknowns) {
+      ++d.multiplicity[static_cast<std::size_t>(g)];
     }
   }
-  d.a = ToDense(s.assembled());
+  for (index_t i = 0; i < fe.n; ++i) {
+    (d.multiplicity[static_cast<std::size_t>(i)] >= 2 ? d.gamma : d.inner)
+        .push_back(i);
+  }
+  d.a.assign(d.n * d.n, 0.0L);
+  for (const auto& [rc, v] : fe.assembled) {
+    d.a[(static_cast<std::size_t>(rc.first) * d.n) +
+        static_cast<std::size_t>(rc.second)] = v;
+  }
   const std::size_t ni = d.inner.size();
   Dense aii(ni * ni);
   for (std::size_t r = 0; r < ni; ++r) {
@@ -232,27 +244,14 @@ Dense AppliedOperator(const LinearOperator<double>& m, std::size_t n) {
   return out;
 }
 
-long double MaxAbs(const Dense& a) {
-  long double m = 0.0L;
-  for (const long double v : a) {
-    EXPECT_TRUE(std::isfinite(v));
-    m = std::max(m, std::fabs(v));
-  }
-  return m;
-}
-
-long double MaxDiff(const Dense& a, const Dense& b) {
-  long double m = 0.0L;
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    m = std::max(m, std::fabs(a[i] - b[i]));
-  }
-  return m;
-}
-
 TEST(Substructuring, SchurComplementEqualsTheExplicitSchurMatrix) {
   for (const FeProblem& fe : Three()) {
     const Substructuring s = Make(fe);
-    const Split d = SplitOf(s);
+    const Split d = SplitOf(fe);
+    // The interface and multiplicities equal the test's own.
+    EXPECT_EQ(Ints(s.interface().begin(), s.interface().end()), d.gamma);
+    EXPECT_EQ(Ints(s.multiplicity().begin(), s.multiplicity().end()),
+              d.multiplicity);
     const Dense expected = SchurOf(d);
     const std::size_t ng = d.gamma.size();
     Result<SchurComplement> op = MakeSchurComplement(s);
@@ -267,7 +266,12 @@ TEST(Substructuring, SchurComplementEqualsTheExplicitSchurMatrix) {
     ASSERT_TRUE(op->Apply(Transpose::kNo, 1.0, x.view(), 0.0, y1.view()).ok());
     ASSERT_TRUE(
         op->Apply(Transpose::kTranspose, 1.0, x.view(), 0.0, y2.view()).ok());
-    EXPECT_EQ(Values(y1), Values(y2));
+    for (std::size_t i = 0; i < ng; ++i) {
+      const auto k = static_cast<index_t>(i);
+      EXPECT_EQ(std::bit_cast<std::uint64_t>(y1.view()(k)),
+                std::bit_cast<std::uint64_t>(y2.view()(k)))
+          << i;
+    }
     Array<double, 1> diag = HostVector(std::vector<double>(ng, 0.0));
     ASSERT_TRUE(op->Diagonal(diag.view()).ok());
     for (std::size_t i = 0; i < ng; ++i) {
@@ -281,7 +285,7 @@ TEST(Substructuring, SchurComplementEqualsTheExplicitSchurMatrix) {
 TEST(Substructuring, RightHandSideAndRecoveryGiveTheSolution) {
   for (const FeProblem& fe : Three()) {
     const Substructuring s = Make(fe);
-    const Split d = SplitOf(s);
+    const Split d = SplitOf(fe);
     const std::vector<double> bv = RandomVector(d.n, 5);
     const std::vector<long double> exact =
         DenseSolve(d.a, std::vector<long double>(bv.begin(), bv.end()));
@@ -354,8 +358,8 @@ struct NeumannParts {
   std::vector<std::vector<long double>> z;
 };
 
-NeumannParts NeumannReference(const FeProblem& fe, const Substructuring& s) {
-  const Ints gamma(s.interface().begin(), s.interface().end());
+NeumannParts NeumannReference(const FeProblem& fe, const Split& d) {
+  const Ints& gamma = d.gamma;
   const std::size_t ng = gamma.size();
   const auto pos = [&](index_t g) {
     return static_cast<std::size_t>(std::find(gamma.begin(), gamma.end(), g) -
@@ -377,14 +381,14 @@ NeumannParts NeumannReference(const FeProblem& fe, const Substructuring& s) {
     std::vector<long double> zcol(ng, 0.0L);
     for (std::size_t i = 0; i < m; ++i) {
       const index_t gi = sub.unknowns[i];
-      const long double mi = s.multiplicity()[static_cast<std::size_t>(gi)];
+      const long double mi = d.multiplicity[static_cast<std::size_t>(gi)];
       if (mi < 2) {
         continue;
       }
       zcol[pos(gi)] = 1.0L / mi;
       for (std::size_t j = 0; j < m; ++j) {
         const index_t gj = sub.unknowns[j];
-        const long double mj = s.multiplicity()[static_cast<std::size_t>(gj)];
+        const long double mj = d.multiplicity[static_cast<std::size_t>(gj)];
         if (mj < 2 || i >= kept || j >= kept) {
           continue;
         }
@@ -400,11 +404,10 @@ NeumannParts NeumannReference(const FeProblem& fe, const Substructuring& s) {
 
 // The BDD preconditioner of the file, in long double:
 // Q + (I - Q S) M_N (I - S Q) with Q = Z (Z^T S Z)^{-1} Z^T.
-Dense BddReference(const FeProblem& fe, const Substructuring& s,
-                   const Dense& schur) {
-  const NeumannParts parts = NeumannReference(fe, s);
+Dense BddReference(const FeProblem& fe, const Split& d, const Dense& schur) {
+  const NeumannParts parts = NeumannReference(fe, d);
   const std::vector<std::vector<long double>>& z = parts.z;
-  const std::size_t ng = s.interface().size();
+  const std::size_t ng = d.gamma.size();
   const std::size_t f = z.size();
   Dense s0(f * f, 0.0L);
   for (std::size_t r = 0; r < f; ++r) {
@@ -447,24 +450,311 @@ Dense BddReference(const FeProblem& fe, const Substructuring& s,
 TEST(Substructuring, BddEqualsTheMatrixOfItsDefinitionAndIsSpd) {
   for (const FeProblem& fe : Three()) {
     const Substructuring s = Make(fe);
-    const Split d = SplitOf(s);
+    const Split d = SplitOf(fe);
     const Dense schur = SchurOf(d);
-    const Dense expected = BddReference(fe, s, schur);
+    const Dense expected = BddReference(fe, d, schur);
     const std::size_t ng = d.gamma.size();
     Result<BddPreconditioner> m = MakeBdd(s);
     ASSERT_TRUE(m.ok());
     const Dense got = AppliedOperator(*m, ng);
     EXPECT_LE(MaxDiff(got, expected), kAgreement * MaxAbs(expected));
     Dense sym(ng * ng);
-    long double asym = 0.0L;
     for (std::size_t i = 0; i < ng; ++i) {
       for (std::size_t j = 0; j < ng; ++j) {
         sym[(i * ng) + j] = 0.5L * (got[(i * ng) + j] + got[(j * ng) + i]);
-        asym = std::max(asym, std::fabs(got[(i * ng) + j] - got[(j * ng) + i]));
       }
     }
-    EXPECT_LE(asym, kAgreement * MaxAbs(got));
+    EXPECT_LE(Asymmetry(got, ng), kAgreement * MaxAbs(got));
     EXPECT_TRUE(PositiveDefinite(sym, ng));
+  }
+}
+
+// The rectangular product a (r x k) b (k x c), long double.
+Dense Product(const Dense& a, const Dense& b, std::size_t r, std::size_t k,
+              std::size_t c) {
+  Dense out(r * c, 0.0L);
+  for (std::size_t i = 0; i < r; ++i) {
+    for (std::size_t l = 0; l < k; ++l) {
+      const long double v = a[(i * k) + l];
+      for (std::size_t j = 0; j < c; ++j) {
+        out[(i * c) + j] += v * b[(l * c) + j];
+      }
+    }
+  }
+  return out;
+}
+
+// The transpose of the r x c matrix a.
+Dense Transposed(const Dense& a, std::size_t r, std::size_t c) {
+  Dense out(r * c);
+  for (std::size_t i = 0; i < r; ++i) {
+    for (std::size_t j = 0; j < c; ++j) {
+      out[(j * r) + i] = a[(i * c) + j];
+    }
+  }
+  return out;
+}
+
+// The FETI-1 quantities of the file formed by the test from fe.subs: one
+// multiplier per pair s < t of substructures sharing an interface unknown,
+// ordered by the unknown and then by (s, t); B_s (l x n_s) with +1 at s's
+// copy and -1 at t's; K_s^+ (the inverse, or for a substructure floating by
+// the rule the inverse without the last row and column, padded with
+// zeros); F = sum_s B_s K_s^+ B_s^T; G = [B_s 1] over the floating
+// substructures; P = I - G (G^T G)^{-1} G^T; and M of each preconditioner,
+// sum_s B_Ds X_s B_Ds^T with B_Ds = B_s divided by the multiplicity of each
+// multiplier's unknown, X_s the local Schur complement (Dirichlet) or
+// K_GG (lumped) on the local interface and 0 on the interior, or M = I.
+struct FetiRef {
+  std::size_t l = 0;
+  Dense f;
+  Dense p;
+  std::array<Dense, 3> m;  // Dirichlet, lumped, none
+};
+
+// X_s of the Dirichlet (schur) or lumped preconditioner: n_s x n_s.
+Dense LocalX(const Dense& k, std::size_t m, const std::vector<bool>& shared,
+             bool schur) {
+  Ints gi;
+  Ints ii;
+  for (std::size_t i = 0; i < m; ++i) {
+    (shared[i] ? gi : ii).push_back(static_cast<index_t>(i));
+  }
+  const std::size_t ng = gi.size();
+  const std::size_t ni = ii.size();
+  const auto at = [&](index_t r, index_t c) {
+    return k[(static_cast<std::size_t>(r) * m) + static_cast<std::size_t>(c)];
+  };
+  Dense kii(ni * ni);
+  for (std::size_t r = 0; r < ni; ++r) {
+    for (std::size_t c = 0; c < ni; ++c) {
+      kii[(r * ni) + c] = at(ii[r], ii[c]);
+    }
+  }
+  const Dense inv = schur ? DenseInverse(kii, ni) : Dense();
+  Dense x(m * m, 0.0L);
+  for (std::size_t r = 0; r < ng; ++r) {
+    for (std::size_t c = 0; c < ng; ++c) {
+      long double v = at(gi[r], gi[c]);
+      for (std::size_t a = 0; schur && a < ni; ++a) {
+        for (std::size_t b = 0; b < ni; ++b) {
+          v -= at(gi[r], ii[a]) * inv[(a * ni) + b] * at(ii[b], gi[c]);
+        }
+      }
+      x[(static_cast<std::size_t>(gi[r]) * m) +
+        static_cast<std::size_t>(gi[c])] = v;
+    }
+  }
+  return x;
+}
+
+using Pairs = std::vector<std::array<std::size_t, 3>>;
+
+// The position of global unknown g in substructure q (its size if absent).
+std::size_t LocalOf(const FeProblem& fe, std::size_t q, index_t g) {
+  const Ints& u = fe.subs[q].unknowns;
+  return static_cast<std::size_t>(std::find(u.begin(), u.end(), g) - u.begin());
+}
+
+// (unknown, s, t) of each multiplier: by unknown, then the pairs s < t.
+Pairs Multipliers(const FeProblem& fe, const Split& d) {
+  Pairs pairs;
+  for (const index_t g : d.gamma) {
+    std::vector<std::size_t> owners;
+    for (std::size_t q = 0; q < fe.subs.size(); ++q) {
+      if (LocalOf(fe, q, g) < fe.subs[q].unknowns.size()) {
+        owners.push_back(q);
+      }
+    }
+    for (std::size_t i = 0; i < owners.size(); ++i) {
+      for (std::size_t j = i + 1; j < owners.size(); ++j) {
+        pairs.push_back({static_cast<std::size_t>(g), owners[i], owners[j]});
+      }
+    }
+  }
+  return pairs;
+}
+
+// K_s^+ of the definition: the inverse of K_s, or for a floating K_s the
+// inverse of K_s without its last row and column, bordered by zeros.
+Dense PseudoInverse(const Dense& k, std::size_t m, bool floating) {
+  const std::size_t kept = floating ? m - 1 : m;
+  Dense kk(kept * kept);
+  for (std::size_t i = 0; i < kept; ++i) {
+    for (std::size_t j = 0; j < kept; ++j) {
+      kk[(i * kept) + j] = k[(i * m) + j];
+    }
+  }
+  const Dense inv = DenseInverse(kk, kept);
+  Dense kplus(m * m, 0.0L);
+  for (std::size_t i = 0; i < kept; ++i) {
+    for (std::size_t j = 0; j < kept; ++j) {
+      kplus[(i * m) + j] = inv[(i * kept) + j];
+    }
+  }
+  return kplus;
+}
+
+// Adds substructure q to F and the Dirichlet and lumped M; returns its
+// column of G = B Z (empty when it is not floating).
+std::vector<long double> AddSubstructure(const FeProblem& fe, const Split& d,
+                                         const Pairs& pairs, std::size_t q,
+                                         FetiRef& r) {
+  const std::size_t l = r.l;
+  const Substructure& sub = fe.subs[q];
+  const std::size_t m = sub.unknowns.size();
+  const Dense k = ToDense(sub.matrix);
+  const bool floating = FloatingByRule(k, m);
+  const Dense kplus = PseudoInverse(k, m, floating);
+  Dense b(l * m, 0.0L);
+  Dense bd(l * m, 0.0L);
+  for (std::size_t row = 0; row < l; ++row) {
+    const auto& [g, s0, t0] = pairs[row];
+    if (s0 != q && t0 != q) {
+      continue;
+    }
+    const std::size_t c = LocalOf(fe, q, static_cast<index_t>(g));
+    b[(row * m) + c] = s0 == q ? 1.0L : -1.0L;
+    bd[(row * m) + c] = b[(row * m) + c] / d.multiplicity[g];
+  }
+  const Dense fq =
+      Product(Product(b, kplus, l, m, m), Transposed(b, l, m), l, m, l);
+  for (std::size_t i = 0; i < l * l; ++i) {
+    r.f[i] += fq[i];
+  }
+  std::vector<bool> shared(m);
+  for (std::size_t i = 0; i < m; ++i) {
+    shared[i] = d.multiplicity[static_cast<std::size_t>(sub.unknowns[i])] >= 2;
+  }
+  const Dense bdt = Transposed(bd, l, m);
+  for (int kind = 0; kind < 2; ++kind) {
+    const Dense x = LocalX(k, m, shared, kind == 0);
+    const Dense mq = Product(Product(bd, x, l, m, m), bdt, l, m, l);
+    for (std::size_t i = 0; i < l * l; ++i) {
+      r.m[static_cast<std::size_t>(kind)][i] += mq[i];
+    }
+  }
+  std::vector<long double> col;
+  if (floating) {
+    col.assign(l, 0.0L);
+    for (std::size_t row = 0; row < l; ++row) {
+      for (std::size_t c = 0; c < m; ++c) {
+        col[row] += b[(row * m) + c];
+      }
+    }
+  }
+  return col;
+}
+
+// P = I - G (G^T G)^{-1} G^T from the columns of G.
+Dense Projector(const std::vector<std::vector<long double>>& gcols,
+                std::size_t l) {
+  const std::size_t q = gcols.size();
+  Dense gtg(q * q, 0.0L);
+  for (std::size_t a = 0; a < q; ++a) {
+    for (std::size_t c = 0; c < q; ++c) {
+      for (std::size_t i = 0; i < l; ++i) {
+        gtg[(a * q) + c] += gcols[a][i] * gcols[c][i];
+      }
+    }
+  }
+  const Dense ginv = DenseInverse(gtg, q);
+  Dense p(l * l, 0.0L);
+  for (std::size_t i = 0; i < l; ++i) {
+    p[(i * l) + i] = 1.0L;
+    for (std::size_t j = 0; j < l; ++j) {
+      for (std::size_t a = 0; a < q; ++a) {
+        for (std::size_t c = 0; c < q; ++c) {
+          p[(i * l) + j] -= gcols[a][i] * ginv[(a * q) + c] * gcols[c][j];
+        }
+      }
+    }
+  }
+  return p;
+}
+
+FetiRef FetiReference(const FeProblem& fe) {
+  const Split d = SplitOf(fe);
+  const Pairs pairs = Multipliers(fe, d);
+  FetiRef r;
+  r.l = pairs.size();
+  const std::size_t l = r.l;
+  r.f.assign(l * l, 0.0L);
+  for (Dense& m : r.m) {
+    m.assign(l * l, 0.0L);
+  }
+  std::vector<std::vector<long double>> gcols;
+  for (std::size_t q = 0; q < fe.subs.size(); ++q) {
+    std::vector<long double> col = AddSubstructure(fe, d, pairs, q, r);
+    if (!col.empty()) {
+      gcols.push_back(std::move(col));
+    }
+  }
+  for (std::size_t i = 0; i < l; ++i) {
+    r.m[2][(i * l) + i] = 1.0L;
+  }
+  r.p = Projector(gcols, l);
+  return r;
+}
+
+// Positive semi-definite on the range of P within 2^-30 of the largest
+// entry: sym(a) + (I - P) + 2^-30 max|a| I has a Cholesky factorisation.
+bool SemiDefiniteOnRange(const Dense& a, const Dense& p, std::size_t l) {
+  const long double shift = std::ldexp(MaxAbs(a), -30);
+  Dense c(l * l);
+  for (std::size_t i = 0; i < l; ++i) {
+    for (std::size_t j = 0; j < l; ++j) {
+      c[(i * l) + j] = (0.5L * (a[(i * l) + j] + a[(j * l) + i])) -
+                       p[(i * l) + j] + (i == j ? 1.0L + shift : 0.0L);
+    }
+  }
+  return PositiveDefinite(c, l);
+}
+
+// 8 x 8 cells in 4 x 4 boxes: the four inner boxes are floating.
+FeProblem ManyFloating() { return FiniteElements<2>(8, 4, Varying); }
+
+TEST(Substructuring, FetiOperatorsEqualTheMatricesOfTheirDefinitions) {
+  std::vector<FeProblem> problems = Three();
+  problems.push_back(ManyFloating());
+  for (const FeProblem& fe : problems) {
+    SubstructuringReport built;
+    const Substructuring s = Make(fe, &built);
+    const FetiRef ref = FetiReference(fe);
+    const std::size_t l = ref.l;
+    ASSERT_EQ(built.multipliers, static_cast<index_t>(l));
+    const Dense pfp = Product(Product(ref.p, ref.f, l, l, l), ref.p, l, l, l);
+    Result<FetiOperator> op = MakeFetiOperator(s);
+    ASSERT_TRUE(op.ok());
+    const Dense got = AppliedOperator(*op, l);
+    EXPECT_LE(MaxDiff(got, pfp), kAgreement * MaxAbs(pfp)) << fe.n;
+    EXPECT_LE(Asymmetry(got, l), kAgreement * MaxAbs(got)) << fe.n;
+    EXPECT_TRUE(SemiDefiniteOnRange(got, ref.p, l)) << fe.n;
+    Array<double, 1> diag = HostVector(std::vector<double>(l, 0.0));
+    ASSERT_TRUE(op->Diagonal(diag.view()).ok());
+    for (std::size_t i = 0; i < l; ++i) {
+      EXPECT_LE(
+          std::fabs(diag.view()(static_cast<index_t>(i)) - pfp[(i * l) + i]),
+          kAgreement * MaxAbs(pfp));
+    }
+    constexpr std::array<FetiPreconditioner, 3> kKinds = {
+        FetiPreconditioner::kDirichlet, FetiPreconditioner::kLumped,
+        FetiPreconditioner::kNone};
+    for (std::size_t k = 0; k < 3; ++k) {
+      const Dense pmp =
+          Product(Product(ref.p, ref.m[k], l, l, l), ref.p, l, l, l);
+      Result<FetiProjectedPreconditioner> m =
+          MakeFetiPreconditioner(s, kKinds[k]);
+      ASSERT_TRUE(m.ok());
+      const Dense gm = AppliedOperator(*m, l);
+      EXPECT_LE(MaxDiff(gm, pmp), kAgreement * MaxAbs(pmp))
+          << fe.n << " kind " << k;
+      EXPECT_LE(Asymmetry(gm, l), kAgreement * MaxAbs(gm))
+          << fe.n << " kind " << k;
+      EXPECT_TRUE(SemiDefiniteOnRange(gm, ref.p, l)) << fe.n << " kind " << k;
+    }
+    // The Dirichlet and lumped preconditioners differ on these problems.
+    EXPECT_GT(MaxDiff(ref.m[0], ref.m[1]), 1e-3L * MaxAbs(ref.m[0])) << fe.n;
   }
 }
 
@@ -496,7 +786,7 @@ TEST(Substructuring, BddAndFetiSolveTheAssembledSystem) {
   problems.push_back(FiniteElements<2>(4, 1));
   for (const FeProblem& fe : problems) {
     const Substructuring s = Make(fe);
-    const Dense a = ToDense(s.assembled());
+    const Dense a = SplitOf(fe).a;
     const std::vector<double> bv =
         RandomVector(static_cast<std::size_t>(fe.n), 9);
     const std::vector<long double> exact =
@@ -602,6 +892,114 @@ TEST(Substructuring, NamedFailures) {
                 DecompositionFailure::kSingularCoarse, -1);
 }
 
+using SolveCall = Status (*)(const Substructuring&,
+                             const ReadOnlyArrayView<double, 1>&,
+                             const ArrayView<double, 1>&,
+                             const SubstructuringSolveOptions&,
+                             SubstructuringSolveReport&);
+
+TEST(Substructuring, NonsingularSubstructureMeetingTheFloatingRule) {
+  // Outside the class: K0 = [[1 + 2^-32, -1], [-1, 1]] on {0, 1} meets the
+  // floating rule (row sums 2^-32 and 0) but is nonsingular; K1 = [2^-32]
+  // on {1} does not. The assembled matrix [[1 + e, -1], [-1, 1 + e]] has
+  // the solution x = (1, 1 + e) / (2 e + e^2) of b = (0, 1), about 2^31.
+  // Both solves return OK and report the residual norm of their x (within
+  // rounding of |A| |x|): BDD's x is the solution to 2^-20, FETI's x has
+  // a residual above 1e-3 (the precondition is the user's; the report
+  // shows the violation).
+  const double e = std::ldexp(1.0, -32);
+  const Entries k0 = FromDense(2, {1.0 + e, -1.0, -1.0, 1.0});
+  const Entries k1 = FromDense(1, {e});
+  SubstructuringReport built;
+  Result<Substructuring> s =
+      MakeSubstructuring(2, Subs(Sub(k0, {0, 1}), Sub(k1, {1})), &built);
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  EXPECT_EQ(built.floating, 1);
+  const Entries assembled = FromDense(2, {1.0 + e, -1.0, -1.0, 1.0 + e});
+  const std::vector<double> bv = {0.0, 1.0};
+  const long double el = std::ldexp(1.0L, -32);
+  const long double det = (2.0L * el) + (el * el);
+  const std::vector<long double> exact = {1.0L / det, (1.0L + el) / det};
+  for (int method = 0; method < 2; ++method) {
+    const SolveCall solve = method == 0 ? &SolveBdd : &SolveFeti;
+    Array<double, 1> b = HostVector(bv);
+    Array<double, 1> x = HostVector(std::vector<double>(2, 0.0));
+    SubstructuringSolveReport r;
+    ASSERT_TRUE(solve(*s, b.view(), x.view(), {}, r).ok()) << method;
+    const std::vector<double> xv = Values(x);
+    const long double res = Residual(assembled, bv, xv);
+    const long double size =
+        std::max(std::fabs(static_cast<long double>(xv[0])),
+                 std::fabs(static_cast<long double>(xv[1])));
+    EXPECT_LE(std::fabs(static_cast<long double>(r.residual_norm) - res),
+              (1e-12L * Norm(bv)) + (std::ldexp(1.0L, -40) * 4.0L * size))
+        << method;
+    if (method == 0) {
+      for (std::size_t i = 0; i < 2; ++i) {
+        EXPECT_LE(std::fabs(static_cast<long double>(xv[i]) - exact[i]),
+                  std::ldexp(1.0L, -20) * exact[1])
+            << i;
+      }
+    } else {
+      EXPECT_GT(r.residual_norm, 1e-3);
+    }
+  }
+}
+
+TEST(Substructuring, SingularGtGIsANamedFailure) {
+  // Outside the class: three floating substructures on the cycle {0, 1},
+  // {1, 2}, {2, 0}, each [[1 + 2^-33, -1], [-1, 1 + 2^-33]] (rows sum to
+  // 2^-33 <= 2^-32 (2 + 2^-33)). The columns of G = B Z sum to zero, so
+  // G^T G is singular: kNumerical, x and the outputs unwritten.
+  const double e = std::ldexp(1.0, -33);
+  const Entries k = FromDense(2, {1.0 + e, -1.0, -1.0, 1.0 + e});
+  SubstructuringReport built;
+  Result<Substructuring> s = MakeSubstructuring(
+      3, Subs(Sub(k, {0, 1}), Sub(k, {1, 2}), Sub(k, {2, 0})), &built);
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  EXPECT_EQ(built.floating, 3);
+  EXPECT_EQ(MakeFetiOperator(*s).status().code(), ErrorCode::kNumerical);
+  for (const FetiPreconditioner kind :
+       {FetiPreconditioner::kDirichlet, FetiPreconditioner::kLumped,
+        FetiPreconditioner::kNone}) {
+    EXPECT_EQ(MakeFetiPreconditioner(*s, kind).status().code(),
+              ErrorCode::kNumerical);
+    SubstructuringSolveOptions o;
+    o.preconditioner = kind;
+    Array<double, 1> b = HostVector({1.0, 2.0, 3.0});
+    Array<double, 1> x = HostVector({7.0, 8.0, 9.0});
+    SubstructuringSolveReport r;
+    EXPECT_EQ(SolveFeti(*s, b.view(), x.view(), o, r).code(),
+              ErrorCode::kNumerical);
+    EXPECT_EQ(Values(x), (std::vector<double>{7.0, 8.0, 9.0}));
+    EXPECT_EQ(Values(b), (std::vector<double>{1.0, 2.0, 3.0}));
+  }
+}
+
+TEST(Substructuring, AssembledIsACopy) {
+  // Two substructures [1] sharing unknown 0: A = [2]. The copy's values
+  // used as the output x of both solves (b = [6], x = 3) leave the object's
+  // matrix [2]: a second assembled() is [2] and the residuals are 0.
+  const Entries one = FromDense(1, {1.0});
+  Result<Substructuring> s =
+      MakeSubstructuring(1, Subs(Sub(one, {0}), Sub(one, {0})));
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  for (int method = 0; method < 2; ++method) {
+    const SolveCall solve = method == 0 ? &SolveBdd : &SolveFeti;
+    Result<CsrMatrix<double>> copy = s->assembled();
+    ASSERT_TRUE(copy.ok());
+    const ArrayView<double, 1> x = copy->values();
+    Array<double, 1> b = HostVector({6.0});
+    SubstructuringSolveReport r;
+    ASSERT_TRUE(solve(*s, b.view(), x, {}, r).ok()) << method;
+    EXPECT_EQ(x(0), 3.0) << method;
+    EXPECT_EQ(r.residual_norm, 0.0) << method;
+    const Result<CsrMatrix<double>> again = s->assembled();
+    ASSERT_TRUE(again.ok());
+    EXPECT_EQ(EntriesOf(*again), FromDense(1, {2.0})) << method;
+  }
+}
+
 SubstructuringReport BuiltSentinel() {
   SubstructuringReport r;
   r.failure = DecompositionFailure::kSingularCoarse;
@@ -636,35 +1034,59 @@ TEST(Substructuring, MakeRefusalsWriteNothing) {
     wide.matrix = *MakeCsr<double>(1, 2, o, c, v);
     wide.unknowns = {0};
   }
+  // Table R5, one refusal per case: every other condition of the case
+  // holds (coverage included), so the named check is the one that refuses.
   struct Case {
     index_t n = 0;
     std::vector<Substructure> subs;
     ErrorCode code = ErrorCode::kOk;
+    std::string message;
   };
   std::vector<Case> cases;
-  const auto add = [&](index_t n, ErrorCode code,
+  const auto add = [&](index_t n, ErrorCode code, const std::string& message,
                        std::vector<Substructure> subs) {
     Case c;
     c.n = n;
     c.code = code;
+    c.message = message;
     c.subs = std::move(subs);
     cases.push_back(std::move(c));
   };
-  add(0, ErrorCode::kShape, Subs(Sub(one, {0})));
-  add(1, ErrorCode::kShape, {});
-  add(1, ErrorCode::kShape, Subs(std::move(wide)));
-  // A 2 x 2 matrix with one unknown.
+  const std::string no_unknown = "no unknown or no substructure";
+  const std::string uncovered = "a global unknown is in no substructure";
+  add(0, ErrorCode::kShape, no_unknown, Subs(Sub(one, {0})));
+  add(1, ErrorCode::kShape, no_unknown, {});
+  add(1, ErrorCode::kShape,
+      "a local matrix must be square, of its unknowns' size",
+      Subs(std::move(wide)));
+  // A 2 x 2 matrix with one unknown; unknown 1 covered by a second one.
   Substructure short_list = Sub(two, {0, 1});
   short_list.unknowns = {0};
-  add(2, ErrorCode::kShape, Subs(std::move(short_list)));
-  add(1, ErrorCode::kInvalidArgument, Subs(Sub(Entries{}, {})));
-  add(2, ErrorCode::kIndex, Subs(Sub(two, {0, 2})));
-  add(2, ErrorCode::kIndex, Subs(Sub(two, {-1, 1})));
-  add(2, ErrorCode::kInvalidArgument, Subs(Sub(two, {1, 1})));
-  add(3, ErrorCode::kInvalidArgument, Subs(Sub(two, {0, 1})));
+  add(2, ErrorCode::kShape,
+      "a local matrix must be square, of its unknowns' size",
+      Subs(std::move(short_list), Sub(one, {1})));
+  // An empty substructure beside one that covers everything.
+  add(1, ErrorCode::kInvalidArgument, "a substructure is empty",
+      Subs(Sub(one, {0}), Sub(Entries{}, {})));
+  add(2, ErrorCode::kIndex, "a global number is outside [0, n)",
+      Subs(Sub(two, {0, 2}), Sub(one, {1})));
+  add(2, ErrorCode::kIndex, "a global number is outside [0, n)",
+      Subs(Sub(two, {-1, 1}), Sub(one, {0})));
   add(2, ErrorCode::kInvalidArgument,
+      "a global number is repeated in a substructure",
+      Subs(Sub(two, {1, 1}), Sub(one, {0})));
+  // Non-covering: n > sum n_s (refused before storage of order n, also
+  // for n = 2^62), and n <= sum n_s with unknown 2 in no substructure.
+  add(3, ErrorCode::kInvalidArgument, uncovered, Subs(Sub(two, {0, 1})));
+  add(index_t{1} << 62, ErrorCode::kInvalidArgument, uncovered,
+      Subs(Sub(one, {0})));
+  add(3, ErrorCode::kInvalidArgument, uncovered,
+      Subs(Sub(two, {0, 1}), Sub(two, {0, 1})));
+  add(2, ErrorCode::kInvalidArgument, "a local matrix is not symmetric",
       Subs(Sub(FromDense(2, {2.0, -1.0, -0.5, 2.0}), {0, 1})));
+  // Disconnected: the graph of diag(2, 2) has no edge.
   add(2, ErrorCode::kInvalidArgument,
+      "the graph of a local matrix is not connected",
       Subs(Sub(FromDense(2, {2.0, 0.0, 0.0, 2.0}), {0, 1})));
   // kMaxSubdomains + 1 substructures.
   std::vector<Substructure> too_many;
@@ -672,14 +1094,24 @@ TEST(Substructuring, MakeRefusalsWriteNothing) {
   for (index_t i = 0; i < 4097; ++i) {
     too_many.push_back(Sub(one, {i}));
   }
-  add(4097, ErrorCode::kInvalidArgument, std::move(too_many));
+  add(4097, ErrorCode::kInvalidArgument, "too many substructures",
+      std::move(too_many));
   for (std::size_t i = 0; i < cases.size(); ++i) {
+    std::vector<Entries> before;
+    for (const Substructure& sub : cases[i].subs) {
+      before.push_back(EntriesOf(sub.matrix));
+    }
     SubstructuringReport r = BuiltSentinel();
     const Result<Substructuring> s =
         MakeSubstructuring(cases[i].n, cases[i].subs, &r);
     ASSERT_FALSE(s.ok()) << "case " << i;
     EXPECT_EQ(s.status().code(), cases[i].code) << "case " << i;
+    EXPECT_EQ(s.status().message(), cases[i].message) << "case " << i;
     ExpectBuiltSentinel(r, i);
+    for (std::size_t k = 0; k < before.size(); ++k) {
+      EXPECT_EQ(EntriesOf(cases[i].subs[k].matrix), before[k])
+          << "case " << i << " substructure " << k;
+    }
   }
   // kMaxSubdomains substructures are accepted.
   std::vector<Substructure> many;
@@ -693,23 +1125,87 @@ TEST(Substructuring, MakeRefusalsWriteNothing) {
 SubstructuringSolveReport SolveSentinel() {
   SubstructuringSolveReport r;
   r.krylov.outcome = KrylovOutcome::kBreakdown;
+  r.krylov.breakdown = KrylovBreakdown::kBiorthogonality;
   r.krylov.iterations = 61;
   r.krylov.cycles = 62;
-  r.krylov.threshold = 63.0;
-  r.residual_norm = 64.0;
+  r.krylov.operator_applications = 63;
+  r.krylov.preconditioner_applications = 64;
+  r.krylov.threshold = 65.0;
+  r.krylov.initial_residual_norm = 66.0;
+  r.krylov.residual_norm = 67.0;
+  r.residual_norm = 68.0;
   return r;
 }
 
+// Every field of the report equals the sentinel's.
 void ExpectSolveSentinel(const SubstructuringSolveReport& r,
                          const std::string& what) {
   EXPECT_EQ(r.krylov.outcome, KrylovOutcome::kBreakdown) << what;
+  EXPECT_EQ(r.krylov.breakdown, KrylovBreakdown::kBiorthogonality) << what;
   EXPECT_EQ(r.krylov.iterations, 61) << what;
   EXPECT_EQ(r.krylov.cycles, 62) << what;
-  EXPECT_EQ(r.krylov.threshold, 63.0) << what;
-  EXPECT_EQ(r.residual_norm, 64.0) << what;
+  EXPECT_EQ(r.krylov.operator_applications, 63) << what;
+  EXPECT_EQ(r.krylov.preconditioner_applications, 64) << what;
+  EXPECT_EQ(r.krylov.threshold, 65.0) << what;
+  EXPECT_EQ(r.krylov.initial_residual_norm, 66.0) << what;
+  EXPECT_EQ(r.krylov.residual_norm, 67.0) << what;
+  EXPECT_EQ(r.residual_norm, 68.0) << what;
 }
 
+ArrayView<double, 1> Labelled(double* data, index_t n, MemorySpace space) {
+  return *MakeArrayView(View<double>(data, n, space),
+                        *MakeLayout(*MakeExtents(n), LayoutLeft{}));
+}
+
+// The bits of every element.
+std::vector<std::uint64_t> Bits(const std::vector<double>& v) {
+  std::vector<std::uint64_t> out(v.size());
+  for (std::size_t i = 0; i < v.size(); ++i) {
+    out[i] = std::bit_cast<std::uint64_t>(v[i]);
+  }
+  return out;
+}
+
+// One buffer of 40 doubles (each 0.75 + i) and the report placed in it at
+// element 20: every refused solve is one call on views into it, and the
+// whole buffer (vectors and report) is compared bit for bit after it.
+class SolveFixture {
+ public:
+  SolveFixture() : buffer_(40) {
+    for (std::size_t i = 0; i < buffer_.size(); ++i) {
+      buffer_[i] = 0.75 + static_cast<double>(i);
+    }
+    report_ = new (buffer_.data() + kReportAt) SubstructuringSolveReport();
+    *report_ = SolveSentinel();
+    before_ = Bits(buffer_);
+  }
+  ~SolveFixture() { report_->~SubstructuringSolveReport(); }
+  SolveFixture(const SolveFixture&) = delete;
+  SolveFixture& operator=(const SolveFixture&) = delete;
+  SolveFixture(SolveFixture&&) = delete;
+  SolveFixture& operator=(SolveFixture&&) = delete;
+
+  ArrayView<double, 1> At(std::size_t first, index_t n,
+                          MemorySpace space = MemorySpace::kHost) {
+    return Labelled(buffer_.data() + first, n, space);
+  }
+  SubstructuringSolveReport& report() { return *report_; }
+  void ExpectUnchanged(const std::string& what) const {
+    ExpectSolveSentinel(*report_, what);
+    EXPECT_EQ(Bits(buffer_), before_) << what;
+  }
+
+  static constexpr std::size_t kReportAt = 20;
+
+ private:
+  std::vector<double> buffer_;
+  SubstructuringSolveReport* report_ = nullptr;
+  std::vector<std::uint64_t> before_;
+};
+
 TEST(Substructuring, SolveRefusalsWriteNothing) {
+  // Table R6, one call each. Small() has n = 9: b is elements [0, 9) and
+  // x elements [9, 18) of the fixture's buffer, the report at 20.
   const Substructuring s = Make(Small());
   const double nan = std::numeric_limits<double>::quiet_NaN();
   std::vector<SubstructuringSolveOptions> bad(9);
@@ -723,172 +1219,183 @@ TEST(Substructuring, SolveRefusalsWriteNothing) {
   bad[6].preconditioner = static_cast<FetiPreconditioner>(3);
   bad[7].preconditioner = FetiPreconditioner::kLumped;  // BDD only
   bad[8].preconditioner = FetiPreconditioner::kNone;    // BDD only
-  const std::vector<double> bv = RandomVector(9, 1);
-  const std::vector<double> x0(9, 0.25);
+  const SubstructuringSolveOptions ok;
   for (int method = 0; method < 2; ++method) {
+    const SolveCall solve = method == 0 ? &SolveBdd : &SolveFeti;
+    const std::string m = method == 0 ? "BDD " : "FETI ";
     for (std::size_t i = 0; i < bad.size(); ++i) {
       if (method == 1 && i >= 7) {
         continue;  // FETI uses the preconditioner option
       }
-      Array<double, 1> b = HostVector(bv);
-      Array<double, 1> x = HostVector(x0);
-      SubstructuringSolveReport r = SolveSentinel();
-      const Status st = method == 0
-                            ? SolveBdd(s, b.view(), x.view(), bad[i], r)
-                            : SolveFeti(s, b.view(), x.view(), bad[i], r);
-      const std::string what =
-          "method " + std::to_string(method) + " case " + std::to_string(i);
-      EXPECT_EQ(st.code(), ErrorCode::kInvalidArgument) << what;
-      EXPECT_EQ(Values(x), x0) << what;
-      EXPECT_EQ(Values(b), bv) << what;
-      ExpectSolveSentinel(r, what);
+      SolveFixture f;
+      EXPECT_EQ(solve(s, f.At(0, 9), f.At(9, 9), bad[i], f.report()).code(),
+                ErrorCode::kInvalidArgument)
+          << m << i;
+      f.ExpectUnchanged(m + "option " + std::to_string(i));
     }
-    // Sizes, overlap of x with b and with the report, and an empty
-    // substructuring.
-    const auto solve = [&](const Substructuring& t,
-                           const ReadOnlyArrayView<double, 1>& b,
-                           const ArrayView<double, 1>& x,
-                           SubstructuringSolveReport& r) {
-      return method == 0 ? SolveBdd(t, b, x, SubstructuringSolveOptions{}, r)
-                         : SolveFeti(t, b, x, SubstructuringSolveOptions{}, r);
+    struct Case {
+      const char* what;
+      std::size_t b_at;
+      index_t b_n;
+      MemorySpace b_space;
+      std::size_t x_at;
+      index_t x_n;
+      MemorySpace x_space;
+      ErrorCode code;
     };
-    Array<double, 1> b8 = HostVector(std::vector<double>(8, 1.0));
-    Array<double, 1> b = HostVector(bv);
-    Array<double, 1> x = HostVector(x0);
-    SubstructuringSolveReport r = SolveSentinel();
-    EXPECT_EQ(solve(s, b8.view(), x.view(), r).code(), ErrorCode::kShape);
-    EXPECT_EQ(solve(s, b.view(), b8.view(), r).code(), ErrorCode::kShape);
-    EXPECT_EQ(solve(s, b.view(), b.view(), r).code(),
-              ErrorCode::kInvalidArgument);
-    EXPECT_EQ(solve(Substructuring(), b.view(), x.view(), r).code(),
-              ErrorCode::kInvalidState);
-    EXPECT_EQ(Values(x), x0);
-    ExpectSolveSentinel(r, "method " + std::to_string(method));
-    // x over the storage of the report.
-    std::vector<double> storage(64, 0.0);
-    auto* inside = new (storage.data() + 4) SubstructuringSolveReport();
-    *inside = SolveSentinel();
-    Array<double, 1> unused = HostVector(std::vector<double>(9, 0.0));
-    const ArrayView<double, 1> over =
-        *MakeArrayView(View<double>(storage.data(), 9, MemorySpace::kHost),
-                       *MakeLayout(*MakeExtents(index_t{9}), LayoutLeft{}));
-    EXPECT_EQ(solve(s, b.view(), over, *inside).code(),
-              ErrorCode::kInvalidArgument);
-    ExpectSolveSentinel(*inside, "report overlap");
-    inside->~SubstructuringSolveReport();
+    constexpr MemorySpace kHost = MemorySpace::kHost;
+    constexpr MemorySpace kDevice = MemorySpace::kDevice;
+    const std::vector<Case> cases = {
+        {"b of 8", 0, 8, kHost, 9, 9, kHost, ErrorCode::kShape},
+        {"x of 8", 0, 9, kHost, 9, 8, kHost, ErrorCode::kShape},
+        {"device b", 0, 9, kDevice, 9, 9, kHost, ErrorCode::kMemoryAccess},
+        {"device x", 0, 9, kHost, 9, 9, kDevice, ErrorCode::kMemoryAccess},
+        {"x over b", 0, 9, kHost, 8, 9, kHost, ErrorCode::kInvalidArgument},
+        {"x over the report", 0, 9, kHost, 12, 9, kHost,
+         ErrorCode::kInvalidArgument},
+        {"b over the report", 12, 9, kHost, 0, 9, kHost,
+         ErrorCode::kInvalidArgument},
+    };
+    for (const Case& c : cases) {
+      SolveFixture f;
+      EXPECT_EQ(solve(s, f.At(c.b_at, c.b_n, c.b_space),
+                      f.At(c.x_at, c.x_n, c.x_space), ok, f.report())
+                    .code(),
+                c.code)
+          << m << c.what;
+      f.ExpectUnchanged(m + c.what);
+    }
+    SolveFixture f;
+    EXPECT_EQ(
+        solve(Substructuring(), f.At(0, 9), f.At(9, 9), ok, f.report()).code(),
+        ErrorCode::kInvalidState)
+        << m;
+    f.ExpectUnchanged(m + "empty");
   }
-  // The edges of the ranges are accepted.
-  for (const double tol : {0.0, std::ldexp(1.0, -500), std::ldexp(1.0, 500)}) {
-    SubstructuringSolveOptions o;
-    o.relative_tolerance = tol;
-    o.max_iterations = 200;
-    Array<double, 1> b = HostVector(bv);
-    Array<double, 1> x = HostVector(x0);
-    SubstructuringSolveReport r;
-    EXPECT_NE(SolveBdd(s, b.view(), x.view(), o, r).code(),
-              ErrorCode::kInvalidArgument)
-        << tol;
-    EXPECT_NE(SolveFeti(s, b.view(), x.view(), o, r).code(),
-              ErrorCode::kInvalidArgument)
-        << tol;
+}
+
+TEST(Substructuring, ToleranceEdgesAreAccepted) {
+  // On Small(), with at most 1 iteration: 2^500 converges at once; 0 and
+  // 2^-500 run one iteration and stop at the limit (the Krylov solve's own
+  // outcome, x unwritten).
+  const Substructuring s = Make(Small());
+  const std::vector<double> bv = RandomVector(9, 1);
+  for (int method = 0; method < 2; ++method) {
+    const SolveCall solve = method == 0 ? &SolveBdd : &SolveFeti;
+    for (const double tol :
+         {0.0, std::ldexp(1.0, -500), std::ldexp(1.0, 500)}) {
+      SubstructuringSolveOptions o;
+      o.relative_tolerance = tol;
+      o.max_iterations = 1;
+      Array<double, 1> b = HostVector(bv);
+      Array<double, 1> x = HostVector(std::vector<double>(9, 0.0));
+      SubstructuringSolveReport r;
+      const Status st = solve(s, b.view(), x.view(), o, r);
+      const std::string what =
+          std::to_string(method) + " " + std::to_string(tol);
+      if (tol > 1.0) {
+        EXPECT_TRUE(st.ok()) << what;
+        EXPECT_EQ(r.krylov.outcome, KrylovOutcome::kConverged) << what;
+        EXPECT_EQ(r.krylov.iterations, 0) << what;
+      } else {
+        EXPECT_EQ(st.code(), ErrorCode::kNumerical) << what;
+        EXPECT_EQ(r.krylov.outcome, KrylovOutcome::kIterationLimit) << what;
+        EXPECT_EQ(r.krylov.iterations, 1) << what;
+        EXPECT_EQ(Values(x), std::vector<double>(9, 0.0)) << what;
+      }
+    }
   }
 }
 
 TEST(Substructuring, OtherRefusals) {
+  // Table R7, one call each on a 40-element buffer (b at [0, 9), g at
+  // [9, 14), x at [14, 23)) compared bit for bit after each.
   const Substructuring s = Make(Small());
-  Array<double, 1> b = HostVector(RandomVector(9, 1));
-  Array<double, 1> g = HostVector(std::vector<double>(5, 0.5));
-  Array<double, 1> g4 = HostVector(std::vector<double>(4, 0.5));
-  Array<double, 1> x = HostVector(std::vector<double>(9, 0.5));
-  EXPECT_EQ(SchurRightHandSide(s, b.view(), g4.view()).code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(SchurRightHandSide(Substructuring(), b.view(), g.view()).code(),
+  struct Case {
+    const char* what;
+    int call;  // 0 SchurRightHandSide(b, g), 1 RecoverInterior(b, g, x)
+    std::size_t b_at;
+    MemorySpace b_space;
+    std::size_t g_at;
+    index_t g_n;
+    MemorySpace g_space;
+    std::size_t x_at;
+    MemorySpace x_space;
+    ErrorCode code;
+  };
+  constexpr MemorySpace kHost = MemorySpace::kHost;
+  constexpr MemorySpace kDevice = MemorySpace::kDevice;
+  const std::vector<Case> cases = {
+      {"rhs g of 4", 0, 0, kHost, 9, 4, kHost, 14, kHost, ErrorCode::kShape},
+      {"rhs device b", 0, 0, kDevice, 9, 5, kHost, 14, kHost,
+       ErrorCode::kMemoryAccess},
+      {"rhs device g", 0, 0, kHost, 9, 5, kDevice, 14, kHost,
+       ErrorCode::kMemoryAccess},
+      {"rhs g over b", 0, 0, kHost, 6, 5, kHost, 14, kHost,
+       ErrorCode::kInvalidArgument},
+      {"recover x_interface of 4", 1, 0, kHost, 9, 4, kHost, 14, kHost,
+       ErrorCode::kShape},
+      {"recover device b", 1, 0, kDevice, 9, 5, kHost, 14, kHost,
+       ErrorCode::kMemoryAccess},
+      {"recover device x_interface", 1, 0, kHost, 9, 5, kDevice, 14, kHost,
+       ErrorCode::kMemoryAccess},
+      {"recover device x", 1, 0, kHost, 9, 5, kHost, 14, kDevice,
+       ErrorCode::kMemoryAccess},
+      {"recover x over b", 1, 0, kHost, 9, 5, kHost, 5, kHost,
+       ErrorCode::kInvalidArgument},
+      {"recover x over x_interface", 1, 0, kHost, 9, 5, kHost, 12, kHost,
+       ErrorCode::kInvalidArgument},
+  };
+  for (const Case& c : cases) {
+    std::vector<double> buffer(40);
+    for (std::size_t i = 0; i < buffer.size(); ++i) {
+      buffer[i] = 0.5 + static_cast<double>(i);
+    }
+    const std::vector<std::uint64_t> before = Bits(buffer);
+    const ArrayView<double, 1> b =
+        Labelled(buffer.data() + c.b_at, 9, c.b_space);
+    const ArrayView<double, 1> g =
+        Labelled(buffer.data() + c.g_at, c.g_n, c.g_space);
+    const ArrayView<double, 1> x =
+        Labelled(buffer.data() + c.x_at, 9, c.x_space);
+    const Status st =
+        c.call == 0 ? SchurRightHandSide(s, b, g) : RecoverInterior(s, b, g, x);
+    EXPECT_EQ(st.code(), c.code) << c.what;
+    EXPECT_EQ(Bits(buffer), before) << c.what;
+  }
+  // An empty substructuring.
+  std::vector<double> buffer(40, 0.5);
+  const std::vector<std::uint64_t> before = Bits(buffer);
+  const ArrayView<double, 1> b = Labelled(buffer.data(), 9, MemorySpace::kHost);
+  const ArrayView<double, 1> g =
+      Labelled(buffer.data() + 9, 5, MemorySpace::kHost);
+  const ArrayView<double, 1> x =
+      Labelled(buffer.data() + 14, 9, MemorySpace::kHost);
+  EXPECT_EQ(SchurRightHandSide(Substructuring(), b, g).code(),
             ErrorCode::kInvalidState);
-  EXPECT_EQ(RecoverInterior(s, b.view(), g4.view(), x.view()).code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(RecoverInterior(s, b.view(), g.view(), b.view()).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(Values(g), std::vector<double>(5, 0.5));
-  EXPECT_EQ(Values(x), std::vector<double>(9, 0.5));
+  EXPECT_EQ(Bits(buffer), before);
+  EXPECT_EQ(RecoverInterior(Substructuring(), b, g, x).code(),
+            ErrorCode::kInvalidState);
+  EXPECT_EQ(Bits(buffer), before);
   EXPECT_EQ(MakeSchurComplement(Substructuring()).status().code(),
             ErrorCode::kInvalidState);
   EXPECT_EQ(MakeBdd(Substructuring()).status().code(),
             ErrorCode::kInvalidState);
-}
-
-ArrayView<double, 1> Labelled(double* data, index_t n, MemorySpace space) {
-  return *MakeArrayView(View<double>(data, n, space),
-                        *MakeLayout(*MakeExtents(n), LayoutLeft{}));
-}
-
-TEST(Substructuring, DeviceLabelledAndOverlappingVectorsAreRefused) {
-  // Each call refused with its code, every vector and the report unchanged.
-  const Substructuring s = Make(Small());
-  const std::vector<double> bv = RandomVector(9, 1);
-  const std::vector<double> gv(5, 0.5);
-  const std::vector<double> xv(9, 0.25);
-  Array<double, 1> b = HostVector(bv);
-  Array<double, 1> g = HostVector(gv);
-  Array<double, 1> x = HostVector(xv);
-  Array<double, 1> big = HostVector(std::vector<double>(20, 0.75));
-  const ArrayView<double, 1> db =
-      Labelled(b.view().data(), 9, MemorySpace::kDevice);
-  const ArrayView<double, 1> dg =
-      Labelled(g.view().data(), 5, MemorySpace::kDevice);
-  const ArrayView<double, 1> dx =
-      Labelled(x.view().data(), 9, MemorySpace::kDevice);
-  // g (5) inside x (9) and x inside big (b, g and x of one buffer).
-  const ArrayView<double, 1> b_in =
-      Labelled(big.view().data(), 9, MemorySpace::kHost);
-  const ArrayView<double, 1> g_in =
-      Labelled(big.view().data() + 4, 5, MemorySpace::kHost);
-  const ArrayView<double, 1> x_in =
-      Labelled(big.view().data() + 8, 9, MemorySpace::kHost);
-  const auto unchanged = [&](const std::string& what) {
-    EXPECT_EQ(Values(b), bv) << what;
-    EXPECT_EQ(Values(g), gv) << what;
-    EXPECT_EQ(Values(x), xv) << what;
-    EXPECT_EQ(Values(big), std::vector<double>(20, 0.75)) << what;
-  };
-  const SubstructuringSolveOptions o;
-  for (int method = 0; method < 2; ++method) {
-    const auto solve = [&](const ReadOnlyArrayView<double, 1>& bb,
-                           const ArrayView<double, 1>& xx,
-                           SubstructuringSolveReport& r) {
-      return method == 0 ? SolveBdd(s, bb, xx, o, r)
-                         : SolveFeti(s, bb, xx, o, r);
-    };
-    const std::string m = method == 0 ? "BDD " : "FETI ";
-    SubstructuringSolveReport r = SolveSentinel();
-    EXPECT_EQ(solve(db, x.view(), r).code(), ErrorCode::kMemoryAccess);
-    unchanged(m + "device b");
-    EXPECT_EQ(solve(b.view(), dx, r).code(), ErrorCode::kMemoryAccess);
-    unchanged(m + "device x");
-    EXPECT_EQ(solve(b_in, x_in, r).code(), ErrorCode::kInvalidArgument);
-    unchanged(m + "x over b");
-    ExpectSolveSentinel(r, m);
-  }
-  EXPECT_EQ(SchurRightHandSide(s, db, g.view()).code(),
-            ErrorCode::kMemoryAccess);
-  unchanged("rhs device b");
-  EXPECT_EQ(SchurRightHandSide(s, b.view(), dg).code(),
-            ErrorCode::kMemoryAccess);
-  unchanged("rhs device g");
-  EXPECT_EQ(SchurRightHandSide(s, b_in, g_in).code(),
-            ErrorCode::kInvalidArgument);
-  unchanged("rhs g over b");
-  EXPECT_EQ(RecoverInterior(s, db, g.view(), x.view()).code(),
-            ErrorCode::kMemoryAccess);
-  unchanged("recover device b");
-  EXPECT_EQ(RecoverInterior(s, b.view(), dg, x.view()).code(),
-            ErrorCode::kMemoryAccess);
-  unchanged("recover device x_interface");
-  EXPECT_EQ(RecoverInterior(s, b.view(), g.view(), dx).code(),
-            ErrorCode::kMemoryAccess);
-  unchanged("recover device x");
-  EXPECT_EQ(RecoverInterior(s, b.view(), g_in, x_in).code(),
-            ErrorCode::kInvalidArgument);
-  unchanged("recover x over x_interface");
+  EXPECT_EQ(MakeFetiOperator(Substructuring()).status().code(),
+            ErrorCode::kInvalidState);
+  EXPECT_EQ(
+      MakeFetiPreconditioner(Substructuring(), FetiPreconditioner::kDirichlet)
+          .status()
+          .code(),
+      ErrorCode::kInvalidState);
+  EXPECT_EQ(
+      // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+      MakeFetiPreconditioner(s, static_cast<FetiPreconditioner>(3))
+          .status()
+          .code(),
+      ErrorCode::kInvalidArgument);
+  EXPECT_EQ(Substructuring().assembled().status().code(),
+            ErrorCode::kInvalidState);
 }
 
 TEST(Substructuring, MovedFromObjects) {
@@ -902,7 +1409,7 @@ TEST(Substructuring, MovedFromObjects) {
   EXPECT_EQ(s.unknowns(), 0);
   EXPECT_EQ(s.subdomains(), 0);
   EXPECT_TRUE(s.interface().empty());
-  EXPECT_EQ(s.assembled().rows(), 0);
+  EXPECT_EQ(s.assembled().status().code(), ErrorCode::kInvalidState);
   // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_EQ(taken.unknowns(), 9);
   // The operators share the data: still usable after the move.
@@ -919,6 +1426,34 @@ TEST(Substructuring, MovedFromObjects) {
   // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from state is tested.
   EXPECT_EQ(m->Apply(Transpose::kNo, 1.0, x.view(), 0.0, y.view()).code(),
             ErrorCode::kInvalidState);
+}
+
+TEST(Substructuring, MovedFromFetiObjects) {
+  // Small() has 10 multipliers; the FETI operators keep their data after
+  // the substructuring is moved from, and a moved-from operator refuses.
+  Substructuring s = Make(Small());
+  Result<FetiOperator> op = MakeFetiOperator(s);
+  Result<FetiProjectedPreconditioner> m =
+      MakeFetiPreconditioner(s, FetiPreconditioner::kDirichlet);
+  ASSERT_TRUE(op.ok() && m.ok());
+  const Substructuring taken = std::move(s);
+  EXPECT_EQ(taken.unknowns(), 9);
+  Array<double, 1> x = HostVector(std::vector<double>(10, 1.0));
+  Array<double, 1> y = HostVector(std::vector<double>(10, 0.0));
+  FetiOperator op2 = std::move(*op);
+  FetiProjectedPreconditioner m2 = std::move(*m);
+  EXPECT_TRUE(op2.Apply(Transpose::kNo, 1.0, x.view(), 0.0, y.view()).ok());
+  EXPECT_TRUE(op2.Diagonal(y.view()).ok());
+  EXPECT_TRUE(m2.Apply(Transpose::kNo, 1.0, x.view(), 0.0, y.view()).ok());
+  const std::vector<double> kept = Values(y);
+  // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  EXPECT_EQ(op->Apply(Transpose::kNo, 1.0, x.view(), 0.0, y.view()).code(),
+            ErrorCode::kInvalidState);
+  EXPECT_EQ(op->Diagonal(y.view()).code(), ErrorCode::kInvalidState);
+  EXPECT_EQ(m->Apply(Transpose::kNo, 1.0, x.view(), 0.0, y.view()).code(),
+            ErrorCode::kInvalidState);
+  // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  EXPECT_EQ(Values(y), kept);
 }
 
 }  // namespace

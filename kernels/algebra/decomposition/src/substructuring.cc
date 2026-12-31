@@ -23,7 +23,6 @@
 #include "imce/kernels/algebra/domain_decomposition.h"
 #include "imce/kernels/algebra/krylov.h"
 #include "imce/kernels/algebra/linear_operator.h"
-#include "imce/kernels/algebra/precondition.h"
 #include "imce/kernels/algebra/sparse_direct.h"
 
 namespace imce {
@@ -84,9 +83,27 @@ class Access {
                                index_t order) noexcept {
     return {std::move(d), order};
   }
+  static FetiOperator FetiOp(std::shared_ptr<const Feti> f,
+                             index_t order) noexcept {
+    return {std::move(f), order};
+  }
+  static FetiProjectedPreconditioner FetiPc(std::shared_ptr<const Feti> f,
+                                            index_t order) noexcept {
+    return {std::move(f), order};
+  }
 };
 
 namespace {
+
+/// A copy of the host CSR matrix `a`.
+Result<CsrMatrix<double>> CopyCsr(const CsrMatrix<double>& a) noexcept {
+  const common::Csr r = common::RawCsr(a);
+  const auto nnz = static_cast<std::size_t>(r.offsets[r.n]);
+  return common::MakeHostCsr(
+      r.n, std::vector<index_t>(r.offsets, r.offsets + r.n + 1),
+      std::vector<index_t>(r.columns, r.columns + nnz),
+      std::vector<double>(r.values, r.values + nnz));
+}
 
 /// The floating test of the file.
 constexpr double kFloatingTolerance = 0x1p-32;
@@ -148,6 +165,16 @@ Status CheckSubstructures(index_t n,
   }
   if (static_cast<index_t>(subs.size()) > kMaxSubdomains) {
     return Status(ErrorCode::kInvalidArgument, "too many substructures");
+  }
+  // At most sum_s n_s unknowns can be covered: refuse a larger n before
+  // making storage of order n.
+  std::size_t total = 0;
+  for (const Substructure& s : subs) {
+    total += s.unknowns.size();
+  }
+  if (static_cast<std::size_t>(n) > total) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "a global unknown is in no substructure");
   }
   std::vector<char> covered(static_cast<std::size_t>(n), 0);
   for (const Substructure& s : subs) {
@@ -683,6 +710,8 @@ double Residual(const Data& d, const std::vector<double>& b,
   return std::sqrt(sum);
 }
 
+}  // namespace
+
 /// The FETI quantities shared by the dual operator and preconditioner.
 struct Feti {
   std::shared_ptr<const Data> d;
@@ -789,71 +818,7 @@ Status Feti::ApplyM(const double* x, double* z) const {
   return Status::Ok();
 }
 
-/// P F P as a LinearOperator.
-class FetiOperator final : public LinearOperator<double> {
- public:
-  explicit FetiOperator(const Feti* feti) noexcept
-      : LinearOperator<double>(feti->d->multipliers, feti->d->multipliers,
-                               MemorySpace::kHost),
-        feti_(feti) {}
-
- private:
-  [[nodiscard]] Status ApplyChecked(
-      bool transpose, double alpha, const ReadOnlyArrayView<double, 1>& x,
-      double beta, const ArrayView<double, 1>& y) const noexcept override {
-    static_cast<void>(transpose);  // P F P is symmetric
-    const auto nl = static_cast<std::size_t>(rows());
-    std::vector<double> v = Gather(x);
-    std::vector<double> w(nl);
-    feti_->Project(v.data());
-    Status s = feti_->ApplyF(v.data(), w.data());
-    if (!s.ok()) {
-      return s;
-    }
-    feti_->Project(w.data());
-    for (std::size_t i = 0; i < nl; ++i) {
-      const auto k = static_cast<index_t>(i);
-      y(k) = (alpha * w[i]) + (beta == 0.0 ? 0.0 : beta * y(k));
-    }
-    return Status::Ok();
-  }
-  [[nodiscard]] Status DiagonalChecked(
-      const ArrayView<double, 1>& d) const noexcept override {
-    const auto apply = [this](const double* x, double* y) {
-      std::vector<double> v(x, x + rows());
-      feti_->Project(v.data());
-      Status s = feti_->ApplyF(v.data(), y);
-      if (s.ok()) {
-        feti_->Project(y);
-      }
-      return s;
-    };
-    return Probe(rows(), apply, d);
-  }
-
-  const Feti* feti_;
-};
-
-/// P M P as a Preconditioner.
-class FetiProjected final : public Preconditioner<double> {
- public:
-  explicit FetiProjected(const Feti* feti) noexcept
-      : Preconditioner<double>(feti->d->multipliers), feti_(feti) {}
-
- private:
-  [[nodiscard]] Status Solve(const double* x,
-                             double* z) const noexcept override {
-    std::vector<double> v(x, x + rows());
-    feti_->Project(v.data());
-    Status s = feti_->ApplyM(v.data(), z);
-    if (s.ok()) {
-      feti_->Project(z);
-    }
-    return s;
-  }
-
-  const Feti* feti_;
-};
+namespace {
 
 /// The load split f_s = D_s R_s b of every substructure.
 std::vector<std::vector<double>> Loads(const Data& d,
@@ -984,9 +949,11 @@ bool Substructuring::floating(index_t s) const noexcept {
   return data_->subs[static_cast<std::size_t>(s)].floating;
 }
 
-const CsrMatrix<double>& Substructuring::assembled() const noexcept {
-  static const CsrMatrix<double> empty;
-  return data_ == nullptr ? empty : data_->assembled;
+Result<CsrMatrix<double>> Substructuring::assembled() const noexcept {
+  if (data_ == nullptr) {
+    return Status(ErrorCode::kInvalidState, "the substructuring is empty");
+  }
+  return isub::CopyCsr(data_->assembled);
 }
 
 Result<Substructuring> MakeSubstructuring(
@@ -1000,12 +967,7 @@ Result<Substructuring> MakeSubstructuring(
   d->n = unknowns;
   d->subs.resize(substructures.size());
   for (std::size_t s = 0; s < substructures.size(); ++s) {
-    const isub::common::Csr a = isub::common::RawCsr(substructures[s].matrix);
-    const auto nnz = static_cast<std::size_t>(a.offsets[a.n]);
-    Result<CsrMatrix<double>> copy = isub::common::MakeHostCsr(
-        a.n, std::vector<index_t>(a.offsets, a.offsets + a.n + 1),
-        std::vector<index_t>(a.columns, a.columns + nnz),
-        std::vector<double>(a.values, a.values + nnz));
+    Result<CsrMatrix<double>> copy = isub::CopyCsr(substructures[s].matrix);
     if (!copy.ok()) {
       return copy.status();
     }
@@ -1119,7 +1081,33 @@ Status CheckSolve(const Substructuring& s,
   if (Intersect(Span(x), {r, r + sizeof(report)})) {
     return Status(ErrorCode::kInvalidArgument, "x overlaps the report");
   }
+  if (Intersect(Span(b), {r, r + sizeof(report)})) {
+    return Status(ErrorCode::kInvalidArgument, "b overlaps the report");
+  }
   return CheckOptions(options, bdd);
+}
+
+/// The FETI quantities of `s` with the preconditioner `kind`: its data and
+/// the factor of G^T G.
+Result<std::shared_ptr<const Feti>> MakeFeti(const Substructuring& s,
+                                             FetiPreconditioner kind) noexcept {
+  if (Access::Of(s) == nullptr) {
+    return Status(ErrorCode::kInvalidState, "the substructuring is empty");
+  }
+  if (kind != FetiPreconditioner::kDirichlet &&
+      kind != FetiPreconditioner::kLumped &&
+      kind != FetiPreconditioner::kNone) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "a FetiPreconditioner outside its enumerators");
+  }
+  auto feti = std::make_shared<Feti>();
+  feti->d = Access::Of(s);
+  feti->preconditioner = kind;
+  Status factored = FactorGtG(*feti);
+  if (!factored.ok()) {
+    return factored;
+  }
+  return std::shared_ptr<const Feti>(std::move(feti));
 }
 
 /// A host array holding `v`.
@@ -1337,8 +1325,8 @@ Status SolveBdd(const Substructuring& s, const ReadOnlyArrayView<double, 1>& b,
     return checked;
   }
   const std::shared_ptr<const isub::Data>& d = isub::Access::Of(s);
-  report = SubstructuringSolveReport{};
   const std::vector<double> bv = isub::Gather(b);
+  report = SubstructuringSolveReport{};
   std::vector<double> g;
   Status st = isub::RightHandSide(*d, bv, g);
   if (!st.ok()) {
@@ -1375,22 +1363,21 @@ Status SolveFeti(const Substructuring& s, const ReadOnlyArrayView<double, 1>& b,
   if (!checked.ok()) {
     return checked;
   }
-  report = SubstructuringSolveReport{};
-  isub::Feti feti;
-  feti.d = isub::Access::Of(s);
-  feti.preconditioner = options.preconditioner;
-  Status st = isub::FactorGtG(feti);
-  if (!st.ok()) {
-    return st;
-  }
   const std::vector<double> bv = isub::Gather(b);
-  std::vector<std::vector<double>> f = isub::Loads(*feti.d, bv);
+  report = SubstructuringSolveReport{};
+  Result<std::shared_ptr<const isub::Feti>> made =
+      isub::MakeFeti(s, options.preconditioner);
+  if (!made.ok()) {
+    return made.status();
+  }
+  const std::shared_ptr<const isub::Feti> feti = std::move(made).value();
+  std::vector<std::vector<double>> f = isub::Loads(*feti->d, bv);
   std::vector<double> dual;
   std::vector<double> lambda0;
   std::vector<double> rhs;
-  st = isub::DualLoad(*feti.d, f, dual);
+  Status st = isub::DualLoad(*feti->d, f, dual);
   if (st.ok()) {
-    st = isub::FetiStart(feti, f, dual, lambda0, rhs);
+    st = isub::FetiStart(*feti, f, dual, lambda0, rhs);
   }
   if (!st.ok()) {
     return st;
@@ -1401,19 +1388,107 @@ Status SolveFeti(const Substructuring& s, const ReadOnlyArrayView<double, 1>& b,
   if (!ra.ok() || !ma.ok()) {
     return Status(ErrorCode::kAllocation, "no memory for the multipliers");
   }
-  const isub::FetiOperator op(&feti);
-  const isub::FetiProjected pc(&feti);
+  const auto nl = static_cast<index_t>(rhs.size());
+  const FetiOperator op = isub::Access::FetiOp(feti, nl);
+  const FetiProjectedPreconditioner pc = isub::Access::FetiPc(feti, nl);
   st = SolveKrylov<double>(op, ra->view(), ma->view(), isub::Pcg(options, &pc),
                            report.krylov);
   std::vector<double> xs;
   if (st.ok()) {
-    st = isub::FetiPrimal(feti, f, dual, lambda0, *ma, xs);
+    st = isub::FetiPrimal(*feti, f, dual, lambda0, *ma, xs);
   }
   if (!st.ok()) {
     return st;
   }
-  isub::Finish(*feti.d, bv, xs, x, report);
+  isub::Finish(*feti->d, bv, xs, x, report);
   return Status::Ok();
+}
+
+FetiOperator::FetiOperator(FetiOperator&& other) noexcept = default;
+FetiOperator& FetiOperator::operator=(FetiOperator&& other) noexcept = default;
+FetiOperator::~FetiOperator() = default;
+
+Status FetiOperator::ApplyChecked(
+    bool transpose, double alpha, const ReadOnlyArrayView<double, 1>& x,
+    double beta, const ArrayView<double, 1>& y) const noexcept {
+  static_cast<void>(transpose);  // P F P is symmetric
+  if (feti_ == nullptr) {
+    return Status(ErrorCode::kInvalidState, "the operator was moved from");
+  }
+  const auto nl = static_cast<std::size_t>(rows());
+  std::vector<double> v = isub::Gather(x);
+  std::vector<double> w(nl);
+  feti_->Project(v.data());
+  Status s = feti_->ApplyF(v.data(), w.data());
+  if (!s.ok()) {
+    return s;
+  }
+  feti_->Project(w.data());
+  for (std::size_t i = 0; i < nl; ++i) {
+    const auto k = static_cast<index_t>(i);
+    y(k) = (alpha * w[i]) + (beta == 0.0 ? 0.0 : beta * y(k));
+  }
+  return Status::Ok();
+}
+
+Status FetiOperator::DiagonalChecked(
+    const ArrayView<double, 1>& d) const noexcept {
+  if (feti_ == nullptr) {
+    return Status(ErrorCode::kInvalidState, "the operator was moved from");
+  }
+  const isub::Feti& feti = *feti_;
+  const index_t n = rows();
+  const auto apply = [&feti, n](const double* x, double* y) {
+    std::vector<double> v(x, x + n);
+    feti.Project(v.data());
+    Status s = feti.ApplyF(v.data(), y);
+    if (s.ok()) {
+      feti.Project(y);
+    }
+    return s;
+  };
+  return isub::Probe(n, apply, d);
+}
+
+FetiProjectedPreconditioner::FetiProjectedPreconditioner(
+    FetiProjectedPreconditioner&& other) noexcept = default;
+FetiProjectedPreconditioner& FetiProjectedPreconditioner::operator=(
+    FetiProjectedPreconditioner&& other) noexcept = default;
+FetiProjectedPreconditioner::~FetiProjectedPreconditioner() = default;
+
+Status FetiProjectedPreconditioner::Solve(const double* x,
+                                          double* z) const noexcept {
+  if (feti_ == nullptr) {
+    return Status(ErrorCode::kInvalidState,
+                  "the preconditioner was moved from");
+  }
+  std::vector<double> v(x, x + rows());
+  feti_->Project(v.data());
+  Status s = feti_->ApplyM(v.data(), z);
+  if (s.ok()) {
+    feti_->Project(z);
+  }
+  return s;
+}
+
+Result<FetiOperator> MakeFetiOperator(const Substructuring& s) noexcept {
+  Result<std::shared_ptr<const isub::Feti>> made =
+      isub::MakeFeti(s, FetiPreconditioner::kNone);
+  if (!made.ok()) {
+    return made.status();
+  }
+  const index_t nl = isub::Access::Of(s)->multipliers;
+  return isub::Access::FetiOp(std::move(made).value(), nl);
+}
+
+Result<FetiProjectedPreconditioner> MakeFetiPreconditioner(
+    const Substructuring& s, FetiPreconditioner kind) noexcept {
+  Result<std::shared_ptr<const isub::Feti>> made = isub::MakeFeti(s, kind);
+  if (!made.ok()) {
+    return made.status();
+  }
+  const index_t nl = isub::Access::Of(s)->multipliers;
+  return isub::Access::FetiPc(std::move(made).value(), nl);
 }
 
 }  // namespace imce
