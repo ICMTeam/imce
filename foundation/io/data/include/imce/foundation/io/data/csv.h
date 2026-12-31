@@ -14,8 +14,9 @@
  * **Numbers.** Written as the shortest decimal text that reads back as
  * the same `double` (`std::to_chars` without a format), and read with
  * `std::from_chars`; neither depends on the locale. Under the default
- * rounding mode, every finite value, both zeros and subnormal numbers
- * included, reads back bit for bit.
+ * rounding mode a finite value, either zero and subnormal numbers
+ * included, reads back bit for bit: the round-trip guarantee of
+ * `std::to_chars` and `std::from_chars` (C++20 [charconv]).
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_IO_DATA_CSV_H_

@@ -24,8 +24,8 @@
  *
  * **Numbers** are written as the shortest text that reads back as the same
  * `double` and read with `std::from_chars`, independently of the locale;
- * under the default rounding mode every finite value reads back bit for
- * bit.
+ * under the default rounding mode a finite value reads back bit for bit
+ * (the round-trip guarantee of C++20 [charconv]).
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_IO_DATA_MATRIX_MARKET_H_

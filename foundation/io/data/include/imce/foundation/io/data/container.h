@@ -36,11 +36,11 @@
  * payload: the elements in order, each scalar little-endian, a complex
  * number as its real then its imaginary part.
  *
- * **Reading.** DecodeDataFile() accepts exactly this layout and refuses
- * everything else by a named reason (Status::message()); see
- * DecodeDataFile(). No value read from a file is used as a size, count or
- * offset before it is checked against the bytes that remain, and no
- * allocation is larger than the file.
+ * **Reading.** DecodeDataFile() checks each field as it reads it and
+ * refuses the defects of its table, each by a named reason
+ * (Status::message()). A length, count or extent read from a file is
+ * checked against the bytes that remain before it is used, so the element
+ * data of the decoded datasets is no larger than the file.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_IO_DATA_CONTAINER_H_
@@ -526,9 +526,9 @@ struct DataFile {
                                    const DataFile& file) noexcept;
 
 /**
- * @brief Reads the whole file `path` (at most `maximum_bytes` bytes, the
- *   bound of every allocation of the read, which is at most twice that) and
- *   decodes it with DecodeDataFile().
+ * @brief Reads the whole file `path` (at most `maximum_bytes` bytes) and
+ *   decodes it with DecodeDataFile(); the read holds the file and its
+ *   decoded contents.
  * @param[in] path The file.
  * @param[in] maximum_bytes The largest file accepted.
  * @return The contents; the failures of imce::ReadTextFile() (kOverflow

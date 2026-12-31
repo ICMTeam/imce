@@ -133,8 +133,8 @@ class AppendStream final {
  * @brief Reads every frame of an append stream.
  *
  * Besides the failures of imce::ReadTextFile() (kOverflow for a file
- * larger than `maximum_bytes`, the bound of every allocation of the read,
- * which is at most twice that), refuses with: kEndOfFile "append stream:
+ * larger than `maximum_bytes`; the read holds the file and its decoded
+ * frames), refuses with: kEndOfFile "append stream:
  * truncated header" (fewer than 8 bytes); kEncoding "append stream: bad
  * magic"; kEndOfFile "append stream: truncated header" (fewer than 16
  * bytes); kVersion "append stream: unsupported version"; kEncoding "append
