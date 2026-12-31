@@ -6,17 +6,17 @@ Updated 2026-12-31 · target IMCE v1.0 by 2027-07-11 (192 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 153 of 394 node-days (39 %) |
-| Nodes glued | 65 of 145 |
+| Work glued | 155.5 of 394 node-days (39 %) |
+| Nodes glued | 66 of 145 |
 | Remaining critical path | 64 node-days |
-| Remaining work over 3 parallel lanes | 80.3 days |
-| Forecast | on track (80.3 of 192 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 79.5 days |
+| Forecast | on track (79.5 of 192 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 30/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 31/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 17/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
@@ -90,7 +90,6 @@ Updated 2026-12-31 · target IMCE v1.0 by 2027-07-11 (192 calendar days left)
 | CTX-CONTRACTS-2 | M6 | 3.5 | · planned | Contracts 1.0: general problems, every outcome, migration |
 | CTX-E-LANGUAGE | M6 | 4 | · planned | engine.request: mathematical problem language |
 | CTX-F-EXEC-2 | M0 | 3 | ✅ glued | foundation.runtime: execution model 2 |
-| CTX-F-PERF | M0 | 2.5 | · planned | Profiling, tracing and performance benchmarks |
 | CTX-F-SCALARS | M0 | 2 | ✅ glued | foundation.array: float, complex and read-only views; slices and padding |
 | CTX-F-BLAS23 | M0 | 4 | ✅ glued | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
 | CTX-F-DATAIO | M0 | 3 | · planned | foundation.io: array, field, mesh and checkpoint files |
@@ -98,6 +97,7 @@ Updated 2026-12-31 · target IMCE v1.0 by 2027-07-11 (192 calendar days left)
 | CTX-F-RANDOM | M0 | 3.5 | ✅ glued | foundation.random: generators, distributions and low-discrepancy sequences |
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | ✅ glued | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
+| CTX-F-PERF | M0 | 2.5 | ✅ glued | Profiling, tracing and performance benchmarks |
 | CTX-K-LINOP | M1 | 2 | ✅ glued | kernels.algebra: linear operator interface |
 | CTX-K-DIRECT | M1 | 3 | ✅ glued | kernels.algebra: direct solves with automatic method choice |
 | CTX-K-FDM | M2 | 3.5 | · planned | kernels.space: finite differences in 1D to 3D |
@@ -195,18 +195,18 @@ CTX-K-BASIS → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-31T12:06:34+00:00 | glue | CTX-F-CONFIG | e857b9c94d7980839e6ba715545575fd250b9167c44ce95a45aebbe7065fcd31 |
-| 2026-12-31T12:06:29+00:00 | claim:seal | CTX-F-CONFIG | CLM-CONFIG |
-| 2026-12-31T12:05:53+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-RELEASE-CLANG-1 test by claude |
-| 2026-12-31T11:36:49+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-RELEASE-GCC-1 test by claude |
-| 2026-12-31T11:08:18+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-DEBUG-CLANG-1 test by claude |
-| 2026-12-31T10:14:45+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-DEBUG-GCC-1 test by claude |
-| 2026-12-31T09:18:28+00:00 | evidence:pass | CTX-F-CONFIG | EVD-CONFIG-REVIEW-3 review by codex |
-| 2026-12-31T09:13:49+00:00 | evidence:fail | CTX-F-CONFIG | EVD-CONFIG-REVIEW-2 review by codex |
-| 2026-12-31T09:00:54+00:00 | evidence:fail | CTX-F-CONFIG | EVD-CONFIG-REVIEW-1 review by codex |
-| 2026-12-31T08:23:08+00:00 | status:active | CTX-F-CONFIG |  |
-| 2026-12-31T06:06:31+00:00 | glue | CTX-K-DD | 3ba12d5d717c017f5eab75f2f335ca1dbe7e4ebc5db04186b80d7d60ffe2c70f |
-| 2026-12-31T06:06:24+00:00 | claim:seal | CTX-K-DD | CLM-DD-METHODS |
-| 2026-12-31T06:06:02+00:00 | evidence:pass | CTX-K-DD | EVD-DD-RELEASE-CLANG-1 test by claude |
-| 2026-12-31T05:37:03+00:00 | evidence:pass | CTX-K-DD | EVD-DD-RELEASE-GCC-1 test by claude |
-| 2026-12-31T05:06:50+00:00 | evidence:pass | CTX-K-DD | EVD-DD-DEBUG-CLANG-1 test by claude |
+| 2026-12-31T20:27:57+00:00 | glue | CTX-F-PERF | 4b4043633f8decff43b7a876fd333940484bc501e260f8b7d5c4e8533ca15e03 |
+| 2026-12-31T20:27:50+00:00 | claim:seal | CTX-F-PERF | CLM-PERF |
+| 2026-12-31T20:27:50+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-REVIEW-5 review by codex |
+| 2026-12-31T20:25:33+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-BENCH-CLANG-2 benchmark by claude |
+| 2026-12-31T20:24:47+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-BENCH-GCC-2 benchmark by claude |
+| 2026-12-31T20:23:38+00:00 | evidence:fail | CTX-F-PERF | EVD-PERF-BENCH-GCC-1 benchmark by claude |
+| 2026-12-31T20:22:14+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-RELEASE-CLANG-1 test by claude |
+| 2026-12-31T19:53:53+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-RELEASE-GCC-1 test by claude |
+| 2026-12-31T19:25:50+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-DEBUG-CLANG-1 test by claude |
+| 2026-12-31T18:33:07+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-DEBUG-GCC-1 test by claude |
+| 2026-12-31T17:07:45+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-REVIEW-4 review by codex |
+| 2026-12-31T16:57:54+00:00 | evidence:pass | CTX-F-PERF | EVD-PERF-REVIEW-3 review by codex |
+| 2026-12-31T16:51:06+00:00 | evidence:fail | CTX-F-PERF | EVD-PERF-REVIEW-2 review by codex |
+| 2026-12-31T15:15:50+00:00 | evidence:fail | CTX-F-PERF | EVD-PERF-REVIEW-1 review by codex |
+| 2026-12-31T14:11:38+00:00 | status:active | CTX-F-PERF |  |
