@@ -8,6 +8,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/metering/profile/benchmark.h"
@@ -52,9 +53,13 @@ class UniformCase final : public BenchmarkCase {
     return launched.status();
   }
   [[nodiscard]] Status Check() noexcept override {
+    const ArrayView<double, 1> out = out_.view();
+    if (out.data() == nullptr) {
+      return Mismatch("the output has no storage");
+    }
     double sum = 0.0;
     for (index_t i = 0; i < n_; ++i) {
-      const double u = out_.view()(i);
+      const double u = out(i);
       // Written so that NaN fails.
       const bool inside = u >= 0.0 && u < 1.0;
       if (!inside) {

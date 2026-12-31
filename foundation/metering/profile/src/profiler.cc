@@ -288,23 +288,24 @@ struct Profiler::Impl {
     const std::size_t parent = state.frames.empty()
                                    ? internal_metering_profiler::kNoParent
                                    : state.frames.back().node;
-    std::vector<std::size_t>& siblings =
-        state.frames.empty() ? state.roots : state.nodes[parent].children;
-    for (const std::size_t index : siblings) {
+    auto siblings = [&]() -> std::vector<std::size_t>& {
+      return state.frames.empty() ? state.roots : state.nodes[parent].children;
+    };
+    for (const std::size_t index : siblings()) {
       if (state.nodes[index].name == name) {
         return index;
       }
     }
+    // Both reservations come before any change, and the list of siblings
+    // is taken after the nodes may have moved.
+    state.nodes.reserve(state.nodes.size() + 1);
+    std::vector<std::size_t>& list = siblings();
+    list.reserve(list.size() + 1);
     Node node;
     node.name = name;
     node.parent = parent;
     state.nodes.push_back(std::move(node));
-    try {
-      siblings.push_back(state.nodes.size() - 1);
-    } catch (...) {
-      state.nodes.pop_back();
-      throw;
-    }
+    list.push_back(state.nodes.size() - 1);
     return state.nodes.size() - 1;
   }
 

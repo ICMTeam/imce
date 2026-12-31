@@ -9,6 +9,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/linalg/dense_factor.h"
@@ -19,6 +20,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 // A = D + E with off-diagonal integers e_ij in [-2, 2] and d_ii = 4 n:
@@ -72,13 +74,18 @@ class LuCase final : public BenchmarkCase {
     if (!allocated.ok()) {
       return allocated;
     }
+    const ArrayView<double, 2> a = a_.view();
+    const ArrayView<double, 2> rhs = b_.view();
+    if (a.data() == nullptr || rhs.data() == nullptr) {
+      return NoStorage("A or b has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
       double b = 0.0;
       for (index_t j = 0; j < n_; ++j) {
-        a_.view()(i, j) = MatrixAt(i, j, n_);
+        a(i, j) = MatrixAt(i, j, n_);
         b += MatrixAt(i, j, n_) * SolutionAt(j);
       }
-      b_.view()(i, 0) = b;
+      rhs(i, 0) = b;
     }
     return Status::Ok();
   }
@@ -87,9 +94,14 @@ class LuCase final : public BenchmarkCase {
   }
   [[nodiscard]] Status Run() noexcept override {
     const double* a = a_.view().data();
-    std::copy(a, a + (n_ * n_), lu_.view().data());
+    double* lu = lu_.view().data();
     const double* b = b_.view().data();
-    std::copy(b, b + n_, x_.view().data());
+    double* x = x_.view().data();
+    if (a == nullptr || lu == nullptr || b == nullptr || x == nullptr) {
+      return NoStorage("A, LU, b or x has no storage");
+    }
+    std::copy(a, a + (n_ * n_), lu);
+    std::copy(b, b + n_, x);
     Status status = LuFactor<double>(lu_.view(), pivots_.view());
     if (!status.ok()) {
       return status;
@@ -101,9 +113,13 @@ class LuCase final : public BenchmarkCase {
     const double tolerance = kToleranceFactor * n * n *
                              std::numeric_limits<double>::epsilon() *
                              kLargestSolution;
+    const ArrayView<double, 2> x = x_.view();
+    if (x.data() == nullptr) {
+      return Mismatch("x has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
       // Negated so that NaN fails.
-      if (!(std::abs(x_.view()(i, 0) - SolutionAt(i)) <= tolerance)) {
+      if (!(std::abs(x(i, 0) - SolutionAt(i)) <= tolerance)) {
         return Mismatch(
             "the solution differs from x_exact by more than "
             "32 n^2 eps max|x_exact|");

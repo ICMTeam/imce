@@ -13,6 +13,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/scalars/complex.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -23,6 +24,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 // The frequency of the input x_j = exp(2 pi i k0 j / n), whose exact
@@ -61,11 +63,15 @@ class ComplexForwardCase final : public BenchmarkCase {
     if (!allocated.ok()) {
       return allocated;
     }
+    const ArrayView<Complex<double>, 1> in = in_.view();
+    if (in.data() == nullptr) {
+      return NoStorage("the input has no storage");
+    }
     const double n = static_cast<double>(n_);
     for (index_t j = 0; j < n_; ++j) {
       const double m = static_cast<double>((kFrequency * j) % n_);
       const double angle = 2.0 * std::numbers::pi * m / n;
-      in_.view()(j) = Complex<double>(std::cos(angle), std::sin(angle));
+      in(j) = Complex<double>(std::cos(angle), std::sin(angle));
     }
     return Status::Ok();
   }
@@ -77,9 +83,13 @@ class ComplexForwardCase final : public BenchmarkCase {
   }
   [[nodiscard]] Status Check() noexcept override {
     const double tolerance = Tolerance(n_);
+    const ArrayView<Complex<double>, 1> out = out_.view();
+    if (out.data() == nullptr) {
+      return Mismatch("the output has no storage");
+    }
     for (index_t k = 0; k < n_; ++k) {
       const double exact = k == kFrequency ? static_cast<double>(n_) : 0.0;
-      const Complex<double> got = out_.view()(k);
+      const Complex<double> got = out(k);
       const double error = std::hypot(got.real() - exact, got.imag());
       // Negated so that NaN fails.
       if (!(error <= tolerance)) {

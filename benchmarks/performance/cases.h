@@ -82,6 +82,12 @@ template <BufferElement T, std::integral... Extent>
   return Status::Ok();
 }
 
+/// The failure of a Prepare whose array has no storage (an empty array
+/// gives a null view; the case never makes one): kInternal with `what`.
+[[nodiscard]] inline Status NoStorage(std::string_view what) noexcept {
+  return Status(ErrorCode::kInternal, what);
+}
+
 /// The failure of a Check: kNumerical with `what`.
 [[nodiscard]] inline Status Mismatch(std::string_view what) noexcept {
   return Status(ErrorCode::kNumerical, what);

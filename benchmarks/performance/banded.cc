@@ -11,6 +11,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/metering/profile/benchmark.h"
@@ -20,6 +21,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 // The bandwidths: kl = ku = 4.
@@ -82,11 +84,15 @@ class BandedCase final : public BenchmarkCase {
     }
     // Band storage: a_ij is element (ku + i - j) + j (kl + ku + 1); the
     // positions outside the matrix are set to 0 and not read.
+    const ArrayView<double, 1> band = band_.view();
+    const ArrayView<double, 1> rhs = rhs_.view();
+    if (band.data() == nullptr || rhs.data() == nullptr) {
+      return NoStorage("the band or b has no storage");
+    }
     for (index_t j = 0; j < n_; ++j) {
       for (index_t r = 0; r < kBandRows; ++r) {
         const index_t i = j + r - kUpper;
-        band_.view()((j * kBandRows) + r) =
-            i >= 0 && i < n_ ? MatrixAt(i, j) : 0.0;
+        band((j * kBandRows) + r) = i >= 0 && i < n_ ? MatrixAt(i, j) : 0.0;
       }
     }
     for (index_t i = 0; i < n_; ++i) {
@@ -96,7 +102,7 @@ class BandedCase final : public BenchmarkCase {
       for (index_t j = first; j <= last; ++j) {
         b += MatrixAt(i, j) * SolutionAt(j);
       }
-      rhs_.view()(i) = b;
+      rhs(i) = b;
     }
     return Status::Ok();
   }
@@ -105,13 +111,21 @@ class BandedCase final : public BenchmarkCase {
   }
   [[nodiscard]] Status Run() noexcept override {
     const double* rhs = rhs_.view().data();
-    std::copy(rhs, rhs + n_, x_.view().data());
+    double* x = x_.view().data();
+    if (rhs == nullptr || x == nullptr) {
+      return NoStorage("b or x has no storage");
+    }
+    std::copy(rhs, rhs + n_, x);
     return SolveBanded(kLower, kUpper, band_.view(), x_.view(), work_.view());
   }
   [[nodiscard]] Status Check() noexcept override {
+    const ArrayView<double, 1> x = x_.view();
+    if (x.data() == nullptr) {
+      return Mismatch("x has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
       // Negated so that NaN fails.
-      if (!(std::abs(x_.view()(i) - SolutionAt(i)) <= kTolerance)) {
+      if (!(std::abs(x(i) - SolutionAt(i)) <= kTolerance)) {
         return Mismatch(
             "the solution differs from x_exact by more than "
             "1024 eps max|x_exact|");

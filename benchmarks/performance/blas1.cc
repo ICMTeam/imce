@@ -9,6 +9,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -20,6 +21,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 constexpr index_t kSmallLength = index_t{1} << 12;
@@ -52,9 +54,14 @@ class DotCase final : public BenchmarkCase {
     if (!allocated.ok()) {
       return allocated;
     }
+    const ArrayView<double, 1> x = x_.view();
+    const ArrayView<double, 1> y = y_.view();
+    if (x.data() == nullptr || y.data() == nullptr) {
+      return NoStorage("x or y has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
-      x_.view()(i) = FirstAt(i);
-      y_.view()(i) = SecondAt(i);
+      x(i) = FirstAt(i);
+      y(i) = SecondAt(i);
     }
     return Status::Ok();
   }
@@ -109,9 +116,14 @@ class AxpyCase final : public BenchmarkCase {
     if (!allocated.ok()) {
       return allocated;
     }
+    const ArrayView<double, 1> x = x_.view();
+    const ArrayView<double, 1> y = y_.view();
+    if (x.data() == nullptr || y.data() == nullptr) {
+      return NoStorage("x or y has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
-      x_.view()(i) = FirstAt(i);
-      y_.view()(i) = SecondAt(i);
+      x(i) = FirstAt(i);
+      y(i) = SecondAt(i);
     }
     return Status::Ok();
   }
@@ -128,8 +140,12 @@ class AxpyCase final : public BenchmarkCase {
   }
   [[nodiscard]] Status Check() noexcept override {
     const double scale = kAlpha * static_cast<double>(runs_);
+    const ArrayView<double, 1> y = y_.view();
+    if (y.data() == nullptr) {
+      return Mismatch("y has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
-      if (y_.view()(i) != SecondAt(i) + (scale * FirstAt(i))) {
+      if (y(i) != SecondAt(i) + (scale * FirstAt(i))) {
         return Mismatch("y differs from y0 + 2 r x");
       }
     }

@@ -1,0 +1,72 @@
+kind: Claim
+id: CLM-PERF
+context: CTX-F-PERF
+acceptance: A1
+statement: 'foundation/metering/profile provides, in profiler.h, a Profiler for one
+  request (MakeProfiler) with scoped timers: regions nested per thread, timed on the
+  Clock given to MakeProfiler (Enter, Exit, ScopedRegion); named counters (Count);
+  host and device memory per request, read through a MemoryProbe at MakeProfiler,
+  at every Enter and Exit and at Report (SystemMemoryProbe gives CurrentHostMemory()
+  and the used memory of MeasureDeviceMemory() of foundation.metering); a ProfileReport
+  per thread and region path (calls, total, self, min and max time, and the first,
+  last and largest host and device reading of the region and of the request); and
+  trace export in the Chrome trace event format (TraceJson(), and WriteTrace() through
+  a .partial file renamed once complete), under the table of rules in profiler.h.
+  benchmark.h provides the harness of a benchmark suite (ParseBenchmarkArguments,
+  SummarizeSamples, RunBenchmark, BenchmarkResultsJson with the schema imce.benchmark/1,
+  RunBenchmarkSuite), and benchmarks/performance is the suite, the executable imce_benchmarks
+  with 11 cases on the host in double precision, at least one for every kernel family
+  of the foundation layer (gate M0): reduce.sum (ParallelReduce, CTX-F-EXEC-2), blas1.dot,
+  blas1.axpy and tridiagonal.solve (CTX-F-LINALG), blas2.gemv and blas3.gemm (CTX-F-BLAS23),
+  banded.solve (CTX-F-BANDED), factor.lu (CTX-F-FACTOR), sparse.csr_mv (CTX-F-SPARSE),
+  random.uniform (CTX-F-RANDOM) and fft.complex_forward (CTX-F-FFT); kernel families
+  of later gates are outside this node. Each case checks the result of its last run
+  against a value computed independently of the kernel (exact integer results, a
+  known solution within a stated tolerance, the exact transform of a single frequency,
+  or the range and mean of uniform samples).
+
+  The tests imce.foundation.metering.profile.profiler, .benchmark, .benchmarks, .no_exceptions
+  and .docs pass on the remote test host in cpu-debug and cpu-release with g++-15
+  and clang++-21. On a ManualClock and a scripted MemoryProbe, with every expected
+  value written by hand, profiler shows: exact total, self, min and max times of nested
+  and repeated regions, the self times adding up to the top-level time, and the children
+  of a still open call left out of its self time; the exact trace text (microseconds
+  with three decimals, B, E and C events, escaped quotation mark and backslash, UTF-8
+  kept); the name rule as a table of 25 names (accepted and refused, by Enter and
+  Count), each refusal returning kInvalidArgument with the complete state (report
+  and trace) unchanged; Exit refused with kInvalidState (no open region on the calling thread,
+  also one another thread opened, or another name) and kOverflow (a duration, a total or the child time of a call past
+  the largest int64), with the state unchanged and the region open; counter totals
+  to the int64 limits and their overflow refused unchanged; the memory readings of
+  a request and of nested regions with failed readings left out, and the system probe
+  reading the host and agreeing with MeasureDeviceMemory() (kUnavailable without a
+  device in these builds); a trace capacity of 5 keeping a balanced trace of 5 events
+  with 5 counted drops and full statistics, and a capacity of 0 keeping none; an unallocatable
+  trace buffer refused with kAllocation; a disabled profiler returning OK, recording
+  nothing, reading no memory and making no allocation (counted by a replaced operator
+  new); a moved-from profiler disabled; ScopedRegion keeping a refused Enter; two
+  threads stepped by a barrier attributed by their first call with the exact report
+  and trace; 8 threads of 1000 regions and counts giving exact counts; a ParallelReduce
+  sum with the same bits with profiling enabled, disabled and absent; and WriteTrace
+  writing the trace, replacing a file, and failing by name (kInvalidArgument, kIo)
+  leaving no file. benchmark shows every option and 22 refusals each naming its argument,
+  exact statistics of 8 hand-made sample sets (median of even counts, MAD, samples up to 2^50 -
+  1 ns) and the refusals of no, negative and 2^50 ns samples, warm-up runs untimed
+  and repetitions timed with Check once after them, failures of Prepare, Run and Check
+  kept, out-of-range counts refused, the profiled phases of a case, the exact result
+  file text, and the suite''s lines, listing, filter, failed case, result and trace
+  files, and its refusals. benchmarks runs every case of the suite once on small problems
+  and passes their checks. The profiler was also run under ThreadSanitizer, without
+  a recorded result.
+
+  Baselines: the suite at its default sizes, 5 timed runs after 1 warm-up per case,
+  is recorded as benchmark evidence in cpu-release with g++-15 and with clang++-21
+  on the remote test host, each record giving min, median, MAD and max time per case
+  and the result of each check; these are measurements on that host at that commit,
+  for comparison with later runs, not a statement of speed or a threshold. The tests
+  are what these cases show; they are not a proof of the absence of other defects.'
+status: proposed
+inputs:
+- foundation/metering/profile
+- benchmarks/performance
+evidence: []

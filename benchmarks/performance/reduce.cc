@@ -21,6 +21,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 // The sum of x_i = i mod 8 over a rank-1 range with a serial host
@@ -41,6 +42,9 @@ class SumCase final : public BenchmarkCase {
       return allocated;
     }
     double* x = x_.view().data();
+    if (x == nullptr) {
+      return NoStorage("x has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
       x[i] = static_cast<double>(i % 8);
     }
@@ -51,6 +55,9 @@ class SumCase final : public BenchmarkCase {
   }
   [[nodiscard]] Status Run() noexcept override {
     const View<double> x = x_.view().elements();
+    if (x.data() == nullptr) {
+      return NoStorage("x has no storage");
+    }
     const Result<double> sum = ParallelReduce(
         ExecutionContext::Host(HostBackend::kSerial), Range<1>(n_), {x},
         SumReducer<double>{}, [=](index_t i) { return x[i]; });

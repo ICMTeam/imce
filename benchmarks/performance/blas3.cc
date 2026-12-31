@@ -8,6 +8,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/linalg/blas_options.h"
@@ -19,6 +20,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 // The elements of A and B: small integers, so every product and partial
@@ -52,11 +54,17 @@ class GemmCase final : public BenchmarkCase {
     if (!allocated.ok()) {
       return allocated;
     }
+    const ArrayView<double, 2> a = a_.view();
+    const ArrayView<double, 2> b = b_.view();
+    const ArrayView<double, 2> c = c_.view();
+    if (a.data() == nullptr || b.data() == nullptr || c.data() == nullptr) {
+      return NoStorage("A, B or C has no storage");
+    }
     for (index_t j = 0; j < n_; ++j) {
       for (index_t i = 0; i < n_; ++i) {
-        a_.view()(i, j) = LeftAt(i, j);
-        b_.view()(i, j) = RightAt(i, j);
-        c_.view()(i, j) = 0.0;
+        a(i, j) = LeftAt(i, j);
+        b(i, j) = RightAt(i, j);
+        c(i, j) = 0.0;
       }
     }
     return Status::Ok();
@@ -70,13 +78,17 @@ class GemmCase final : public BenchmarkCase {
     return launched.status();
   }
   [[nodiscard]] Status Check() noexcept override {
+    const ArrayView<double, 2> c = c_.view();
+    if (c.data() == nullptr) {
+      return Mismatch("C has no storage");
+    }
     for (index_t j = 0; j < n_; ++j) {
       for (index_t i = 0; i < n_; ++i) {
         double expected = 0.0;
         for (index_t l = 0; l < n_; ++l) {
           expected += LeftAt(i, l) * RightAt(l, j);
         }
-        if (c_.view()(i, j) != expected) {
+        if (c(i, j) != expected) {
           return Mismatch("an element of A B differs from a naive loop");
         }
       }

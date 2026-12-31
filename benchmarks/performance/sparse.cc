@@ -7,6 +7,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -20,6 +21,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 // The vector x on the g x g grid, row-major (k = r g + c): small integers,
@@ -47,14 +49,21 @@ using internal_benchmarks_cases::SizeFor;
   if (!allocated.ok()) {
     return allocated;
   }
+  const ArrayView<index_t, 1> offset = offsets.view();
+  const ArrayView<index_t, 1> column_of = columns.view();
+  const ArrayView<double, 1> value_of = values.view();
+  if (offset.data() == nullptr || column_of.data() == nullptr ||
+      value_of.data() == nullptr) {
+    return NoStorage("the CSR arrays have no storage");
+  }
   index_t next = 0;
   auto add = [&](index_t column, double value) {
-    columns.view()(next) = column;
-    values.view()(next) = value;
+    column_of(next) = column;
+    value_of(next) = value;
     ++next;
   };
   for (index_t k = 0; k < n; ++k) {
-    offsets.view()(k) = next;
+    offset(k) = next;
     const index_t r = k / g;
     const index_t c = k % g;
     if (r > 0) {
@@ -71,7 +80,7 @@ using internal_benchmarks_cases::SizeFor;
       add(k + g, -1.0);
     }
   }
-  offsets.view()(n) = next;
+  offset(n) = next;
   return MakeCsr<double>(n, n, offsets, columns, values);
 }
 
@@ -101,9 +110,14 @@ class SpmvCase final : public BenchmarkCase {
     if (!allocated.ok()) {
       return allocated;
     }
+    const ArrayView<double, 1> x = x_.view();
+    const ArrayView<double, 1> y = y_.view();
+    if (x.data() == nullptr || y.data() == nullptr) {
+      return NoStorage("x or y has no storage");
+    }
     for (index_t k = 0; k < n; ++k) {
-      x_.view()(k) = VectorAt(k);
-      y_.view()(k) = 0.0;
+      x(k) = VectorAt(k);
+      y(k) = 0.0;
     }
     return Status::Ok();
   }
@@ -116,6 +130,10 @@ class SpmvCase final : public BenchmarkCase {
     return launched.status();
   }
   [[nodiscard]] Status Check() noexcept override {
+    const ArrayView<double, 1> y = y_.view();
+    if (y.data() == nullptr) {
+      return Mismatch("y has no storage");
+    }
     for (index_t r = 0; r < g_; ++r) {
       for (index_t c = 0; c < g_; ++c) {
         const index_t k = (r * g_) + c;
@@ -124,7 +142,7 @@ class SpmvCase final : public BenchmarkCase {
         expected -= c > 0 ? VectorAt(k - 1) : 0.0;
         expected -= c + 1 < g_ ? VectorAt(k + 1) : 0.0;
         expected -= r + 1 < g_ ? VectorAt(k + g_) : 0.0;
-        if (y_.view()(k) != expected) {
+        if (y(k) != expected) {
           return Mismatch("an element of A x differs from the stencil");
         }
       }

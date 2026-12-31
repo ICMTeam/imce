@@ -11,6 +11,7 @@
 
 #include "cases.h"
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/metering/profile/benchmark.h"
@@ -20,6 +21,7 @@ namespace {
 
 using internal_benchmarks_cases::AllocateHost;
 using internal_benchmarks_cases::Mismatch;
+using internal_benchmarks_cases::NoStorage;
 using internal_benchmarks_cases::SizeFor;
 
 // The exact solution: integers in [-3, 3].
@@ -66,17 +68,24 @@ class TridiagonalCase final : public BenchmarkCase {
     if (!allocated.ok()) {
       return allocated;
     }
+    const ArrayView<double, 1> lower = lower_.view();
+    const ArrayView<double, 1> diagonal = diagonal_.view();
+    const ArrayView<double, 1> rhs = rhs_.view();
+    if (lower.data() == nullptr || diagonal.data() == nullptr ||
+        rhs.data() == nullptr) {
+      return NoStorage("the coefficients or b have no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
-      diagonal_.view()(i) = 4.0;
+      diagonal(i) = 4.0;
       double b = 4.0 * SolutionAt(i);
       if (i > 0) {
-        lower_.view()(i - 1) = -1.0;
+        lower(i - 1) = -1.0;
         b -= SolutionAt(i - 1);
       }
       if (i + 1 < n_) {
         b -= SolutionAt(i + 1);
       }
-      rhs_.view()(i) = b;
+      rhs(i) = b;
     }
     return Status::Ok();
   }
@@ -85,15 +94,23 @@ class TridiagonalCase final : public BenchmarkCase {
   }
   [[nodiscard]] Status Run() noexcept override {
     const double* rhs = rhs_.view().data();
-    std::copy(rhs, rhs + n_, x_.view().data());
+    double* x = x_.view().data();
+    if (rhs == nullptr || x == nullptr) {
+      return NoStorage("b or x has no storage");
+    }
+    std::copy(rhs, rhs + n_, x);
     // The matrix is symmetric: the sub- and superdiagonal are one vector.
     return SolveTridiagonal(lower_.view(), diagonal_.view(), lower_.view(),
                             x_.view(), work_.view());
   }
   [[nodiscard]] Status Check() noexcept override {
+    const ArrayView<double, 1> x = x_.view();
+    if (x.data() == nullptr) {
+      return Mismatch("x has no storage");
+    }
     for (index_t i = 0; i < n_; ++i) {
       // Negated so that NaN fails.
-      if (!(std::abs(x_.view()(i) - SolutionAt(i)) <= kTolerance)) {
+      if (!(std::abs(x(i) - SolutionAt(i)) <= kTolerance)) {
         return Mismatch(
             "the solution differs from x_exact by more than "
             "64 eps max|x_exact|");
