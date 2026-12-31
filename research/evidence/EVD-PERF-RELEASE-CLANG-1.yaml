@@ -1,0 +1,86 @@
+kind: Evidence
+id: EVD-PERF-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: fdfef3231e8628b04bbe961ecdc8f383f22ef38b
+command: rm -rf build/cpu-release-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release --timeout 7200 && ctest --test-dir build/cpu-release-clang++-21
+  --timeout 7200 -R '^imce[.]foundation[.]metering[.]profile[.]' -V
+recorded_at: '2026-12-31T20:22:13+00:00'
+sources:
+- path: .imce-evidence/CTX-F-PERF/release-clang-1.log
+  sha256: 97cb962f9a19bf65f04fbd100855d0d16f0902d3f1b37aabb892e6484016e07f
+  size: 174197
+  excerpt: '81: ok fft.complex_forward n=256 reps=1 min_ns=133522.00 median_ns=133522.00
+    mad_ns=0.00 max_ns=133522.00
+
+    81: benchmarks: 11 passed, 0 failed
+
+    4/6 Test #81: imce.foundation.metering.profile.benchmarks ......   Passed    0.01
+    sec
+
+    test 82
+
+    82: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-release-clang++-21"
+    "--target" "imce_foundation_metering_profile_no_exceptions"
+
+    82: Test timeout computed to be: 7200
+
+    5/6 Test #82: imce.foundation.metering.profile.no_exceptions ...   Passed    0.11
+    sec
+
+    test 83
+
+    83: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/foundation/metering/profile/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-release-clang++-21"
+    "-DWORK=<remote>/work/build/cpu-release-c
+
+    83: Test timeout computed to be: 7200
+
+    83: doxygen exit: 0
+
+    6/6 Test #83: imce.foundation.metering.profile.docs ............   Passed    0.11
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 6
+
+    Label Time Summary:
+
+    docs          =   0.11 sec*proc (1 test)
+
+    foundation    =   2.76 sec*proc (6 tests)
+
+    Total Test time (real) =   2.79 sec
+
+    == imce-os remote fd477d701cf1b577537ab141f8e182ee exit 0
+
+    == imce-os remote: exit status 0, inputs digest 94007b029b19d183960a0b8ab9b364d3705be39b5a7c5661d00bd155c0abde56
+    on the host before and after'
+tested_inputs:
+  foundation: 790946f7593f724007f0cd067aba14973a761e833a47fdb985f6fdb85cd804b7
+  foundation/metering: 88e0e7a42bb92be4c78f108222826ce7c2c98d498cd149d124bd692aa3e8150b
+  foundation/metering/profile: 3b0a7a9cff9564b26ed2e1b0cdbd1fb368503b71dc22c46d7ef487d0c850a258
+  benchmarks/performance: 9b82733d8a3106ee2207e783c9f3dccbd5b32101e5cf52630b74d877ea34ff8c
+supports:
+- CLM-PERF
+claim_specs:
+  CLM-PERF: e0c38c15d6b04c654ecf1b2d5d40440b9be292b55a199cd562e6b90077f6ad8f
+config: clang-21
+input_exports:
+  CTX-F-METERING: 675616fdba655a9e9217fabc99d67c06e7b84231fe068f995612b0ca8da84bde
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-BANDED: 33f8448e6c4afca0a2527f691133951e8bb5cbdfe7736faf84d6fc2210aa8be2
+  CTX-F-FACTOR: e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+  CTX-F-RANDOM: 4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d
+  CTX-F-FFT: 84057def56c87b51804e7a318b5f7d59a37f32c881ecff517db53ca40e6ab6af
+  CTX-F-IO: 5fa728adb27968b7e04f27ac9e9ada279f95582585b11aa47cb0e440024115ab
+subject: 34d853c04da56b34e61c390b73254a6be658d9528ca5587e34f5861755fb8595
