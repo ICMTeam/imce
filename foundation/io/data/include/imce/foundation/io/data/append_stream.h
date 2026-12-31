@@ -42,8 +42,12 @@ struct StreamAccess;
  *
  * Move-only. The destructor closes an open stream and ignores a failure of
  * that close; call Close() to see it.
- * @note One stream is used by one thread at a time, and one process
- *   appends to a file at a time (not checked).
+ * @note The caller serializes every Append() to a file, across streams,
+ *   threads and processes: one append to a file runs at a time (not
+ *   checked). The size check of Append() detects a change made by an
+ *   earlier, completed append through another stream; it is not a lock,
+ *   and appends that overlap in time can interleave their bytes or cut
+ *   each other's frames.
  * @ingroup imce_foundation
  */
 class AppendStream final {
@@ -111,7 +115,8 @@ class AppendStream final {
  * @brief Creates a new, empty append stream at `path`: the file is created
  *   only if it does not exist (`O_EXCL`), and its header is written and
  *   flushed to the device. If a write or the flush fails, the file is
- *   removed.
+ *   removed (a failure of that removal is not reported: the file may then
+ *   remain, holding a partial header).
  * @param[in] path The file; it must not exist.
  * @return The stream; kInvalidArgument for an empty path or one holding a
  *   NUL character; kIo (provider "system") with native code `EEXIST` when

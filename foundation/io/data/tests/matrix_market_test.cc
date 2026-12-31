@@ -250,6 +250,12 @@ TEST(MatrixMarket, EntryCountIsCheckedAgainstTheText) {
       "%%MatrixMarket matrix array real general\n"
       "2147483648 2147483648\n1\n");
   EXPECT_EQ(a.status().message(), "Matrix Market: missing entries");
+  // An array of more than 2^62 values (the product is representable).
+  const Result<MatrixMarketMatrix> large = ParseMatrixMarket(
+      "%%MatrixMarket matrix array real general\n"
+      "2147483649 2147483648\n1\n");
+  EXPECT_EQ(large.status().code(), ErrorCode::kShape);
+  EXPECT_EQ(large.status().message(), "Matrix Market: size out of range");
 }
 
 // The writer accepts exactly the entry counts the reader accepts: every

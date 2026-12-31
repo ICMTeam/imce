@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # foundation.io data (CTX-F-DATAIO): versioned binary data files (arrays,
 # CSR sparse matrices, checkpoints, append streams), CSV tables, Matrix
-# Market files and VTK legacy files, all written atomically. The module
+# Market files and VTK legacy files; whole files are written atomically,
+# append streams grow in place. The module
 # extends foundation.io in its own directory and is found by the layer
 # (cmake/ImceBuild.cmake); sources, headers and tests/*_test.cc are added by
 # imce_add_module(); this file adds:

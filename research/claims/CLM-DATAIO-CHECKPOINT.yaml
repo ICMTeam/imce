@@ -13,13 +13,13 @@ statement: 'A checkpoint of foundation/io/data (data_files.h: WriteCheckpoint() 
   to step 60 with every bit of the state, the random state, the step and the time equal to
   the uninterrupted run, while a restart without the random state differs; a checkpoint keeps
   the lowest int64 step, a negative signalling NaN time and the bytes of a float dataset holding
-  -0.0 and a signalling NaN; a write refused before the rename (an invalid checkpoint, refused
-  by the encoder) leaves the earlier checkpoint byte for byte and no other file; a failed
-  directory flush is reported after the rename, when the new checkpoint has replaced the earlier
-  one; and the reader refuses another kind, a missing or mistyped step or time and any other
-  attribute by name. These pass, on the remote test host, in the full build and ctest of cpu-debug
-  and cpu-release with g++-15 and with clang++-21. The tests are what these cases show; they
-  are not a proof of the absence of other defects.'
+  -0.0 and a signalling NaN; a write refused by the encoder (an invalid checkpoint) leaves
+  the earlier checkpoint byte for byte and no other file; and the reader refuses another kind,
+  a missing or mistyped step or time and any other attribute by name. Not tested: a failure
+  of the directory flush, which WriteFileAtomically() reports after the rename, when the new
+  checkpoint has already replaced the earlier one. These pass, on the remote test host, in
+  the full build and ctest of cpu-debug and cpu-release with g++-15 and with clang++-21. The
+  tests are what these cases show; they are not a proof of the absence of other defects.'
 status: proposed
 inputs:
 - foundation/io/data

@@ -805,11 +805,8 @@ TEST(DataContainer, DatasetBuildersRefuseEachDefectByName) {
   const std::vector<ValuesCase> cases = {
       {"short payload", edited([](Dataset& d) { d.bytes.pop_back(); }), kShape,
        "data file: payload length mismatch"},
-      {"extent -2", edited([](Dataset& d) {
-         d.extents = {-2};
-         d.bytes.clear();
-       }),
-       kShape, "data file: extent out of range"},
+      {"extent -2", edited([](Dataset& d) { d.extents[0] = -2; }), kShape,
+       "data file: extent out of range"},
       {"extent 2^62 + 1",
        edited([](Dataset& d) { d.extents = {(INT64_C(1) << 62) + 1}; }), kShape,
        "data file: extent out of range"},
@@ -875,7 +872,8 @@ TEST(DataContainer, AZeroExtentAnywhereGivesAnEmptyDataset) {
     EXPECT_EQ(decoded->datasets[0].extents, extents);
     EXPECT_TRUE(decoded->datasets[0].bytes.empty());
   }
-  // Without the zero the same extents overflow, in each check.
+  // Without the zero the same extents overflow in MakeDataset() (the
+  // other checks have their own overflow cases).
   const std::array<std::int64_t, 2> two = {big, half};
   EXPECT_EQ(MakeDataset("z", two, std::span<const double>()).status().message(),
             "data file: element count overflows");
