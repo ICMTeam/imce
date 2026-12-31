@@ -71,4 +71,19 @@ status: proposed
 inputs:
 - foundation/metering/profile
 - benchmarks/performance
-evidence: []
+evidence:
+- EVD-PERF-DEBUG-GCC-1
+- EVD-PERF-DEBUG-CLANG-1
+- EVD-PERF-RELEASE-GCC-1
+- EVD-PERF-RELEASE-CLANG-1
+- EVD-PERF-BENCH-GCC-2
+- EVD-PERF-BENCH-CLANG-2
+retired_failures:
+- failure: EVD-PERF-BENCH-GCC-1
+  successor: EVD-PERF-BENCH-GCC-2
+  reason: EVD-PERF-BENCH-GCC-1 built imce_benchmarks and then executed it directly in the
+    host shell of the remote test host, outside the userland in which the runner's tools
+    and the ctest-run tests execute, so the binary could not load (C library and C++ ABI
+    versions not found) and no case ran. EVD-PERF-BENCH-GCC-2 runs the same configure and
+    build and starts the same executable through cmake -E env, inside that userland, on
+    the same tested content; it passed with all 11 cases checked.
