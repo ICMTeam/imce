@@ -16,7 +16,7 @@ statement: SolveReactionDiffusion of solvers.evolution assembles its diffusion o
   tabulated case, time and point (5160 values of f), within the reference allowance
   plus 1e-14 max(1, |f|) and 1e-15 respectively. The tests pass in cpu-debug and
   cpu-release with g++-15 and clang++-21 and in the CUDA builds cuda-gcc-debug and
-  cuda-gcc-release (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86) on the GPU the cited device records name (the gpu-labelled tests in their device runs on the GPU the records name, the build and the tests carrying none of the once, docs and gpu labels in their toolkit runs). These are the values shown, not a proof.
+  cuda-gcc-release (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner's log header, sm_86) on the GPU the cited device records name (the gpu-labelled tests in their device runs on the GPU the records name, the build and the tests carrying none of the once, docs and gpu labels in their toolkit runs). These are the values shown, not a proof.
 status: verified
 inputs:
 - solvers/evolution
