@@ -455,14 +455,20 @@ the log writes the remote root as `<remote>`. Before the command the
 runner runs each tool pinned in `cmake/toolchain.json` at that commit
 (`host`, and `device` for a device run) with its pinned probe arguments,
 and fails (exit 255) unless the tool's standard output holds the pinned
-line exactly, so no record carries another toolchain. `--configure-env
+line exactly, so no record carries another toolchain. One helper runs the
+probe and compares its output where the command runs, and its exit status
+is the verdict. The pins detect drift of the host toolchain (a changed or
+missing tool); they assume that the wrapper runs its arguments and passes
+on their exit status and that the host is not adversarial, and claim no
+resistance to a host or wrapper that forges output. `--configure-env
 CXXFLAGS=…` exports compiler flags to the command (for the CI image's
 `-march=x86-64-v3`) and the header names them; what the command does with
 them is the command's business (CMake reads them only for a new cache, so
 such a round configures with `--fresh`), and the record's `--config` says
 so. Device runs also execute on the test host (M1 layer-end change):
 `remote run --device` runs the command and the toolchain probes inside the
-host's GPU wrapper, takes three samples of every GPU and runs on the
+host's GPU wrapper, takes three samples of every GPU (each kept in a file
+and checked byte for byte) and runs on the
 lowest-numbered GPU idle in all three (utilisation 0, at most 512 MiB in
 use; restricted to `IMCE_REMOTE_GPU` when set), and fails when none is: it
 never shares a busy GPU. The header names the GPU and its driver. A claim

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -70,7 +71,7 @@ class RemoteCase(FixtureCase):
         write(self.fx.root, "core/api.json", '{"precision": "double"}')
         write(self.fx.root, "cmake/toolchain.json", json.dumps(
             {"host": {"imce-fake-cc": CC_PIN},
-             "device": {"imce-fake-nvcc": NVCC_PIN, "imce-fake-cc": CC_PIN}}))
+             "device": {"imce-fake-nvcc": NVCC_PIN}}))
         commit_all(self.fx.root, "fixture")
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -468,7 +469,9 @@ class Environment(RemoteCase):
             'echo "jobs $CMAKE_BUILD_PARALLEL_LEVEL $CTEST_PARALLEL_LEVEL $IMCE_TIDY_JOBS"',
             env=env), 0)
         header, _, command_output = self.output().partition("== command output")
-        self.assertIn("g++-99: g++-99 (fake) 99.1", header)  # a compiler the command names
+        # A compiler the command names is not probed: the header's probe
+        # list is fixed (review 148, F108); the pins name the compilers.
+        self.assertNotIn("g++-99: g++-99 (fake) 99.1", header)
         self.assertIn("compiled by fake g++-99", command_output)
         self.assertIn("jobs 7 7 7", command_output)
 
@@ -570,6 +573,15 @@ class PinnedTools(RemoteCase):
                 self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
                 self.assertNotIn("== command output", self.output(log))
                 self.assertFalse(mark.exists())
+        # No output at all (the blank-line case is above).
+        write(other, "imce-fake-cc", '#!/bin/sh\nexit 0\n')
+        mark = self.base / "ran-nothing"
+        log = ".imce-evidence/CTX-CORE/pin-nothing.log"
+        self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
+            **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
+        self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
+        self.assertNotIn("== command output", self.output(log))
+        self.assertFalse(mark.exists())
         # Standard error never satisfies a pin.
         write(other, "imce-fake-cc", '#!/bin/sh\necho 15.2.0 >&2\necho 14.1.0\n')
         mark = self.base / "ran-stderr"
@@ -628,6 +640,38 @@ class PinnedTools(RemoteCase):
                     path.write_text(content)
                 commit_all(self.fx.root, f"pins {n}")
                 self.refused_before_start(PIN_FILE, device=device)
+        # A name given twice, each case valid once the repetition is read as
+        # one value: only duplicate detection refuses it, by name.
+        other = json.dumps({**CC_PIN, "version": "14.1.0", "line": "14.1.0"})
+        twice = [
+            (f'{{"host": {{"imce-fake-cc": {cc}}}, "host": {{"imce-fake-cc": {cc}}}}}', False,
+             "host"),
+            (f'{{"host": {{"imce-fake-cc": {cc}, "imce-fake-cc": {other}}}}}', False,
+             "imce-fake-cc"),
+            (f'{{"host": {{"imce-fake-cc": {other}, "imce-fake-cc": {cc}}}}}', False,
+             "imce-fake-cc")]
+        for field in ("version", "probe", "line"):
+            value = json.dumps(CC_PIN[field])
+            twice.append(('{"host": {"imce-fake-cc": ' + json.dumps(CC_PIN)[:-1]
+                          + f', "{field}": {value}}}}}}}', False, field))
+        twice.append((f'{{"host": {{"imce-fake-cc": {cc}}}, "device": {{"imce-fake-nvcc": '
+                       f'{nvcc}}}, "device": {{"imce-fake-nvcc": {nvcc}}}}}', True, "device"))
+        for n, (content, device, name) in enumerate(twice):
+            with self.subTest(twice=content, device=device):
+                self.assertEqual(json.loads(content)["host"]["imce-fake-cc"]["probe"],
+                                 CC_PIN["probe"])
+                path.write_text(content)
+                commit_all(self.fx.root, f"pins twice {n}")
+                self.refused_before_start(f"a name is given twice: {name}", device=device)
+
+    def test_the_command_text_adds_no_header_probe(self) -> None:
+        self.tool("clang++-77", "clang version 77.0.0")
+        self.assertEqual(self.run_remote("echo clang++-77 g++-77"), 0)
+        header = self.output().partition("== command output")[0]
+        probes = header.partition("command: ")[0]
+        self.assertIn("echo clang++-77 g++-77", header)  # the command line itself
+        self.assertNotIn("clang++-77", probes)
+        self.assertNotIn("77.0.0", header)
 
     def test_pins_are_read_at_the_commit_run_not_from_the_work_tree(self) -> None:
         (self.fx.root / PIN_FILE).write_text(json.dumps(
@@ -705,6 +749,20 @@ class GpuSelection(unittest.TestCase):
                     remote.select_gpu(samples, only)
                 self.assertIn(word, str(caught.exception))
 
+    def test_bytes(self) -> None:
+        idle = rows((0, 0, 0), (1, 0, 0)).encode()
+        self.assertEqual(remote.select_gpu([idle] * 3), 0)
+        for samples, word in (([idle, idle, idle + b"\n"], "GPU sample 3: a malformed row"),
+                              ([idle, b"0, 0, \xff\n", idle], "GPU sample 2: not UTF-8")):
+            with self.subTest(word=word), self.assertRaises(StateError) as caught:
+                remote.select_gpu(samples)
+            self.assertIn(word, str(caught.exception))
+        self.assertEqual(remote.gpu_identity(b"0, Fake GPU, 550.67\n", 0),
+                         "0, Fake GPU, 550.67")
+        for output in (b"0, Fake GPU, 550.67\n\n", b"--help\n", b"0, Fake \xff, 550.67\n"):
+            with self.subTest(output=output), self.assertRaises(StateError):
+                remote.gpu_identity(output, 0)
+
     def test_identity(self) -> None:
         self.assertEqual(remote.gpu_identity("0, NVIDIA RTX A6000, 550.67\n", 0),
                          "0, NVIDIA RTX A6000, 550.67")
@@ -739,7 +797,8 @@ class Device(RemoteCase):
         self.tool("nvcc", "Cuda compilation tools, release 12.9, V12.9.86 (inside)", self.inside)
         self.tool("g++", "g++ (outside) 99.9.9")
         self.tool("nvcc", "Cuda compilation tools, release 13.3, V13.3.73 (outside)")
-        self.tool("imce-fake-cc", "imce-fake-cc (outside) 15.2.0", dump="15.2.0")
+        # The host pin holds inside the wrapper only (F105).
+        self.tool("imce-fake-cc", "imce-fake-cc (outside) 99.9.9", dump="99.9.9")
         self.tool("imce-fake-nvcc", "Cuda compilation tools, release 13.3, V13.3.73")
         self.wrap_body = ""
         self.write_wrapper()
@@ -763,7 +822,7 @@ class Device(RemoteCase):
         data.mkdir(exist_ok=True)
         for n, table in enumerate(tables, 1):
             (data / str(n)).write_text(table)
-        ident_line = (f"printf '%s\\n' {ident!r}" if ident is not None
+        ident_line = (f"printf '%s\\n' {shlex.quote(ident)}" if ident is not None
                       else 'echo "$2, Fake GPU $2, 550.67"')
         write(self.inside, "nvidia-smi",
               '#!/bin/sh\ncase "$*" in\n*utilization*)\n'
@@ -790,6 +849,8 @@ class Device(RemoteCase):
         self.assertIn("pinned: imce-fake-nvcc: Cuda compilation tools, release 12.9, V12.9.86",
                       header)
         self.assertIn("pinned: imce-fake-cc: 15.2.0", header)
+        # The host pin ran inside the wrapper (outside it prints 99.9.9).
+        self.assertIn("imce-fake-cc -dumpfullversion", self.wraplog.read_text())
         # The toolchain probes ran inside the wrapper: the inside tools.
         self.assertIn("g++: g++ (inside) 14.3.0", header)
         self.assertIn("nvcc: Cuda compilation tools, release 12.9, V12.9.86 (inside)", header)
@@ -826,7 +887,13 @@ class Device(RemoteCase):
                 (dict(tables=[rows((0, 0, 0))] * 3, ident_status=6, ident="0, Fake, 550.67"),
                  {}, "identity query of GPU 0 failed"),
                 (dict(tables=[rows((0, 0, 0))] * 3, ident="0, Fake GPU, 550."), {},
-                 "no single row"))):
+                 "no single row"),
+                # The query output reaches the check byte for byte (F104).
+                (dict(tables=[rows((0, 0, 0)), rows((0, 0, 0)), rows((0, 0, 0)) + "\n"]), {},
+                 "GPU sample 3: a malformed row"),
+                (dict(tables=[rows((0, 0, 0))] * 3, ident="0, Fake GPU, 550.67\n"), {},
+                 "no single row"),
+                (dict(tables=[rows((0, 0, 0))] * 3, ident="--help"), {}, "no single row"))):
             with self.subTest(n=n, word=word):
                 self.samples(**spec)
                 log = f".imce-evidence/CTX-CORE/busy-{n}.log"
@@ -857,6 +924,31 @@ class Device(RemoteCase):
         rc, mark = self.device_run(log=self.LOG2)
         self.assertEqual(rc, RUNNER_FAILURE)
         self.assertIn("pinned tool imce-fake-nvcc is missing", self.output(self.LOG2))
+        self.assertFalse(mark.exists())
+
+    def test_host_pins_run_inside_the_wrapper(self) -> None:
+        # Inside wrong, outside right: refused.
+        self.tool("imce-fake-cc", "imce-fake-cc (inside) 14.1.0", self.inside, dump="14.1.0")
+        self.tool("imce-fake-cc", "imce-fake-cc (outside) 15.2.0", dump="15.2.0")
+        rc, mark = self.device_run()
+        self.assertEqual(rc, RUNNER_FAILURE)
+        self.assertIn("imce-fake-cc on the host does not print the pinned line '15.2.0'",
+                      self.output())
+        self.assertNotIn("== command output", self.output())
+        self.assertFalse(mark.exists())
+
+    def test_wrapper_output_does_not_satisfy_a_pin(self) -> None:
+        # The wrapper prints the pinned line on standard output, only when it
+        # starts the nvcc pin check; the tool inside prints another version.
+        self.wrap_body = ('case "$*" in *imce-fake-nvcc*) '
+                          'echo "Cuda compilation tools, release 12.9, V12.9.86" ;; esac\n')
+        self.write_wrapper()
+        self.tool("imce-fake-nvcc", "Cuda compilation tools, release 13.3, V13.3.73",
+                  self.inside)
+        rc, mark = self.device_run()
+        self.assertEqual(rc, RUNNER_FAILURE)
+        self.assertIn("imce-fake-nvcc on the host does not print the pinned line", self.output())
+        self.assertNotIn("== command output", self.output())
         self.assertFalse(mark.exists())
 
     def test_wrapper_diagnostics_do_not_satisfy_a_pin(self) -> None:
