@@ -51,7 +51,9 @@ statement: 'foundation/sparse provides, for float, double, Complex<float> and Co
   and Doxygen reports no warning for them (imce.foundation.sparse.docs). These pass
   in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21,
   which include the repository''s clang-format, clang-tidy and SPDX checks and every
-  test of foundation, and in the CUDA builds of CLM-SPARSE-DEVICE. The module calls
+  test of foundation; in the CUDA builds of CLM-SPARSE-DEVICE the tests selected by
+  their toolkit and device runs pass (the documentation check is evidenced by the
+  CPU runs only). The module calls
   no vendor library: a cuSPARSE provider (ADR 0016) is not part of it. The tests
   are what these cases show; they are not a proof of the absence of other defects.'
 status: verified
