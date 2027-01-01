@@ -59,48 +59,48 @@ host-specific is committed:
     IMCE_REMOTE_DEVICE_WRAPPER  the host's GPU wrapper (``--device`` only)
     IMCE_REMOTE_GPU    restricts device runs to this GPU index (which must
                        still be idle)
-    IMCE_REMOTE_GPU_FREE_MIB  the most memory in use, in MiB, with which a
-                       GPU counts as idle (default 512)
 
 Three options shape a run (M1 layer-end change, 2027-01-01):
 
 ``--configure-env NAME=VALUE`` (repeat) exports ``CFLAGS``, ``CXXFLAGS``,
-``CUDAFLAGS`` or ``LDFLAGS`` for the command, for example
-``CXXFLAGS=-march=x86-64-v3`` to reproduce the CI image's instruction set.
-A value is one or more options separated by single spaces, each a ``-``
-followed by a letter or digit and then letters, digits and ``= , . _ : /
-+ -``. CMake reads these variables only when it creates a cache, so the
-command must be simple commands joined by ``&&`` (plain words: no
-comments, quotes, expansions, redirections, other operators, ``eval``,
-``env`` or nested shells), with at least one CMake configuration (a
-``cmake`` invocation other than ``--build``, ``--install``, ``-E``, ``-P``,
-``--workflow`` or a listing), each with the argument ``--fresh``; the
-runner refuses it otherwise. The header names every such variable. The
-command recorded is the command as given; the ``--config`` of the record
-names the flags (for example ``gcc-release-x86-64-v3``).
+``CUDAFLAGS`` or ``LDFLAGS`` to the command, for example
+``CXXFLAGS=-march=x86-64-v3`` to reproduce the CI image's instruction set,
+and the header names each. A value is one or more options separated by
+single spaces, each a ``-`` followed by a letter or digit and then
+letters, digits and ``= , . _ : / + -``. The runner exports them and
+records them; what the command does with them is the command's business
+(CMake reads them only when it creates a cache, so a round that relies on
+them configures with ``--fresh``). The record keeps the command as given,
+and its ``--config`` names the flags (for example
+``gcc-release-x86-64-v3``).
 
-Pinned tool versions: the file ``cmake/toolchain.json`` at the commit run
-maps each tool to its pinned version, under ``host`` for every run and
-under ``device`` for device runs (a name given twice at any level is
-refused). On the host, before the command, the ``--version`` output of
-every pinned tool the run uses must contain its pinned version as a whole
-token (no digit or ``.`` next to it); a missing tool or another version is
-a runner failure (exit 255), so no record carries a toolchain other than
-the pinned one.
+Pinned tools: ``cmake/toolchain.json`` at the commit run is the only pin
+source. It maps each tool, under ``host`` for every run and under
+``device`` for device runs, to ``{"version", "probe", "line"}``: before
+the command the runner runs ``<tool> <probe...>`` where the command runs
+(inside the wrapper for a device run), and its standard output must hold
+``line`` as one whole line, exactly; its standard error goes to the log and
+counts for nothing. A missing or failing tool or another output is a runner
+failure (exit 255) before the command. A malformed file (a name given
+twice at any level included) is refused before anything starts.
 
-``--device`` runs the command, every header probe, the version checks and
-``nvidia-smi`` through the host's GPU wrapper
-(``IMCE_REMOTE_DEVICE_WRAPPER``, an absolute path on the host, written
-``<gpu-wrapper>`` in the log), which makes the pinned CUDA toolkit, the
-device nodes and the driver libraries visible. The runner samples every
-GPU three times one second apart and takes the lowest index that is idle
-in all three samples (utilisation 0 % and at most
-``IMCE_REMOTE_GPU_FREE_MIB``, default 512, MiB of memory in use), among
-``IMCE_REMOTE_GPU`` alone when that is set; a failing or malformed sample,
-no idle GPU, or a failing identity query of the chosen GPU is a runner
-failure (exit 255) before the command, so another user's job is never
-shared. ``CUDA_VISIBLE_DEVICES`` is set to it and the header names the
-GPU's index, name and driver.
+``--device`` runs the command, the toolchain probes of the header (the
+compilers, CMake, CTest, Ninja, Doxygen, Python and ``nvcc``), the pin
+checks and ``nvidia-smi`` through the host's GPU wrapper
+(``IMCE_REMOTE_DEVICE_WRAPPER``, an absolute path on the host; its
+directory is written ``<gpu-wrapper-dir>`` in the log). It takes three
+samples of every GPU one second apart and chooses with ``select_gpu``
+(run on the host as ``imce-os remote select-gpu``): every row of every
+sample must parse, each index once, the same GPUs in every sample; a GPU
+is idle when its utilisation is 0 and at most 512 MiB of its memory are in
+use in every sample; the lowest idle index is taken (among
+``IMCE_REMOTE_GPU`` alone when that is set). There is no setting that lets
+a run share a busy GPU. The identity query of the chosen GPU must give
+exactly one row ``index, name, driver`` (``gpu_identity``). A failing
+query or any other outcome is a runner failure (exit 255) before the
+command. ``CUDA_VISIBLE_DEVICES`` is set to the GPU and the header names
+its index, name and driver. The host name, date and system of the header
+describe the host and are read outside the wrapper.
 
 In the local log the remote root is written ``<remote>``, so record
 excerpts carry no remote path.
@@ -123,21 +123,17 @@ from . import model, ops, queue
 CONFIG_FILE = ".imce/remote.env"
 KEYS = ("IMCE_REMOTE_HOST", "IMCE_REMOTE_ROOT", "IMCE_REMOTE_PATH", "IMCE_REMOTE_JOBS",
         "IMCE_REMOTE_SSH", "IMCE_REMOTE_OS", "IMCE_REMOTE_CACHE", "IMCE_DEPENDENCY_CACHE",
-        "IMCE_REMOTE_DEVICE_WRAPPER", "IMCE_REMOTE_GPU",
-        "IMCE_REMOTE_GPU_FREE_MIB")
+        "IMCE_REMOTE_DEVICE_WRAPPER", "IMCE_REMOTE_GPU")
 PINS = "cmake/toolchain.json"
 # Variables --configure-env may set: CMake reads them when it creates a cache.
 CONFIGURE_ENV = ("CFLAGS", "CXXFLAGS", "CUDAFLAGS", "LDFLAGS")
 _TOOL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+._-]{0,63}$")
 _VERSION = re.compile(r"^[0-9]+(?:\.[0-9]+){1,3}$")
+_PROBE_ARG = re.compile(r"^-[A-Za-z0-9-]{1,40}$")
+_LINE = re.compile(r"^[ -~]{1,200}$")
 # A value --configure-env passes: options separated by single spaces.
 _FLAG = r"-[A-Za-z0-9][A-Za-z0-9=,._:/+-]*"
 _FLAGS = re.compile(rf"^{_FLAG}(?: {_FLAG})*$")
-# CMake modes that do not configure a build tree.
-_NOT_CONFIGURE = {"--build", "--install", "-E", "-P", "--workflow", "--open", "--help",
-                  "-h", "--version", "--list-presets", "--system-information"}
-# A plain word of a command --configure-env accepts: no shell syntax.
-_WORD = re.compile(r"^[A-Za-z0-9_@%+=:,./^-]+$")
 REF = "refs/imce/run-"
 RUNNER_FAILURE = 255
 _HOST = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._@-]{0,127}$")
@@ -193,12 +189,8 @@ def settings(root: Path, env: dict[str, str] | None = None) -> dict[str, str]:
     if wrapper and not _REMOTE_PATH.fullmatch(wrapper):
         raise StateError("IMCE_REMOTE_DEVICE_WRAPPER: an absolute path on the host")
     gpu = found.get("IMCE_REMOTE_GPU", "")
-    if gpu and not re.fullmatch(r"[0-9]{1,2}", gpu):
+    if gpu and not re.fullmatch(r"[0-9]{1,3}", gpu):
         raise StateError("IMCE_REMOTE_GPU: a GPU index")
-    free = found.get("IMCE_REMOTE_GPU_FREE_MIB", "")
-    if free and not re.fullmatch(r"[0-9]{1,6}", free):
-        raise StateError("IMCE_REMOTE_GPU_FREE_MIB: a number of MiB")
-    found.setdefault("IMCE_REMOTE_GPU_FREE_MIB", "512")
     found.setdefault("IMCE_REMOTE_SSH", "ssh")
     found.setdefault("IMCE_REMOTE_OS", "python3 tools/imce-os --root .")
     return found
@@ -238,11 +230,12 @@ def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return dict(pairs)
 
 
-def pins(root: Path, commit: str, device: bool) -> list[tuple[str, str]]:
-    """The pinned ``(tool, version)`` pairs a run checks, read from
-    ``cmake/toolchain.json`` at ``commit``: every ``host`` entry, and the
-    ``device`` entries for a device run. Refuses a missing or malformed
-    file, a name given twice included."""
+def pins(root: Path, commit: str, device: bool) -> list[tuple[str, list[str], str]]:
+    """The pinned tools a run checks, read from ``cmake/toolchain.json`` at
+    ``commit`` (the only pin source): every ``host`` entry, and the
+    ``device`` entries for a device run, each as ``(tool, probe arguments,
+    expected line)``. Refuses a missing or malformed file, a name given
+    twice at any level included."""
     path = PINS
     shown = subprocess.run(["git", "-C", str(root), "show", f"{commit}:{path}"],
                            capture_output=True)
@@ -252,23 +245,114 @@ def pins(root: Path, commit: str, device: bool) -> list[tuple[str, str]]:
         data = json.loads(shown.stdout.decode("utf-8"), object_pairs_hook=_no_duplicates)
     except (UnicodeDecodeError, ValueError) as error:
         raise StateError(f"{path}: not valid JSON ({error})") from None
-    out: list[tuple[str, str]] = []
+    out: list[tuple[str, list[str], str]] = []
     for part in ("host", "device") if device else ("host",):
         table = data.get(part) if isinstance(data, dict) else None
         if not isinstance(table, dict) or not table:
-            raise StateError(f"{path}: {part!r} must map each tool to its pinned version")
-        for tool, version in table.items():
-            if not (isinstance(tool, str) and _TOOL.fullmatch(tool)
-                    and isinstance(version, str) and _VERSION.fullmatch(version)):
-                raise StateError(f"{path}: {part}.{tool}: a tool name and a version such as "
-                                 "'15.2.0'")
-            out.append((tool, version))
+            raise StateError(f"{path}: {part!r} must map each tool to its pin")
+        for tool, pin in table.items():
+            ok = (isinstance(tool, str) and _TOOL.fullmatch(tool) and isinstance(pin, dict)
+                  and set(pin) == {"version", "probe", "line"}
+                  and isinstance(pin["version"], str) and _VERSION.fullmatch(pin["version"])
+                  and isinstance(pin["probe"], list) and pin["probe"]
+                  and all(isinstance(a, str) and _PROBE_ARG.fullmatch(a) for a in pin["probe"])
+                  and isinstance(pin["line"], str) and _LINE.fullmatch(pin["line"])
+                  and pin["version"] in pin["line"])
+            if not ok:
+                raise StateError(
+                    f"{path}: {part}.{tool}: a tool name and {{\"version\": \"15.2.0\", "
+                    "\"probe\": [options], \"line\": \"<the exact line the probe prints, "
+                    "containing the version>\"}")
+            out.append((tool, list(pin["probe"]), pin["line"]))
     return out
 
 
-def configure_env(command: str, assignments: list[str]) -> list[tuple[str, str]]:
-    """Checks the ``--configure-env`` assignments; the command must
-    configure with ``--fresh`` so CMake reads them."""
+SAMPLES = 3  # GPU samples of a device run, one second apart
+IDLE_MIB = 512  # the most memory in use with which a GPU counts as idle
+_SAMPLE_ROW = re.compile(r"^([0-9]{1,3}), ([0-9]{1,3}), ([0-9]{1,7})$")
+_IDENTITY = re.compile(r"^([0-9]{1,3}), ([^ ,][^,]*), ([0-9]+(?:\.[0-9]+)+)$")
+
+
+def select_gpu(samples: list[str], only: str | None = None) -> int:
+    """The GPU a device run takes, from ``SAMPLES`` samples of ``nvidia-smi
+    --query-gpu=index,utilization.gpu,memory.used
+    --format=csv,noheader,nounits``. Every row of every sample must be
+    ``index, utilisation, memory`` in whole numbers, each index once, and
+    every sample must list the same GPUs. A GPU is idle when its
+    utilisation is 0 and its memory in use at most ``IDLE_MIB`` in every
+    sample; the lowest idle index is taken, among ``only`` alone when given.
+    Raises StateError for anything else."""
+    if len(samples) != SAMPLES:
+        raise StateError(f"{len(samples)} GPU samples, not {SAMPLES}")
+    seen: list[dict[int, tuple[int, int]]] = []
+    for n, sample in enumerate(samples, 1):
+        rows = sample.split("\n")
+        if rows and rows[-1] == "":
+            rows.pop()  # one final newline
+        if not rows:
+            raise StateError(f"GPU sample {n}: no GPU")
+        table: dict[int, tuple[int, int]] = {}
+        for row in rows:
+            m = _SAMPLE_ROW.fullmatch(row)
+            if not m:
+                raise StateError(f"GPU sample {n}: a malformed row {row[:80]!r}")
+            index = int(m.group(1))
+            if index in table:
+                raise StateError(f"GPU sample {n}: GPU {index} given twice")
+            table[index] = (int(m.group(2)), int(m.group(3)))
+        if seen and set(table) != set(seen[0]):
+            raise StateError(f"GPU sample {n}: other GPUs than sample 1")
+        seen.append(table)
+    idle = sorted(i for i in seen[0]
+                  if all(t[i][0] == 0 and t[i][1] <= IDLE_MIB for t in seen))
+    if only is not None:
+        if int(only) not in seen[0]:
+            raise StateError(f"no GPU {only} on the host")
+        idle = [i for i in idle if i == int(only)]
+    if not idle:
+        raise StateError(f"no idle GPU (utilisation 0 % and at most {IDLE_MIB} MiB in use in "
+                         f"each of {SAMPLES} samples); try again later")
+    return idle[0]
+
+
+def gpu_identity(output: str, gpu: int) -> str:
+    """The identity line of GPU ``gpu`` from ``nvidia-smi -i <gpu>
+    --query-gpu=index,name,driver_version --format=csv,noheader``: exactly
+    one row ``index, name, driver`` with that index, a name that does not
+    start with a space or comma and a driver of dotted numbers. Raises
+    StateError otherwise."""
+    rows = output.split("\n")
+    if rows and rows[-1] == "":
+        rows.pop()
+    m = _IDENTITY.fullmatch(rows[0]) if len(rows) == 1 else None
+    if not m or int(m.group(1)) != gpu:
+        raise StateError(f"the identity query of GPU {gpu} gave no single row of index, name "
+                         "and driver")
+    return rows[0]
+
+
+def gpu_command(action: str, args: list[str], only: str | None = None) -> int:
+    """``imce-os remote select-gpu [--only N] S1 S2 S3`` and ``imce-os
+    remote gpu-identity N OUTPUT``, run on the host by the device script:
+    prints the result, or the reason on standard error with exit 1."""
+    try:
+        if action == "select-gpu":
+            if only is not None and not re.fullmatch(r"[0-9]{1,3}", only):
+                raise StateError("--only: a GPU index")
+            print(select_gpu(args, only))
+        else:
+            if len(args) != 2 or not re.fullmatch(r"[0-9]{1,3}", args[0]):
+                raise StateError("gpu-identity: a GPU index and the query output")
+            print(gpu_identity(args[1], int(args[0])))
+    except (StateError, IndexError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+def configure_env(assignments: list[str]) -> list[tuple[str, str]]:
+    """Checks the ``--configure-env`` assignments (the command is not
+    checked: it must configure a new cache, see the module text)."""
     out: list[tuple[str, str]] = []
     for item in assignments:
         name, sep, value = item.partition("=")
@@ -282,48 +366,11 @@ def configure_env(command: str, assignments: list[str]) -> list[tuple[str, str]]
         if name in dict(out):
             raise StateError(f"--configure-env {name}: given twice")
         out.append((name, value))
-    if out:
-        _require_fresh_configure(command)
     return out
 
 
-def _require_fresh_configure(command: str) -> None:
-    """Refuses unless ``command`` is simple commands of plain words joined
-    by ``&&``, with at least one CMake configuration and ``--fresh`` as an
-    argument of each."""
-    why = ("--configure-env: CMake reads these variables only when it creates a cache; the "
-           "command must be simple commands of plain words joined by && whose every CMake "
-           "configuration has the argument --fresh")
-    parts: list[list[str]] = [[]]
-    for word in command.split():
-        if word == "&&":
-            parts.append([])
-        elif not _WORD.fullmatch(word):
-            raise StateError(why + f" (not a plain word: {word!r})")
-        else:
-            parts[-1].append(word)
-    configures = 0
-    for part in parts:
-        argv = list(part)
-        while argv and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", argv[0]):
-            argv.pop(0)  # VAR=value prefixes
-        if not argv:
-            raise StateError(why + " (an empty command)")
-        if Path(argv[0]).name in {"eval", "exec", "sh", "bash", "zsh", "dash", "env",
-                                  "command", "xargs", "source", ".", "nohup", "time",
-                                  "timeout", "nice", "setsid", "builtin"}:
-            raise StateError(why + f" ({argv[0]} is not accepted)")
-        if Path(argv[0]).name != "cmake" or any(a in _NOT_CONFIGURE for a in argv[1:]):
-            continue
-        configures += 1
-        if "--fresh" not in argv[1:]:
-            raise StateError(why + f" (no --fresh in: {' '.join(part)})")
-    if not configures:
-        raise StateError(why + " (no CMake configuration)")
-
-
 def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[str],
-                digest: str, token: str, pinned: list[tuple[str, str]] = (),
+                digest: str, token: str, pinned: list[tuple[str, list[str], str]] = (),
                 envs: list[tuple[str, str]] = (), device: bool = False) -> str:
     """The script the host runs under its lock: check out ``commit`` clean,
     install the staged archives, write the header, compare the digest, run
@@ -365,40 +412,30 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
         lines.append(f"export CMAKE_BUILD_PARALLEL_LEVEL={j} CTEST_PARALLEL_LEVEL={j} "
                      f"IMCE_TIDY_JOBS={j}")
     wrap = ""
+    osr = conf["IMCE_REMOTE_OS"]
     if device:
         wrap = q(conf["IMCE_REMOTE_DEVICE_WRAPPER"]) + " "
-        free = conf["IMCE_REMOTE_GPU_FREE_MIB"]
         only = conf.get("IMCE_REMOTE_GPU", "")
+        query = (f"{wrap}nvidia-smi --query-gpu=index,utilization.gpu,memory.used "
+                 "--format=csv,noheader,nounits </dev/null 9>&-")
         lines += [
             f"[ -x {wrap.strip()} ] || fail 'no GPU wrapper on the host'",
-            # Three samples a second apart, each checked: status and row form
-            # (the rows are standard output; diagnostics go to the log).
-            "idle=''",
-            "for s in 1 2 3; do",
-            f"  raw=$({wrap}nvidia-smi --query-gpu=index,utilization.gpu,memory.used "
-            "--format=csv,noheader,nounits </dev/null 9>&-) || "
-            "fail \"GPU sample $s: nvidia-smi failed\"",
-            "  [ -n \"$raw\" ] || fail \"GPU sample $s: no GPU\"",
-            "  printf '%s\\n' \"$raw\" | grep -Evq '^[0-9]+, [0-9]+, [0-9]+$' && "
-            "fail \"GPU sample $s: a malformed row\"",
-            "  now=$(printf '%s\\n' \"$raw\" | awk -F', ' "
-            f"'$2 == 0 && $3 <= {free} {{print $1}}')",
-            "  if [ $s = 1 ]; then idle=$now; else idle=$(printf '%s\\n' \"$idle\" | "
-            "grep -Fx -f <(printf '%s\\n' \"$now\") || true); fi",
-            "  [ $s = 3 ] || sleep 1",
-            "done",
+            # The samples are the query's standard output; its standard
+            # error goes to the log. select-gpu decides (remote.select_gpu).
         ]
-        if only:
-            lines.append(f"idle=$(printf '%s\\n' \"$idle\" | grep -Fx {q(only)} || true)")
+        for n in range(1, SAMPLES + 1):
+            lines.append(f"s{n}=$({query}) || fail 'GPU sample {n}: nvidia-smi failed'")
+            if n < SAMPLES:
+                lines.append("sleep 1")
+        samples = " ".join(f'"$s{n}"' for n in range(1, SAMPLES + 1))
         lines += [
-            "gpu=$(printf '%s\\n' \"$idle\" | grep . | sort -n | head -n 1)",
-            "[ -n \"$gpu\" ] || fail 'no idle GPU (utilisation 0 % and at most "
-            f"{free} MiB in use in each of three samples); try again later'",
+            f"gpu=$({osr} remote select-gpu {'--only ' + q(only) + ' ' if only else ''}"
+            f"{samples} 2>&1 9>&-) || fail \"$gpu\"",
             f"ident=$({wrap}nvidia-smi -i \"$gpu\" --query-gpu=index,name,driver_version "
             "--format=csv,noheader </dev/null 9>&-) || fail \"the identity query of GPU "
             "$gpu failed\"",
-            "printf '%s\\n' \"$ident\" | grep -Eqx \"$gpu, [^,]+, [0-9][0-9.]*\" || "
-            "fail \"the identity query of GPU $gpu gave no index, name and driver\"",
+            f"ident=$({osr} remote gpu-identity \"$gpu\" \"$ident\" 2>&1 9>&-) || "
+            "fail \"$ident\"",
             "export CUDA_VISIBLE_DEVICES=$gpu",
         ]
     for name, value in envs:
@@ -421,16 +458,16 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
                      "name,driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'")
     for name, value in envs:
         lines.append(f"echo {q(f'configure environment: {name}={value}')}")
-    for tool, version in pinned:
-        # The pinned version as a whole token of the tool's --version output.
-        pattern = "(^|[^0-9.])" + re.escape(version) + "([^0-9.]|$)"
+    for tool, probe, line in pinned:
+        # The tool's standard output, produced where the command runs, must
+        # hold the pinned line exactly; its standard error goes to the log.
+        call = " ".join(q(a) for a in [tool, *probe])
         lines += [
-            f"v=$({wrap}{q(tool)} --version 2>&1 </dev/null 9>&-) || "
+            f"v=$({wrap}{call} </dev/null 9>&-) || "
             f"fail {q(f'pinned tool {tool} is missing or failed on the host')}",
-            f"printf '%s\\n' \"$v\" | grep -Eq {q(pattern)} || "
-            f"fail {q(f'{tool} on the host is not the pinned version {version}: ')}"
-            "\"$(printf '%s\\n' \"$v\" | head -n 1)\"",
-            f"echo {q(f'pinned: {tool} {version}')}",
+            f"printf '%s\\n' \"$v\" | grep -Fxq -- {q(line)} || "
+            f"fail {q(f'{tool} on the host does not print the pinned line {line!r}')}",
+            f"echo {q(f'pinned: {tool}: {line}')}",
         ]
     lines += [
         f"d=$({begin} 2>&1 9>&-)",
@@ -462,7 +499,7 @@ def run(root: Path, command: str, log: str, tested: list[str], begin: str | None
     if device and not conf.get("IMCE_REMOTE_DEVICE_WRAPPER"):
         raise StateError("--device: set IMCE_REMOTE_DEVICE_WRAPPER (the host's GPU wrapper) in "
                          f"the environment or {CONFIG_FILE}")
-    envs = configure_env(command, list(configure or []))
+    envs = configure_env(list(configure or []))
     commit = check_clean(root, tested)
     pinned = pins(root, commit, device)
     digest = ops.inputs_digest(model.load(root), tested)
@@ -474,11 +511,12 @@ def run(root: Path, command: str, log: str, tested: list[str], begin: str | None
     token = secrets.token_hex(16)
     q = shlex.quote
     rb = r.encode("utf-8")
-    wb = conf.get("IMCE_REMOTE_DEVICE_WRAPPER", "").encode("utf-8")
+    wrapper = conf.get("IMCE_REMOTE_DEVICE_WRAPPER", "")
+    wb = os.path.dirname(wrapper).encode("utf-8") if wrapper else b""
     with open(target, "xb") as out:
         def write(data: bytes) -> None:
-            if wb:
-                data = data.replace(wb, b"<gpu-wrapper>")
+            if wb and wb != b"/":
+                data = data.replace(wb, b"<gpu-wrapper-dir>")
             data = data.replace(rb, b"<remote>")
             out.write(data)
             out.flush()

@@ -319,6 +319,10 @@ def cmd_queue(args: argparse.Namespace) -> int:
 def cmd_remote(args: argparse.Namespace) -> int:
     """Runs one command on the remote test host at HEAD; exits with its status."""
     from . import remote
+    if args.action in ("select-gpu", "gpu-identity"):
+        return remote.gpu_command(args.action, args.values or [], args.only)
+    if not args.cmd or not args.log or not args.tested:
+        raise StateError("remote run needs --cmd, --log and --tested")
     return remote.run(Path(args.root).resolve(), args.cmd, args.log, args.tested or [],
                       begin=args.begin, echo=not args.quiet, device=args.device,
                       configure=args.configure_env or [])
@@ -427,10 +431,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--save", help="result: copy the output to this new file under .imce-evidence/")
     p.set_defaults(func=cmd_queue)
     p = sub.add_parser("remote", help="run a command on the remote test host at HEAD")
-    p.add_argument("action", choices=["run"])
-    p.add_argument("--cmd", required=True, help="the command, as passed to evidence add --cmd")
-    p.add_argument("--log", required=True, help="new output file under .imce-evidence/")
-    p.add_argument("--tested", action="append", required=True,
+    p.add_argument("action", choices=["run", "select-gpu", "gpu-identity"],
+                   help="run; select-gpu and gpu-identity are run on the host by a device run")
+    p.add_argument("values", nargs="*",
+                   help="select-gpu: three samples; gpu-identity: N and the query output")
+    p.add_argument("--only", help="select-gpu: choose among this GPU index alone")
+    p.add_argument("--cmd", help="the command, as passed to evidence add --cmd")
+    p.add_argument("--log", help="new output file under .imce-evidence/")
+    p.add_argument("--tested", action="append",
                    help="path the run tests, as for run begin (repeat)")
     p.add_argument("--begin", help="digest from run begin; refused unless the tested "
                                    "inputs still digest to it")

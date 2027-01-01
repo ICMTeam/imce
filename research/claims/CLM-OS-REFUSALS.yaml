@@ -139,33 +139,44 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   a final newline); that a failing or unstartable ssh or copy (to the host or into its cache,
   running no command; an undecodable diagnostic included), or output whose closing line is
   missing (a marker-shaped line from the command included), exits 255; and that a record of
-  its log keeps the command and configuration as given. For the M1 layer-end change they show
+  its log keeps the command and configuration as given. For the M1 layer-end change they show:
   that --configure-env exports CFLAGS, CXXFLAGS, CUDAFLAGS and LDFLAGS, each given once with
   a value of options separated by single spaces (each a ''-'' and a letter or digit, then
-  letters, digits and = , . _ : / + -), to every command of a command made of simple commands
-  of plain words joined by && in which every CMake configuration has the argument --fresh,
-  and the header names each of them; that another name, a repeated name, another value (empty,
-  plain words, doubled spaces, shell syntax), a command without a CMake configuration, a configuration
-  without --fresh (--fresh in a comment or in another command included), and a command with
-  a comment, quotes, expansions, other shell operators, a nested shell, eval or env are refused
-  before anything starts; that the tools pinned in cmake/toolchain.json at the commit run
-  (host, and device for a device run), and no other file, must report the pinned version as
-  a whole token of their --version output, a missing tool or another version (a longer version
-  containing it included) being a runner failure that runs no command, and a missing or malformed
-  pin file (a name given twice at any level, in either order, included; the device table for
-  a device run) a refusal before anything starts; and that --device runs the command, every
-  header probe and the version checks inside the host''s GPU wrapper, whose path is written
-  <gpu-wrapper> in the log (also where the wrapper prints it), samples the GPUs three times
-  and runs on the lowest-numbered GPU idle in all three (utilisation 0 and memory in use at
-  most IMCE_REMOTE_GPU_FREE_MIB, default 512, the limit itself included; among IMCE_REMOTE_GPU
-  alone when set), with CUDA_VISIBLE_DEVICES set to it and the header naming its index, name
-  and driver; that no GPU idle in all three samples (each sample having an idle GPU included),
-  a busy or absent named GPU, a failing sample (with idle-looking output included), a malformed
-  or empty sample and a failing or incomplete identity query are runner failures (255) that
-  run no command; and that a device run without a wrapper setting or with malformed device
-  settings is refused before anything starts. Indirect or non-normal spellings are refused,
-  not supported. The claim is what these tests show; it is not a proof that no other state
-  escapes the checks.'
+  letters, digits and = , . _ : / + -), to the command, and the header names each, while the
+  assignments of a table of malformed cases (other names, a name twice, empty values, plain
+  words, doubled or trailing spaces, shell syntax) are refused before anything starts; the
+  runner does not inspect the command. That the pins are read from cmake/toolchain.json at
+  the commit run and from no other file, each tool mapped to exactly a version, probe options
+  and the line the probe prints, and that the pin files of a table of malformed cases (missing,
+  not JSON, empty tables, other shapes or fields, a line without the version, a name given
+  twice at any level, a malformed device table on a device run) are refused before anything
+  starts. That a run checks each pinned tool (host, and device for a device run) by running
+  its probe where the command runs and requires the probe''s standard output to hold the pinned
+  line exactly, and that for a table of outputs other than that line (other versions, longer
+  or shorter versions, added spaces, no output, the line on standard error only, the line
+  from a probe that fails) and for a missing tool the run is a runner failure (255) that does
+  not run the command. That remote.select_gpu, on a table of hand-written sample sets, takes
+  the lowest-numbered GPU whose utilisation is 0 and memory in use at most 512 MiB in each
+  of three samples (GPUs busy in only the first, second or third sample, the 512 MiB limit
+  itself, utilisation without memory, rows out of index order, a restriction to IMCE_REMOTE_GPU),
+  and refuses another number of samples, no GPU idle in all three (one idle in each sample
+  included), a busy or absent named GPU, an empty sample, and samples with a blank, short,
+  textual or differently spaced row, a GPU given twice or other GPUs than the first sample;
+  and that remote.gpu_identity accepts exactly one row of index, a name not starting with
+  a space and a dotted driver version for the chosen index, refusing a table of other outputs.
+  That a device run runs the command, the toolchain probes of the header (the inside versions
+  of g++ and nvcc appear, the outside ones do not) and the pin checks through the host''s
+  GPU wrapper, takes three samples there, runs on the GPU select_gpu chooses with CUDA_VISIBLE_DEVICES
+  set to it and names that GPU''s identity row in the header, and that a refused choice, a
+  failing sample, a failing or malformed identity query, a device pin the tool does not print
+  (also when the wrapper prints the pinned line on standard error) and a missing device tool
+  are runner failures (255) that do not run the command; that setting IMCE_REMOTE_GPU_FREE_MIB
+  or naming a busy GPU does not make it eligible; that the wrapper''s directory and the remote
+  root, printed by the wrapper and by failing queries, appear in none of the logs of a successful
+  and three refused runs; and that a device run without a wrapper setting or with a malformed
+  one is refused before anything starts. Indirect or non-normal spellings are refused, not
+  supported. The claim is what these tests show; it is not a proof that no other state escapes
+  the checks.'
 status: verified
 inputs:
 - tools/imce_os

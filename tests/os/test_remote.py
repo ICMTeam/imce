@@ -38,6 +38,11 @@ from test_imce_os import FixtureCase, write  # noqa: E402
 from test_repair import commit_all, git  # noqa: E402
 
 RUNNER_FAILURE = 255  # docs/OS.md section 3: the runner's own failure status
+# Pins of the fixture, in the form the runner documents: the probe's
+# standard output must hold the line exactly.
+CC_PIN = {"version": "15.2.0", "probe": ["-dumpfullversion"], "line": "15.2.0"}
+NVCC_PIN = {"version": "12.9.86", "probe": ["--version"],
+            "line": "Cuda compilation tools, release 12.9, V12.9.86"}
 
 FAKE_SSH = """#!/bin/sh
 # Fake ssh: skip options, take the destination, run the rest locally.
@@ -64,8 +69,8 @@ class RemoteCase(FixtureCase):
         self.fx.proposed_claim()
         write(self.fx.root, "core/api.json", '{"precision": "double"}')
         write(self.fx.root, "cmake/toolchain.json", json.dumps(
-            {"host": {"imce-fake-cc": "15.2.0"},
-             "device": {"imce-fake-nvcc": "12.9.86", "imce-fake-cc": "15.2.0"}}))
+            {"host": {"imce-fake-cc": CC_PIN},
+             "device": {"imce-fake-nvcc": NVCC_PIN, "imce-fake-cc": CC_PIN}}))
         commit_all(self.fx.root, "fixture")
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -88,10 +93,15 @@ class RemoteCase(FixtureCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def tool(self, name: str, version_line: str, folder: Path | None = None) -> None:
+    def tool(self, name: str, version_line: str, folder: Path | None = None,
+             dump: str | None = None) -> None:
+        """A fake tool: --version prints version_line (on standard output),
+        -dumpfullversion prints dump (default: the last word of it)."""
         folder = folder or self.pintools
+        dump = version_line.split()[-1] if dump is None else dump
         write(folder, name, f'#!/bin/sh\n[ "$1" = --version ] && echo {version_line!r} && '
-                            'exit 0\necho "ran $0 $*"\n')
+                            f'exit 0\n[ "$1" = -dumpfullversion ] && echo {dump!r} && exit 0\n'
+                            'echo "ran $0 $*"\n')
         (folder / name).chmod(0o755)
 
     def fake_ssh(self, name: str, body: str) -> Path:
@@ -493,37 +503,33 @@ class ConfigureEnvironment(RemoteCase):
         for item in given:
             self.assertIn(f"configure environment: {item}\n", header)
 
-    def test_refusals(self) -> None:
+    def test_malformed_assignments_are_refused_before_anything_starts(self) -> None:
         fresh = "cmake --preset x --fresh"
-        for command, configure, word in (
-                ("cmake --preset x", ["CXXFLAGS=-O2"], "no --fresh"),
-                ("cmake --preset x # --fresh", ["CXXFLAGS=-O2"], "not a plain word"),
-                ("cmake --preset x && echo --fresh", ["CXXFLAGS=-O2"], "no --fresh"),
-                ("echo --fresh", ["CXXFLAGS=-O2"], "no CMake configuration"),
-                (f"{fresh} && cmake -S . -B build/y", ["CXXFLAGS=-O2"], "no --fresh"),
-                (f"{fresh} ; cmake --preset y", ["CXXFLAGS=-O2"], "not a plain word"),
-                (f"{fresh} || true", ["CXXFLAGS=-O2"], "not a plain word"),
-                (f"{fresh} && $(echo cmake) --preset y", ["CXXFLAGS=-O2"], "not a plain word"),
-                (f"{fresh} '--fresh'", ["CXXFLAGS=-O2"], "not a plain word"),
-                (f"bash -c {fresh}", ["CXXFLAGS=-O2"], "bash is not accepted"),
-                (f"env {fresh}", ["CXXFLAGS=-O2"], "env is not accepted"),
-                (f"{fresh} &&", ["CXXFLAGS=-O2"], "an empty command"),
-                (fresh, ["CC=gcc"], "NAME=VALUE"),
-                (fresh, ["CXXFLAGS"], "NAME=VALUE"),
-                (fresh, ["CXXFLAGS="], "options separated"),
-                (fresh, ["CFLAGS=ordinary text"], "options separated"),
-                (fresh, ["LDFLAGS=somefile.o"], "options separated"),
-                (fresh, ["CXXFLAGS=-O2  -g"], "options separated"),
-                (fresh, ["CXXFLAGS=-O2;rm"], "options separated"),
-                (fresh, ["CXXFLAGS=$(id)"], "options separated"),
-                (fresh, ["CXXFLAGS=-O1", "CXXFLAGS=-O2"], "twice")):
-            with self.subTest(command=command, configure=configure):
+        for configure, word in (
+                (["CC=gcc"], "NAME=VALUE"),
+                (["CXXFLAGS"], "NAME=VALUE"),
+                (["CXXFLAGS="], "options separated"),
+                (["CFLAGS=ordinary text"], "options separated"),
+                (["LDFLAGS=somefile.o"], "options separated"),
+                (["CXXFLAGS=-O2  -g"], "options separated"),
+                (["CXXFLAGS=-O2 "], "options separated"),
+                (["CXXFLAGS=-O2;rm"], "options separated"),
+                (["CXXFLAGS=$(id)"], "options separated"),
+                (["CXXFLAGS=-O1", "CXXFLAGS=-O2"], "twice")):
+            with self.subTest(configure=configure):
                 with self.assertRaises(StateError) as caught:
-                    self.run_remote(command, configure=configure)
+                    self.run_remote(fresh, configure=configure)
                 self.assertIn(word, str(caught.exception))
                 self.assertEqual(self.ssh_calls(), "")
                 self.assertFalse((self.fx.root / self.LOG).exists())
                 self.assertFalse(self.cmakelog.exists())
+
+    def test_the_command_is_not_checked(self) -> None:
+        # The contract leaves a fresh configuration to the command: a command
+        # without --fresh runs, and the header still names the variables.
+        self.assertEqual(self.run_remote("cmake --preset x", configure=["CXXFLAGS=-O2"]), 0)
+        self.assertIn("configure environment: CXXFLAGS=-O2", self.output())
+        self.assertEqual(self.cmakelog.read_text().splitlines()[0], "args: --preset x")
 
     def test_without_the_option_the_command_is_not_restricted(self) -> None:
         self.assertEqual(self.run_remote("echo plain # comment; cmake --preset x"), 0)
@@ -536,58 +542,83 @@ PIN_FILE = "cmake/toolchain.json"
 
 
 class PinnedTools(RemoteCase):
-    """The host's tools must be the versions pinned at the commit run."""
+    """The host's tools must print the pinned lines at the commit run."""
 
     def refused_before_start(self, word: str, device: bool = False) -> None:
         with self.assertRaises(StateError) as caught:
-            self.run_remote("true", device=device, env=getattr(self, "denv", self.env))
+            self.run_remote("true", device=device, env=self.denv if device else self.env)
         self.assertIn(word, str(caught.exception))
         self.assertEqual(self.ssh_calls(), "")
         self.assertFalse((self.fx.root / self.LOG).exists())
 
-    def test_pinned_versions_are_checked_and_named(self) -> None:
+    def test_pinned_lines_are_checked_and_named(self) -> None:
         self.assertEqual(self.run_remote("echo ran"), 0)
         header = self.output().partition("== command output")[0]
-        self.assertIn("pinned: imce-fake-cc 15.2.0", header)
+        self.assertIn("pinned: imce-fake-cc: 15.2.0\n", header)
         self.assertNotIn("imce-fake-nvcc", header)  # device pins only for device runs
 
-    def test_another_version_or_a_missing_tool_is_a_runner_failure(self) -> None:
+    def test_another_output_or_a_missing_tool_is_a_runner_failure(self) -> None:
         other = self.base / "other"
-        for n, (line, word) in enumerate((
-                ("imce-fake-cc (Fake 15.2.1) 15.2.1", "not the pinned version"),
-                ("imce-fake-cc 115.2.0", "not the pinned version"),
-                ("imce-fake-cc 15.2.0.1", "not the pinned version"))):
-            with self.subTest(line=line):
-                self.tool("imce-fake-cc", line, other)
+        for n, dump in enumerate(("15.2.1", "115.2.0", "15.2.0.1", " 15.2.0", "15.2.0 ",
+                                  "15.2", "")):
+            with self.subTest(dump=dump):
+                self.tool("imce-fake-cc", "x", other, dump=dump)
                 mark = self.base / f"ran-{n}"
                 log = f".imce-evidence/CTX-CORE/pin-{n}.log"
                 self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
                     **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
-                self.assertIn(word, self.output(log))
+                self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
                 self.assertNotIn("== command output", self.output(log))
                 self.assertFalse(mark.exists())
-        empty = self.base / "empty"
-        empty.mkdir()
-        mark = self.base / "ran-missing"
+        # Standard error never satisfies a pin.
+        write(other, "imce-fake-cc", '#!/bin/sh\necho 15.2.0 >&2\necho 14.1.0\n')
+        mark = self.base / "ran-stderr"
         self.assertEqual(self.run_remote(f"touch {mark}", log=self.LOG2, env={
-            **self.env, "IMCE_REMOTE_PATH": str(empty)}), RUNNER_FAILURE)
-        self.assertIn("pinned tool imce-fake-cc is missing", self.output(self.LOG2))
-        self.assertNotIn("== command output", self.output(self.LOG2))
+            **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
+        self.assertIn("does not print the pinned line", self.output(self.LOG2))
         self.assertFalse(mark.exists())
+        # A failing probe, even one printing the line, and a missing tool.
+        for n, body in enumerate(('#!/bin/sh\necho 15.2.0\nexit 3\n', None)):
+            tool = other / "imce-fake-cc"
+            if body is None:
+                tool.unlink()
+            else:
+                write(other, "imce-fake-cc", body)
+                tool.chmod(0o755)
+            mark = self.base / f"ran-fail-{n}"
+            log = f".imce-evidence/CTX-CORE/pin-fail-{n}.log"
+            self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
+                **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
+            self.assertIn("pinned tool imce-fake-cc is missing or failed", self.output(log))
+            self.assertFalse(mark.exists())
 
     def test_a_missing_or_malformed_pin_file_is_refused_before_anything_starts(self) -> None:
         path = self.fx.root / PIN_FILE
+        cc, nvcc = json.dumps(CC_PIN), json.dumps(NVCC_PIN)
         cases = [(None, False), ("not json", False), ('{"host": {}}', False),
-                 ('{"host": {"cc": "fifteen"}}', False), ('{"host": {"a b": "1.2"}}', False),
-                 ('{"device": {"nvcc": "12.9"}}', False),
-                 ('{"host": {"imce-fake-cc": "14.1.0", "imce-fake-cc": "15.2.0"}}', False),
-                 ('{"host": {"imce-fake-cc": "15.2.0", "imce-fake-cc": "14.1.0"}}', False),
-                 ('{"host": {"x": "1.0"}, "host": {"imce-fake-cc": "15.2.0"}}', False),
-                 ('{"host": {"imce-fake-cc": "15.2.0"}}', True),
-                 ('{"host": {"imce-fake-cc": "15.2.0"}, "device": {}}', True),
-                 ('{"host": {"imce-fake-cc": "15.2.0"}, "device": {"nvcc": "v12"}}', True),
-                 ('{"host": {"imce-fake-cc": "15.2.0"}, "device": {"nvcc": "12.9.86", '
-                  '"nvcc": "13.3.73"}}', True)]
+                 ('{"host": {"imce-fake-cc": "15.2.0"}}', False),
+                 ('{"host": {"imce-fake-cc": {"version": "15.2.0", "probe": ["-v"]}}}', False),
+                 ('{"host": {"imce-fake-cc": {"version": "fifteen", "probe": ["-v"], '
+                  '"line": "fifteen"}}}', False),
+                 ('{"host": {"imce-fake-cc": {"version": "15.2.0", "probe": [], '
+                  '"line": "15.2.0"}}}', False),
+                 ('{"host": {"imce-fake-cc": {"version": "15.2.0", "probe": ["; rm"], '
+                  '"line": "15.2.0"}}}', False),
+                 ('{"host": {"imce-fake-cc": {"version": "15.2.0", "probe": ["-v"], '
+                  '"line": "14.1.0"}}}', False),
+                 ('{"host": {"imce-fake-cc": {"version": "15.2.0", "probe": ["-v"], '
+                  '"line": "15.2.0", "extra": 1}}}', False),
+                 (f'{{"host": {{"a b": {cc}}}}}', False),
+                 (f'{{"host": {{"imce-fake-cc": {cc}, "imce-fake-cc": {cc}}}}}', False),
+                 (f'{{"host": {{"x": {cc}}}, "host": {{"imce-fake-cc": {cc}}}}}', False),
+                 ('{"host": {"imce-fake-cc": {"version": "15.2.0", "version": "14.1.0", '
+                  '"probe": ["-v"], "line": "15.2.0"}}}', False),
+                 (f'{{"host": {{"imce-fake-cc": {cc}}}}}', True),
+                 (f'{{"host": {{"imce-fake-cc": {cc}}}, "device": {{}}}}', True),
+                 (f'{{"host": {{"imce-fake-cc": {cc}}}, "device": {{"nvcc": "12.9.86"}}}}',
+                  True),
+                 (f'{{"host": {{"imce-fake-cc": {cc}}}, "device": {{"nvcc": {nvcc}, '
+                  f'"nvcc": {nvcc}}}}}', True)]
         self.denv = {**self.env, "IMCE_REMOTE_DEVICE_WRAPPER": "/nowhere/wrap"}
         for n, (content, device) in enumerate(cases):
             with self.subTest(content=content, device=device):
@@ -599,29 +630,104 @@ class PinnedTools(RemoteCase):
                 self.refused_before_start(PIN_FILE, device=device)
 
     def test_pins_are_read_at_the_commit_run_not_from_the_work_tree(self) -> None:
-        (self.fx.root / PIN_FILE).write_text('{"host": {"imce-fake-cc": "9.9.9"}}')
+        (self.fx.root / PIN_FILE).write_text(json.dumps(
+            {"host": {"imce-fake-cc": {**CC_PIN, "version": "9.9.9", "line": "9.9.9"}}}))
         self.assertEqual(self.run_remote("true"), 0)  # HEAD pins 15.2.0; untested change
 
     def test_no_other_pin_file_is_read(self) -> None:
-        # A committed alternate file and the old override variable change nothing.
-        write(self.fx.root, "fixtures/alternate.json", '{"host": {"imce-fake-cc": "14.1.0"}}')
+        # A committed alternate file and a variable naming it change nothing.
+        write(self.fx.root, "fixtures/alternate.json", json.dumps(
+            {"host": {"imce-fake-cc": {**CC_PIN, "version": "14.1.0", "line": "14.1.0"}}}))
         commit_all(self.fx.root, "alternate pins")
         other = self.base / "other"
-        self.tool("imce-fake-cc", "imce-fake-cc 14.1.0", other)
+        self.tool("imce-fake-cc", "x", other, dump="14.1.0")
         mark = self.base / "ran"
         env = {**self.env, "IMCE_REMOTE_PATH": str(other),
                "IMCE_REMOTE_PINS": "fixtures/alternate.json"}  # not a setting: ignored
         self.assertEqual(self.run_remote(f"touch {mark}", env=env), RUNNER_FAILURE)
-        self.assertIn("not the pinned version 15.2.0", self.output())
+        self.assertIn("does not print the pinned line '15.2.0'", self.output())
         self.assertFalse(mark.exists())
 
 
+def rows(*table: tuple[int, int, int]) -> str:
+    return "".join(f"{i}, {u}, {m}\n" for i, u, m in table)
+
+
+class GpuSelection(unittest.TestCase):
+    """remote.select_gpu and remote.gpu_identity on hand-written samples:
+    three samples, every row parsed, the same GPUs, idle = utilisation 0
+    and at most 512 MiB in use in every sample, lowest index."""
+
+    def test_choices(self) -> None:
+        idle2 = rows((0, 0, 0), (1, 0, 0))
+        cases = (
+            ("all idle: the lowest index", [idle2] * 3, None, 0),
+            ("GPU 0 busy in sample 1 only", [rows((0, 3, 0), (1, 0, 0)), idle2, idle2], None, 1),
+            ("GPU 0 busy in sample 2 only", [idle2, rows((0, 3, 0), (1, 0, 0)), idle2], None, 1),
+            ("GPU 0 busy in sample 3 only", [idle2, idle2, rows((0, 3, 0), (1, 0, 0))], None, 1),
+            ("memory in sample 3 only", [idle2, idle2, rows((0, 0, 513), (1, 0, 0))], None, 1),
+            ("the limit itself is idle", [rows((0, 0, 512), (1, 0, 0))] * 3, None, 0),
+            ("utilisation with no memory is busy", [rows((0, 1, 0), (1, 0, 9))] * 3, None, 1),
+            ("rows out of order, numeric index", [rows((10, 0, 0), (2, 0, 0), (11, 0, 0))] * 3,
+             None, 2),
+            ("restricted to GPU 1", [idle2] * 3, "1", 1),
+            ("no final newline", [idle2.rstrip("\n")] * 3, None, 0))
+        for name, samples, only, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(remote.select_gpu(samples, only), expected)
+
+    def test_refusals(self) -> None:
+        idle = rows((0, 0, 0), (1, 0, 0))
+        busy_each = [rows((0, 0, 0), (1, 9, 0)), rows((0, 9, 0), (1, 0, 0)),
+                     rows((0, 0, 0), (1, 9, 0))]
+        cases = (
+            ("two samples", [idle] * 2, None, "2 GPU samples, not 3"),
+            ("four samples", [idle] * 4, None, "4 GPU samples, not 3"),
+            ("no GPU idle in all three, one idle in each", busy_each, None, "no idle GPU"),
+            ("all busy", [rows((0, 100, 30000), (1, 0, 900))] * 3, None, "no idle GPU"),
+            ("named GPU busy", [rows((0, 0, 0), (1, 50, 0))] * 3, "1", "no idle GPU"),
+            ("named GPU absent", [idle] * 3, "9", "no GPU 9 on the host"),
+            ("empty sample", [idle, "", idle], None, "GPU sample 2: no GPU"),
+            ("blank line", [idle, idle, idle + "\n"], None, "GPU sample 3: a malformed row"),
+            ("missing field", [idle, rows((0, 0, 0)) + "1, 0\n", idle], None, "malformed row"),
+            ("text row", [idle + "No devices were found\n"] * 3, None, "malformed row"),
+            ("N/A field", ["0, [N/A], 0\n"] * 3, None, "malformed row"),
+            ("spaces", ["0,0,0\n"] * 3, None, "malformed row"),
+            ("contradictory rows", [rows((0, 100, 30000), (0, 0, 0))] * 3, None,
+             "GPU 0 given twice"),
+            ("a GPU missing in one sample", [idle, rows((0, 0, 0)), idle], None,
+             "GPU sample 2: other GPUs than sample 1"),
+            ("an extra GPU in one sample", [idle, idle, rows((0, 0, 0), (1, 0, 0), (2, 0, 0))],
+             None, "GPU sample 3: other GPUs than sample 1"))
+        for name, samples, only, word in cases:
+            with self.subTest(name):
+                with self.assertRaises(StateError) as caught:
+                    remote.select_gpu(samples, only)
+                self.assertIn(word, str(caught.exception))
+
+    def test_identity(self) -> None:
+        self.assertEqual(remote.gpu_identity("0, NVIDIA RTX A6000, 550.67\n", 0),
+                         "0, NVIDIA RTX A6000, 550.67")
+        self.assertEqual(remote.gpu_identity("3, Fake GPU, 550.67.01", 3),
+                         "3, Fake GPU, 550.67.01")
+        for output, gpu in (("0, Fake GPU", 0), ("0,  , 550.67", 0), ("0, , 550.67", 0),
+                            ("0, Fake GPU, 550.", 0), ("0, Fake GPU, 550", 0),
+                            ("0, Fake GPU, 550.67\n0, Other, 1.0", 0),
+                            ("1, Fake GPU, 550.67", 0), ("", 0), ("\n", 0),
+                            ("0, Fake, GPU, 550.67", 0)):
+            with self.subTest(output=output), self.assertRaises(StateError) as caught:
+                remote.gpu_identity(output, gpu)
+            self.assertIn("no single row of index, name and driver", str(caught.exception))
+
+
 class Device(RemoteCase):
-    """--device: wrapper, idle GPU, device pins."""
+    """--device: wrapper, GPU selection on the host, device pins."""
+
+    SECRET = "host-secret-dir-5b1c"  # a recognisable host path component
 
     def setUp(self) -> None:
         super().setUp()
-        self.wrapper = self.base / "gpuwrap"
+        self.wrapper = self.base / self.SECRET / "gpuwrap"
         self.wraplog = self.base / "wrap.log"
         # Inside the wrapper the tools of self.inside come first, so a probe
         # that runs outside it sees other versions.
@@ -630,12 +736,14 @@ class Device(RemoteCase):
         self.tool("imce-fake-nvcc", "Cuda compilation tools, release 12.9, V12.9.86",
                   self.inside)
         self.tool("g++", "g++ (inside) 14.3.0", self.inside)
+        self.tool("nvcc", "Cuda compilation tools, release 12.9, V12.9.86 (inside)", self.inside)
         self.tool("g++", "g++ (outside) 99.9.9")
-        self.tool("imce-fake-cc", "imce-fake-cc (outside) 15.2.0")
+        self.tool("nvcc", "Cuda compilation tools, release 13.3, V13.3.73 (outside)")
+        self.tool("imce-fake-cc", "imce-fake-cc (outside) 15.2.0", dump="15.2.0")
         self.tool("imce-fake-nvcc", "Cuda compilation tools, release 13.3, V13.3.73")
         self.wrap_body = ""
         self.write_wrapper()
-        self.samples(["0, 100, 30000\n1, 0, 3\n2, 0, 2"] * 3)
+        self.samples([rows((0, 100, 30000), (1, 0, 3), (2, 0, 2))] * 3)
         self.denv = {**self.env, "IMCE_REMOTE_DEVICE_WRAPPER": str(self.wrapper)}
 
     def write_wrapper(self) -> None:
@@ -648,85 +756,77 @@ class Device(RemoteCase):
                 ident_status: int = 0) -> None:
         """A fake nvidia-smi inside the wrapper: the n-th utilisation query
         prints tables[n-1] (the last one after that), counted in a file."""
-        count = self.base / "samples.count"
-        if count.exists():
-            count.unlink()
-        cases = "".join(f'  {n}) printf "%b\\n" "{t}" ;;\n' for n, t in enumerate(tables, 1))
-        last = tables[-1]
-        ident_line = (f'echo "{ident}"' if ident is not None
+        self.count = self.base / "samples.count"
+        if self.count.exists():
+            self.count.unlink()
+        data = self.base / "samples"
+        data.mkdir(exist_ok=True)
+        for n, table in enumerate(tables, 1):
+            (data / str(n)).write_text(table)
+        ident_line = (f"printf '%s\\n' {ident!r}" if ident is not None
                       else 'echo "$2, Fake GPU $2, 550.67"')
         write(self.inside, "nvidia-smi",
               '#!/bin/sh\ncase "$*" in\n*utilization*)\n'
-              f'  n=$(( $(cat {count} 2>/dev/null || echo 0) + 1 )); echo $n > {count}\n'
-              f'  case $n in\n{cases}  *) printf "%b\\n" "{last}" ;;\n  esac\n'
+              f'  n=$(( $(cat {self.count} 2>/dev/null || echo 0) + 1 )); '
+              f'echo $n > {self.count}\n'
+              f'  f={data}/$n; [ -f "$f" ] || f={data}/{len(tables)}; cat "$f"\n'
               f'  exit {status} ;;\n'
               f'*) {ident_line}; exit {ident_status} ;;\nesac\n')
         (self.inside / "nvidia-smi").chmod(0o755)
-        self.count = count
 
-    def device_run(self, command: str = "", env: dict | None = None,
-                   log: str | None = None) -> tuple[int, Path]:
-        mark = self.base / f"ran-{len(list(self.base.glob('ran-*')))}-{os.getpid()}"
-        cmd = command or f'touch {mark} && echo "in=$IMCE_IN_WRAPPER gpu=$CUDA_VISIBLE_DEVICES"'
+    def device_run(self, env: dict | None = None, log: str | None = None) -> tuple[int, Path]:
+        mark = self.base / f"ran-{len(list(self.base.glob('ran-*')))}"
+        cmd = f'touch {mark} && echo "in=$IMCE_IN_WRAPPER gpu=$CUDA_VISIBLE_DEVICES"'
         return self.run_remote(cmd, env=env or self.denv, device=True, log=log), mark
 
-    def test_runs_in_the_wrapper_on_the_lowest_idle_gpu(self) -> None:
+    def test_runs_in_the_wrapper_on_the_chosen_gpu(self) -> None:
         rc, mark = self.device_run()
-        self.assertEqual(rc, 0)
+        self.assertEqual(rc, 0, self.output())
         header, _, out = self.output().partition("== command output")
         self.assertIn("in=1 gpu=1", out)
-        self.assertIn("device: GPU 1, Fake GPU 1, 550.67", header)
+        self.assertTrue(mark.exists())
+        self.assertIn("device: GPU 1, Fake GPU 1, 550.67\n", header)
         self.assertEqual(self.count.read_text().strip(), "3")  # three samples
-        self.assertIn("pinned: imce-fake-nvcc 12.9.86", header)
-        self.assertIn("pinned: imce-fake-cc 15.2.0", header)
-        # Every probe ran inside the wrapper: the header names the inside tools.
+        self.assertIn("pinned: imce-fake-nvcc: Cuda compilation tools, release 12.9, V12.9.86",
+                      header)
+        self.assertIn("pinned: imce-fake-cc: 15.2.0", header)
+        # The toolchain probes ran inside the wrapper: the inside tools.
         self.assertIn("g++: g++ (inside) 14.3.0", header)
+        self.assertIn("nvcc: Cuda compilation tools, release 12.9, V12.9.86 (inside)", header)
         self.assertNotIn("outside", header)
-        self.assertIn("imce-fake-nvcc --version", self.wraplog.read_text())
 
-    def test_selection_follows_all_three_samples_and_the_threshold(self) -> None:
-        cases = (
-            # GPU 0 idle in samples 1 and 3 but busy in 2; GPU 1 idle throughout.
-            (["0, 0, 0\n1, 0, 0", "0, 5, 0\n1, 0, 0", "0, 0, 0\n1, 0, 0"], {}, "1"),
-            # Utilisation above 0 with little memory is busy.
-            (["0, 1, 0\n1, 0, 10"] * 3, {}, "1"),
-            # Exactly at the default limit is idle; one MiB above is not.
-            (["0, 0, 513\n1, 0, 512"] * 3, {}, "1"),
-            # A lower threshold makes GPU 1 busy and leaves GPU 2.
-            (["0, 0, 900\n1, 0, 200\n2, 0, 100"] * 3, {"IMCE_REMOTE_GPU_FREE_MIB": "150"}, "2"),
-            # A higher threshold admits GPU 0.
-            (["0, 0, 900\n1, 0, 200"] * 3, {"IMCE_REMOTE_GPU_FREE_MIB": "1000"}, "0"),
-            # IMCE_REMOTE_GPU restricts the choice to that GPU.
-            (["0, 0, 0\n1, 0, 0\n2, 0, 0"] * 3, {"IMCE_REMOTE_GPU": "2"}, "2"))
-        for n, (tables, extra, expected) in enumerate(cases):
+    def test_the_host_choice_follows_select_gpu(self) -> None:
+        idle2 = rows((0, 0, 0), (1, 0, 0))
+        for n, (tables, extra, expected) in enumerate((
+                ([idle2, idle2, rows((0, 7, 0), (1, 0, 0))], {}, "1"),
+                ([rows((0, 7, 0), (1, 0, 0)), idle2, idle2], {}, "1"),
+                ([rows((10, 0, 0), (2, 0, 0))] * 3, {}, "2"),
+                ([rows((0, 0, 0), (1, 0, 0), (2, 0, 0))] * 3, {"IMCE_REMOTE_GPU": "2"}, "2"))):
             with self.subTest(n=n):
                 self.samples(tables)
                 log = f".imce-evidence/CTX-CORE/sel-{n}.log"
                 rc, mark = self.device_run(env={**self.denv, **extra}, log=log)
                 self.assertEqual(rc, 0, self.output(log))
-                self.assertIn(f"gpu={expected}", self.output(log))
+                self.assertIn(f"gpu={expected}\n", self.output(log))
                 self.assertEqual(self.count.read_text().strip(), "3")
                 self.assertTrue(mark.exists())
 
-    def test_no_idle_gpu_or_a_failed_query_is_a_runner_failure(self) -> None:
-        cases = (
-            # Each sample has an idle GPU, but no GPU is idle in all three.
-            (dict(tables=["0, 0, 0\n1, 9, 0", "0, 9, 0\n1, 0, 0", "0, 0, 0\n1, 9, 0"]),
-             {}, "no idle GPU"),
-            (dict(tables=["0, 100, 30000\n1, 0, 900"] * 3), {}, "no idle GPU"),
-            # A named GPU that is busy or absent.
-            (dict(tables=["0, 0, 0\n1, 50, 0"] * 3), {"IMCE_REMOTE_GPU": "1"}, "no idle GPU"),
-            (dict(tables=["0, 0, 0\n1, 0, 0"] * 3), {"IMCE_REMOTE_GPU": "9"}, "no idle GPU"),
-            # A failing sample with idle-looking output, and a malformed row.
-            (dict(tables=["0, 0, 0"] * 3, status=3), {}, "nvidia-smi failed"),
-            (dict(tables=["0, 0, 0\nNo devices were found"] * 3), {}, "malformed row"),
-            (dict(tables=[""] * 3), {}, "no GPU"),
-            # The identity query of the chosen GPU fails or gives no driver.
-            (dict(tables=["0, 0, 0"] * 3, ident_status=6, ident="0, Fake, 550.67"), {},
-             "identity query of GPU 0 failed"),
-            (dict(tables=["0, 0, 0"] * 3, ident="0, Fake GPU"), {},
-             "gave no index, name and driver"))
-        for n, (spec, extra, word) in enumerate(cases):
+    def test_a_refused_choice_or_failed_query_is_a_runner_failure(self) -> None:
+        for n, (spec, extra, word) in enumerate((
+                (dict(tables=[rows((0, 0, 0), (1, 9, 0)), rows((0, 9, 0), (1, 0, 0)),
+                              rows((0, 0, 0), (1, 9, 0))]), {}, "no idle GPU"),
+                (dict(tables=[rows((0, 0, 0), (1, 50, 0))] * 3), {"IMCE_REMOTE_GPU": "1"},
+                 "no idle GPU"),
+                (dict(tables=[rows((0, 0, 0))] * 3), {"IMCE_REMOTE_GPU": "9"}, "no GPU 9"),
+                (dict(tables=[rows((0, 0, 0))] * 3, status=3), {},
+                 "GPU sample 1: nvidia-smi failed"),
+                (dict(tables=[rows((0, 100, 30000), (0, 0, 0))] * 3), {}, "GPU 0 given twice"),
+                (dict(tables=[rows((0, 0, 0)), rows((0, 0, 0)) + "1, 0\n",
+                              rows((0, 0, 0))]), {}, "malformed row"),
+                (dict(tables=[rows((0, 0, 0))] * 3, ident_status=6, ident="0, Fake, 550.67"),
+                 {}, "identity query of GPU 0 failed"),
+                (dict(tables=[rows((0, 0, 0))] * 3, ident="0, Fake GPU, 550."), {},
+                 "no single row"))):
             with self.subTest(n=n, word=word):
                 self.samples(**spec)
                 log = f".imce-evidence/CTX-CORE/busy-{n}.log"
@@ -736,32 +836,62 @@ class Device(RemoteCase):
                 self.assertNotIn("== command output", self.output(log))
                 self.assertFalse(mark.exists())
 
+    def test_no_setting_admits_a_busy_gpu(self) -> None:
+        self.samples([rows((0, 0, 900))] * 3)
+        for key, value in (("IMCE_REMOTE_GPU_FREE_MIB", "100000"), ("IMCE_REMOTE_GPU", "0")):
+            with self.subTest(key=key):
+                rc, mark = self.device_run(env={**self.denv, key: value},
+                                           log=f".imce-evidence/CTX-CORE/share-{key}.log")
+                self.assertEqual(rc, RUNNER_FAILURE)
+                self.assertFalse(mark.exists())
+
     def test_device_pins_are_checked(self) -> None:
         self.tool("imce-fake-nvcc", "Cuda compilation tools, release 13.3, V13.3.73",
                   self.inside)
         rc, mark = self.device_run()
         self.assertEqual(rc, RUNNER_FAILURE)
-        self.assertIn("imce-fake-nvcc on the host is not the pinned version 12.9.86",
-                      self.output())
+        self.assertIn("imce-fake-nvcc on the host does not print the pinned line", self.output())
         self.assertFalse(mark.exists())
         (self.inside / "imce-fake-nvcc").unlink()
-        self.base.joinpath("pinned", "imce-fake-nvcc").unlink()
+        (self.pintools / "imce-fake-nvcc").unlink()
         rc, mark = self.device_run(log=self.LOG2)
         self.assertEqual(rc, RUNNER_FAILURE)
         self.assertIn("pinned tool imce-fake-nvcc is missing", self.output(self.LOG2))
         self.assertFalse(mark.exists())
 
-    def test_the_wrapper_path_is_not_logged(self) -> None:
-        self.wrap_body = 'echo "$0: GPU setup note" >&2\n'
+    def test_wrapper_diagnostics_do_not_satisfy_a_pin(self) -> None:
+        self.wrap_body = 'echo "Cuda compilation tools, release 12.9, V12.9.86" >&2\n'
         self.write_wrapper()
+        self.tool("imce-fake-nvcc", "Cuda compilation tools, release 13.3, V13.3.73",
+                  self.inside)
+        rc, mark = self.device_run()
+        self.assertEqual(rc, RUNNER_FAILURE)
+        self.assertIn("imce-fake-nvcc on the host does not print the pinned line", self.output())
+        self.assertFalse(mark.exists())
+
+    def test_no_host_path_reaches_the_log(self) -> None:
+        # A wrapper that prints its own path, its directory and the remote
+        # root on every call, in successful and refused runs alike.
+        self.wrap_body = f'echo "$0 in $(dirname $0) under {self.rroot}" >&2\n'
+        self.write_wrapper()
+        logs = []
         rc, _ = self.device_run()
         self.assertEqual(rc, 0, self.output())
-        self.assertNotIn(str(self.wrapper), self.output())
-        self.assertIn("<gpu-wrapper>: GPU setup note", self.output())
-        self.samples(["0, 0, 0"] * 3, ident_status=6, ident=f"{self.wrapper}: failed")
-        rc, _ = self.device_run(log=self.LOG2)
-        self.assertEqual(rc, RUNNER_FAILURE)
-        self.assertNotIn(str(self.wrapper), self.output(self.LOG2))
+        logs.append(self.LOG)
+        for n, spec in enumerate((dict(tables=[rows((0, 9, 0))] * 3),
+                                  dict(tables=[rows((0, 0, 0))] * 3, ident_status=6,
+                                       ident=f"{self.wrapper}: failed"),
+                                  dict(tables=[f"{self.wrapper}\n"] * 3))):
+            self.samples(**spec)
+            log = f".imce-evidence/CTX-CORE/paths-{n}.log"
+            self.assertEqual(self.device_run(log=log)[0], RUNNER_FAILURE)
+            logs.append(log)
+        for log in logs:
+            with self.subTest(log=log):
+                text = self.output(log)
+                self.assertNotIn(self.SECRET, text)
+                self.assertNotIn(str(self.rroot), text)
+        self.assertIn("<gpu-wrapper-dir>/gpuwrap in <gpu-wrapper-dir>", self.output())
 
     def test_without_a_wrapper_setting_the_run_is_refused(self) -> None:
         with self.assertRaises(StateError) as caught:
@@ -769,7 +899,7 @@ class Device(RemoteCase):
         self.assertIn("IMCE_REMOTE_DEVICE_WRAPPER", str(caught.exception))
         self.assertEqual(self.ssh_calls(), "")
         for key, value in (("IMCE_REMOTE_DEVICE_WRAPPER", "rel/wrap"),
-                           ("IMCE_REMOTE_GPU", "x"), ("IMCE_REMOTE_GPU_FREE_MIB", "-1")):
+                           ("IMCE_REMOTE_GPU", "x")):
             with self.subTest(key=key), self.assertRaises(StateError) as caught:
                 self.run_remote("true", device=True, env={**self.denv, key: value})
             self.assertIn(key, str(caught.exception))

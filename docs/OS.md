@@ -451,21 +451,23 @@ run, because the host computes the digest from `HEAD`. Settings come from
 the environment or the untracked `.imce/remote.env` (`IMCE_REMOTE_HOST`,
 `IMCE_REMOTE_ROOT`, `IMCE_REMOTE_PATH`, `IMCE_REMOTE_JOBS`, and for device
 runs `IMCE_REMOTE_DEVICE_WRAPPER`). Nothing host-specific is committed, and
-the log writes the remote root as `<remote>`. Before the command the runner
-checks that every tool pinned in `cmake/toolchain.json` at that commit
-(`host`, and `device` for a device run) reports its pinned version, and
-fails (exit 255) otherwise, so no record carries another toolchain. A run
-that must reproduce other compiler flags (the CI image's
-`-march=x86-64-v3`) passes them with `--configure-env CXXFLAGS=…` to a
-command of plain words joined by `&&` whose every CMake configuration has
-`--fresh`; the header names them and the record's `--config` says so.
-Device runs also execute on the test host (M1 layer-end change): `remote
-run --device` runs the command and the header probes inside the host's
-GPU wrapper on the lowest-numbered GPU idle in three samples (restricted
-to `IMCE_REMOTE_GPU` when set) and refuses to share a busy one; the
-header names the GPU and its driver. A
-claim taken this way names the environment of its evidence (for example
-"on the remote test host", and for device evidence the recorded GPU).
+the log writes the remote root as `<remote>`. Before the command the
+runner runs each tool pinned in `cmake/toolchain.json` at that commit
+(`host`, and `device` for a device run) with its pinned probe arguments,
+and fails (exit 255) unless the tool's standard output holds the pinned
+line exactly, so no record carries another toolchain. `--configure-env
+CXXFLAGS=…` exports compiler flags to the command (for the CI image's
+`-march=x86-64-v3`) and the header names them; what the command does with
+them is the command's business (CMake reads them only for a new cache, so
+such a round configures with `--fresh`), and the record's `--config` says
+so. Device runs also execute on the test host (M1 layer-end change):
+`remote run --device` runs the command and the toolchain probes inside the
+host's GPU wrapper, takes three samples of every GPU and runs on the
+lowest-numbered GPU idle in all three (utilisation 0, at most 512 MiB in
+use; restricted to `IMCE_REMOTE_GPU` when set), and fails when none is: it
+never shares a busy GPU. The header names the GPU and its driver. A claim
+taken this way names the environment of its evidence (for example "on the
+remote test host", and for device evidence the recorded GPU).
 
 **Builds and tests run one at a time** on the machine. Sessions may write
 code in parallel, but with more than one lane a session does not run a
