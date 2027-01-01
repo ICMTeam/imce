@@ -1,0 +1,39 @@
+kind: Evidence
+id: EVD-OS-REVIEW-156
+type: review
+by: codex
+verdict: pass
+commit: 83b988da56c7e59fd0f4da445f81971dd601536d
+command: tools/imce-os review CTX-OS --notes notes/CTX-OS.md
+recorded_at: '2027-01-01T13:48:56+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-83b988d.md
+  sha256: 26497ca38eaaabf10fcc3efc2cffa76c113213faff03bc805bc9042944355871
+tested_inputs:
+  .claude/skills/imce-dev: 6487ade5403459249f151d17c1e784f02060cc4d1c5fd27c51a9c29db1436f83
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  docs/OS.md: 5633cf66dc40871d69c0fed0a3ca8f5bb44b996a800787edd2b280629dcea9f3
+  docs/PLAN.md: bbb519769c20b35a1c190c3d30c2db6b9ebe953707ffaed96d0cd903b3e4a93e
+  docs/architecture/README.md: d2b07ded1ce8e5cde1dd14dc11ca8e7e03aa55b9978844046ebcd8feb1b048fb
+  docs/architecture/modules.csv: 00061c2de27b106cf68eeb618c9f4ce6bdd2ee9d9dda6ff949f868d197ef438c
+  docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
+  tests/os: b1fd5139f2cebd7157f5bc7af2e970e0be6b6e7d0744549b9a5ac6c938bf1116
+  tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: c4f59f9290965d533c7dde16e09b534e58afb54e7ba034f33d4004b9ff901559
+supports:
+- CLM-OS-CI
+- CLM-OS-REFUSALS
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+  CLM-OS-REFUSALS: 29566a11b0fc9966ec9d798f1ddcaa269c5256f432e9bbd7dde7155f18e4f36a
+  CLM-OS-VALID: 231633f0313fc6db5f926bd6699373fcf9b41423a92d637c3d8409cc9af4bfc7
+input_exports: {}
+subject: dfc34a4eed05686dd7772c2af1d5ce692279fa70c4422b4b31d483a1d7e3428b
