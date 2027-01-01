@@ -31,7 +31,9 @@ jobs:
   cpu:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    # A cold clang-debug build and test took close to 30 minutes (M1 layer
+    # end); a cancelled job is a defect, not a result, so the cap leaves room.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -41,8 +43,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Doxygen
-        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen
+      - name: Doxygen and HDF5
+        # libhdf5-dev: the serial HDF5 C library of docs/dependencies.json
+        # (IMCE_WITH_HDF5), the package name the test host installs.
+        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen libhdf5-dev
       - name: Toolchain
         run: |
           g++-15 --version
@@ -50,6 +54,7 @@ jobs:
           clang-format-21 --version
           clang-tidy-21 --version
           doxygen --version
+          dpkg-query -W -f='libhdf5-dev ${Version}\n' libhdf5-dev
           cmake --version
           ninja --version
       - name: Configure
@@ -62,27 +67,37 @@ jobs:
   once:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    # A cold clang-tidy pass over every translation unit took close to the
+    # earlier 60-minute cap; the cache below makes later runs short.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Doxygen
-        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen
+      - name: Doxygen and HDF5
+        # libhdf5-dev: the serial HDF5 C library of docs/dependencies.json
+        # (IMCE_WITH_HDF5), the package name the test host installs.
+        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen libhdf5-dev
       - name: Toolchain
         run: |
           g++-15 --version
           clang-format-21 --version
           clang-tidy-21 --version
           doxygen --version
+          dpkg-query -W -f='libhdf5-dev ${Version}\n' libhdf5-dev
           cmake --version
           ninja --version
       # clang-tidy passes are content-addressed (cmake/ImceCheckTidy.cmake):
       # a restored entry counts only for a file whose compile command, file
-      # and headers have exactly the recorded content.
-      - name: clang-tidy cache
-        uses: actions/cache@v4
+      # and headers have exactly the recorded content, and the key of an
+      # entry includes the clang-tidy version and .clang-tidy. Only passes are
+      # stored, so a failing file is analysed again. Restore and save are
+      # separate steps, and the save runs also when a step failed or the job
+      # was cancelled at its time limit, so the passes a long run completed
+      # are kept for the next run and cannot hide a failure.
+      - name: clang-tidy cache (restore)
+        uses: actions/cache/restore@v4
         with:
           path: build/gcc-debug/imce_tidy_cache/pass
           key: imce-tidy-${{ github.sha }}
@@ -93,3 +108,9 @@ jobs:
         run: cmake --build --preset gcc-debug
       - name: Test
         run: ctest --preset once -j "$(nproc)"
+      - name: clang-tidy cache (save)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: build/gcc-debug/imce_tidy_cache/pass
+          key: imce-tidy-${{ github.sha }}-${{ github.run_attempt }}
