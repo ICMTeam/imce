@@ -12,7 +12,7 @@
 #   CUDA 12's math header and glibc 2.41 or later declare six functions
 #   differently (see the header);
 # - refuses, once CMake has completed its determination of the CUDA
-#   compiler (in CMake 4.4.4, the pinned version: its identification and
+#   compiler (in CMake 4.4.4 and 4.5.1, read from their modules: its identification and
 #   the extraction of the compiler's implicit information), a compiler that
 #   CMake determined as another compiler than NVIDIA's nvcc or as a CUDA of
 #   another major than the pinned nvcc in cmake/toolchain.json

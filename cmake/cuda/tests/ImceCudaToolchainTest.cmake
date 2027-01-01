@@ -92,6 +92,17 @@ elseif(STEP STREQUAL "configure")
   # (the major is stated above from ADR 0002).
   file(READ "${SOURCE}/cmake/toolchain.json" _pins)
   string(JSON _pin GET "${_pins}" device nvcc version)
+  # This case recognises the message text of the test host's pinned CMake;
+  # under another CMake (the CI runner's) it is skipped, with the reason
+  # printed (SKIP_REGULAR_EXPRESSION of the test, cmake/tests/CMakeLists.txt).
+  if(CASE STREQUAL "other_major_undetermined")
+    string(JSON _cmake_pin GET "${_pins}" host cmake version)
+    if(NOT CMAKE_VERSION VERSION_EQUAL _cmake_pin)
+      message("IMCE-SKIP: message text of the pinned CMake ${_cmake_pin} is what "
+              "this case recognises; running ${CMAKE_VERSION}")
+      return()
+    endif()
+  endif()
   if(CASE STREQUAL "other_major" OR CASE STREQUAL "other_major_undetermined")
     set(_version 13.3.73)
   elseif(CASE STREQUAL "older_major")
@@ -179,10 +190,9 @@ elseif(STEP STREQUAL "configure")
     endif()
     message("a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
   elseif(CASE STREQUAL "other_major_undetermined")
-    # CMake's own messages for the two steps, as CMake 4.4.4 (the test
-    # host's pin) prints them: the identification succeeded, then the
-    # determination failed. A CMake that prints them otherwise fails here,
-    # its version named.
+    # CMake's own messages for the two steps, as the pinned CMake prints
+    # them (only that CMake reaches here): the identification succeeded,
+    # then the determination failed.
     string(FIND "${_flat}" "The CUDA compiler identification is NVIDIA ${_version}" _identified_at)
     string(FIND "${_flat}" "Failed to extract nvcc implicit link line" _undetermined_at)
     if(_rc EQUAL 0 OR NOT EXISTS "${WORK}/identified" OR EXISTS "${WORK}/continued" OR

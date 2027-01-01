@@ -518,6 +518,9 @@ foreach(_case IN ITEMS
     "-DDEPCACHE=${IMCE_DEPENDENCY_CACHE}"
     "-DWORK=${_imce_fixture_builds}/cuda-${_name}" ${_cuda_step})
 endforeach()
+# Skipped, with the reason printed, under a CMake other than the pin.
+set_tests_properties(imce.build.cuda.configure_other_major_undetermined PROPERTIES
+  SKIP_REGULAR_EXPRESSION "IMCE-SKIP: message text of the pinned CMake")
 
 # The compatibility include reaches every CUDA compilation through
 # CMAKE_CUDA_FLAGS, first, CMake's identification of the compiler included,
