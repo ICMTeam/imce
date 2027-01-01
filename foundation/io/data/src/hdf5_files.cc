@@ -6,27 +6,28 @@
 #include "imce/foundation/io/data/hdf5_files.h"
 
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
-#include <new>
 #include <span>
-#include <stdexcept>
-#include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/io/data/container.h"
-#include "imce/foundation/io/file.h"
 
 #ifdef IMCE_WITH_HDF5
 #include <hdf5.h>
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cstring>
+#include <new>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include "imce/foundation/io/file.h"
 #endif
 
 namespace imce {
