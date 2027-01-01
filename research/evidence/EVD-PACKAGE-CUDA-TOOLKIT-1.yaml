@@ -1,0 +1,47 @@
+kind: Evidence
+id: EVD-PACKAGE-CUDA-TOOLKIT-1
+type: test
+by: claude
+verdict: pass
+commit: c9041e73b9e155212e80e9ae05e66aa1405a4ef3
+command: rm -rf build/imce-cuda && cmake --preset imce-cuda --fresh -DIMCE_DEPENDENCY_OFFLINE=ON
+  && cmake --build --preset imce-cuda --parallel 32 && ctest --preset imce-cuda
+  -L '^package$' -j 16
+recorded_at: '2027-01-01T21:08:33+00:00'
+sources:
+- path: .imce-evidence/CTX-F-PACKAGE/evd-package-cuda-toolkit-1-01020504
+  sha256: 0c8abc8d40dd75022cc180298cf0ff903d5cc39f6a48dbd54555637bee6c2ad5
+  size: 61421
+  excerpt: "Test project <remote>/work/build/imce-cuda\n 1/13 Test #648: imce.package.install\
+    \ .............   Passed   14.48 sec\n 2/13 Test #649: imce.package.old_route\
+    \ ...........   Passed   13.03 sec\n 3/13 Test #650: imce.package.find_package\
+    \ ........   Passed    3.22 sec\n 4/13 Test #651: imce.package.subdirectory\
+    \ ........   Passed   17.89 sec\n 5/13 Test #652: imce.package.components ..........\
+    \   Passed    5.79 sec\n 6/13 Test #653: imce.package.fftw ................\
+    \   Passed    0.75 sec\n 7/13 Test #654: imce.package.headers .............\
+    \   Passed    7.78 sec\n 8/13 Test #655: imce.package.symbols .............\
+    \   Passed    0.10 sec\n 9/13 Test #656: imce.package.presets .............\
+    \   Passed    6.37 sec\n10/13 Test #657: imce.package.suppressions ........\
+    \   Passed    0.53 sec\n11/13 Test #658: imce.package.headers_refused .....\
+    \   Passed    0.02 sec\n12/13 Test #659: imce.package.symbols_refused .....\
+    \   Passed    0.12 sec\n13/13 Test #660: imce.package.cuda_install ........\
+    \   Passed   20.99 sec\n100% tests passed out of 13\nLabel Time Summary:\npackage\
+    \    =  91.09 sec*proc (13 tests)\nTotal Test time (real) =  91.11 sec\n== imce-os\
+    \ remote 7b3625a5bfe4562ca08a9a98a3fc8e9f exit 0\n== imce-os remote: exit status\
+    \ 0, inputs digest 2d17c423add8554c0c39801b936546fe09f12ce7d4b729d6ed552a3d3283f0c7\
+    \ on the host before and after"
+tested_inputs:
+  cmake/package: 2089507955781773eaf9aa358fba98637511f19ae938f3e5ad595111d47d93ef
+  research/interfaces/package.json: 1163817b5830353baa131c274471b9e6ef767a7e8c31d5eb91e5046eb75c1b52
+  tests/package: 8c244696d297c6f3e022049e71b939d161432325322260240ae6fe5aaf988724
+supports:
+- CLM-PACKAGE-INSTALL
+- CLM-PACKAGE-PRESETS
+claim_specs:
+  CLM-PACKAGE-INSTALL: d3afeb695658e81db47754f21162a0f0fdc9eebf8fa8179b950e0eba0cc8b561
+  CLM-PACKAGE-PRESETS: d5222036e368e93ae8a576efd6c87968c47af7579c6a8835b33e9c4baa026e38
+config: cuda-12.9-toolkit-imce-cuda
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+  CTX-ARCH-TESTS: fc091fda246b73c2e83302a26c2cbf3f7d92c63b659a5b6ba479c5763c20c2fa
+subject: f9ff30b8c7656d7095cca0c861e2c0262ffbd9f3def7eaaded788dcb37cce474
