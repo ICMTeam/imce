@@ -5,15 +5,19 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "claim": "6813776db81875716fc5d9f63a6f3a995a0ab7a7b91965807f6b16f9bf1843c5",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "claim": "9ad67ec1feb69ee2d7679601924b01916decb73c9b8595485b77443bc799b6ef",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -23,11 +27,80 @@
       "retired_failures": [
         {
           "failure": "EVD-BUILD-CI-6",
-          "reason": "EVD-BUILD-CI-6 ran the build workflow's cpu jobs over the cpu-debug and cpu-release presets (push and pull_request events), which P10 replaced by the compiler-named presets (jobs gcc-debug, gcc-release, clang-debug, clang-release and once); the command can no longer run. EVD-BUILD-CI-109 records the replacement workflow on the content of the 2026-12-23 tidy-jobs repair, on the same claim, including the tidy fixture imce.build.tidy.fixture_fails.header that failed in EVD-BUILD-CI-6 (EVD-BUILD-CI-58 recorded it on the content before that repair).",
-          "successor": "EVD-BUILD-CI-109"
+          "reason": "EVD-BUILD-CI-6 ran the build workflow's cpu jobs over the cpu-debug and cpu-release presets (push and pull_request events), which P10 replaced by the compiler-named presets (jobs gcc-debug, gcc-release, clang-debug, clang-release and once); the command can no longer run. EVD-BUILD-CI-109 records the replacement workflow on the content of the 2026-12-23 tidy-jobs repair, on the same claim, including the tidy fixture imce.build.tidy.fixture_fails.header that failed in EVD-BUILD-CI-6 (EVD-BUILD-CI-58 recorded it on the content before that repair). EVD-BUILD-CI-110 records the same workflow on the content of the 2027-01-01 M1 layer end and is the successor now.",
+          "successor": "EVD-BUILD-CI-110"
+        },
+        {
+          "failure": "EVD-BUILD-WERROR-CONTROL-6",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed record configured a GCC debug tree with IMCE_WARNINGS_AS_ERRORS=OFF and required imce.build.werror.fixture_fails to fail; the successor does exactly that with the gcc-debug preset (g++-15, debug), and its output (--output-on-failure) shows exactly that one test run and failed, the unused-variable warning, and ImceExpect reporting that the command succeeded.",
+          "successor": "EVD-BUILD-WERROR-CONTROL-112"
+        },
+        {
+          "failure": "EVD-BUILD-A1-GCC-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-RELEASE-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-release with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-RELEASE-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-GCC-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
         }
       ],
       "statement": "CI builds and tests the CPU presets gcc-debug, gcc-release, clang-debug and clang-release (GCC 15 and Clang 21), with compiler warnings treated as errors, and runs the tests labelled once or docs once, on the gcc-debug tree (clang-tidy analyses that tree's compilation database); the layering check runs in every configuration. CTest runs clang-format, clang-tidy and SPDX checks over the repository's files (whether the repository passes them at a commit is shown by that commit's whole-tree run, not by this claim), and the tests include, for each of these three checks and for the warnings-as-errors policy, a deliberately failing fixture that must exist and must fail with the check's own diagnostic, next to a passing control. The format and SPDX checks select files by name from Git's listing (tracked and non-ignored untracked files), leaving out the OS bookkeeping (research/evidence, research/runs, research/glue, research/lifecycle, research/claims, docs/STATUS.md) before any name is examined, and the directories cmake/asc (the vendored files, which imce.build.vendored compares byte for byte with their pinned upstream hashes) and cmake/fixtures (the fixtures and controls, which the fixture tests use explicitly); format selects .h, .cc and .cu files, SPDX those and .cmake, .py, .sh and .m files, files named CMakeLists.txt, and extensionless files whose first line starts with #!. The tidy check selects the .cc files of the same listing that are in the preset's compilation database, and the generated umbrella link probes; a stand-alone project's source is checked by that project. The listing works only in a Git work tree, and the tests include cases in which it refuses a root or name it cannot carry exactly and in which it fails when a listing stage fails. The claim is what these tests show in the environment of the recorded runs, including the recorded CI run; it is not a proof that no file escapes the checks (for example through a crafted name, root or content).",
+      "status": "verified"
+    },
+    "CLM-BUILD-CUDA": {
+      "acceptance": "A6",
+      "input_hashes": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "claim": "82e0ab638122cd110e8a3acb1c0ea343762e2ce6b7e5299a4ce80b3fd27b0cd4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
+      },
+      "retired_failures": [
+        {
+          "failure": "EVD-BUILD-CUDA-DEBUG-1",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The command now removes the preset tree first; EVD-BUILD-CUDA-DEBUG-1 was recorded fail by a wrong pass pattern on an exit-0 full build; -3 is the same toolkit build on the current claim specification.",
+          "successor": "EVD-BUILD-CUDA-DEBUG-3"
+        },
+        {
+          "failure": "EVD-BUILD-CUDA-RELEASE-1",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The command now removes the preset tree first; EVD-BUILD-CUDA-RELEASE-1 was recorded fail by a wrong pass pattern on an exit-0 full build; -3 is the same toolkit build with the four CUDA providers on the current claim specification.",
+          "successor": "EVD-BUILD-CUDA-RELEASE-3"
+        }
+      ],
+      "statement": "Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-release set the device host compiler that cmake/toolchain.json pins (g++-14) as CMAKE_CUDA_HOST_COMPILER and keep g++-15 as the C++ compiler. With IMCE_RUNTIME_CUDA on, the root CMakeLists.txt (through cmake/cuda/ImceCudaToolchain.cmake, imce_cuda_setup(), on every such configure) sets, before any layer enables CUDA, CMAKE_CUDA_FLAGS to -Xcompiler=-include,cmake/cuda/imce_cuda12_glibc_compat.h followed by the user's CUDA flags, so every CUDA compilation, CMake's identification of the CUDA compiler included, has the header force-included; and names cmake/cuda/ImceCudaCheck.cmake as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, which CMake includes once it has completed its determination of the CUDA compiler and before it tests it: the first point at which IMCE code runs after that determination. Any value CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA already has (a user's cache entry or variable, even one naming ImceCudaCheck.cmake) is refused by name (\"the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA itself\"), not chained.\n\nMajor check, on what CMake determined (CMAKE_CUDA_COMPILER_ID and CMAKE_CUDA_COMPILER_VERSION), against the major of device.nvcc in cmake/toolchain.json (12):\n\n| Once CMake has completed its CUDA compiler determination, it found | Configure |\n|---|---|\n| NVIDIA nvcc of another major (or another compiler) | fails with \"the CUDA build needs CUDA 12 (cmake/toolchain.json, <pinned version>); CMake identified <id> <version> (<compiler>)\" |\n| NVIDIA nvcc of major 12 | continues |\n\nWhen CMake cannot complete that determination (for example a toolkit that rejects the host compiler), its own error ends the configure; an IMCE diagnostic in that case is not claimed.\n\nTests, on the production path: imce.build.cuda.configure_other_major, _older_major and _pinned_major configure the repository's root with IMCE_RUNTIME_CUDA on and a fake nvcc that CMake identifies and determines (a toolkit tree whose nvcc prints nvcc's version and toolkit lines and compiles CMake's identification source, and only that source, with the C++ compiler and the macros nvcc of that version defines, printing the implicit information of nvcc's verbose output; any other invocation fails): for 13.3.73 and 11.8.89 the configuration fails, before CMake tests the compiler, with the whole diagnostic (pinned version read from cmake/toolchain.json, the identified version and the fake's path, compared as a literal text); for 12.9.86 it passes the check and reaches CMake's test of the compiler, with no IMCE diagnostic. imce.build.cuda.configure_other_major_undetermined uses the 13.3.73 fake without the implicit link line: CMake identifies it but cannot complete its determination, and the configuration fails before CMake tests the compiler without the IMCE diagnostic; the test requires CMake's messages for both steps as the pinned CMake (host.cmake in cmake/toolchain.json, 4.4.4) prints them (\"The CUDA compiler identification is NVIDIA 13.3.73\", then \"Failed to extract nvcc implicit link line\"). Under any CMake other than the pin it is skipped by construction, printing \"message text of the pinned CMake <pin> is what this case recognises; running <version>\" (SKIP_REGULAR_EXPRESSION, listed as skipped by ctest): it runs, and is evidence, only in the recorded rounds on the test host. The other cases do not depend on CMake's message text. In EVD-BUILD-CI-110 the once job, the only CI job that selects these cases, ran the CMake version its log states (4.5.2); there the undetermined case was skipped with that reason, and configure_other_major, configure_older_major, configure_pinned_major, both override cases and imce.build.cuda.flags passed. imce.build.cuda.configure_user_override and _user_override_same show a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, naming another file or ImceCudaCheck.cmake itself, refused by name before the identification. imce.build.cuda.flags shows the CUDA flags set to the include alone, to the include followed by CUDAFLAGS, and to the include followed by an existing cache entry (which takes precedence over CUDAFLAGS).\n\nCompatibility header. In the recorded runs imce.build.cuda.compat_inert shows, with the build's C++ compiler, that the header force-included into a host translation unit defines no macro (the macro listing, -dM -E, of a unit including <features.h> and <math.h> is the same, as a sorted list of lines, with and without it; its include guard lies inside the nvcc condition) and, in a host program, that none of sinpi, sinpif, cospi, cospif, rsqrt and rsqrtf is a macro, each is addressable as a function of its declared type, and they keep their exact values (sinpi(0.5) = 1, sinpif(0.5) = 1, cospi(1) = -1, cospif(1) = -1, rsqrt(4) = 0.5, rsqrtf(4) = 0.5 through the addresses; sinpi, cospi, rsqrt and sinpif also called directly).\n\nCUDA builds. CUDA builds of the tree configured from cuda-gcc-debug and from cuda-gcc-release with the pinned toolkit on the remote test host configure and compile every CUDA translation unit, the one from cuda-gcc-release with the four CUDA providers on (cuBLAS, cuSOLVER, cuSPARSE and cuFFT); they run in the runner's toolkit mode (remote run --toolkit: the pinned toolkit through the host's GPU wrapper, no GPU visible to the command), configure and build only, with no test run; what the device code computes is claimed by the nodes that own it.",
       "status": "verified"
     },
     "CLM-BUILD-FAST": {
@@ -35,22 +108,26 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "claim": "18adb04fb222fe6e063a7d536e9fc28cf08b479069ad718f19497fd0bc3c2cb4",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "claim": "0d5854ef4f1e63fcddfcf44370468b89bfb9eb7da4eda65e018127c4c24522ca",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
       },
-      "statement": "On the 16-core development machine each of the presets gcc-debug, gcc-release, clang-debug and clang-release configured, built and ran its per-configuration tests (ctest --preset P -j 16) in at most 15 minutes, and ctest --preset once -j 16 on the gcc-debug tree, configured with IMCE_TIDY_JOBS=4 in the environment, took at most 15 minutes with the clang-tidy cache of a recorded run on the same content (the recorded runs give the times, that of the run with an empty cache included). imce.build.tidy runs one clang-tidy process per file through Ninja, at most IMCE_TIDY_JOBS at once (the default of a new cache entry is the environment variable IMCE_TIDY_JOBS when it is set, else the logical cores; a value that is not a whole number from 1 to 9999, in the environment or the cache, stops the configuration with a message, and an existing entry is kept), and keys a cached pass on the clang-tidy version, .clang-tidy, the file's compile entries and the path and content of every file they read as Clang's preprocessor finds them at the time of the check (clang-scan-deps of clang-tidy's LLVM release; without it every file is analysed). imce.build.tidy.cache shows a pass reused only for identical inputs: a change to the source or to an included header, a header newly included, a header shadowing another, a header found by __has_include, a header included only for Clang in a GCC tree and one of two headers whose names a lossy identifier would merge are each analysed again, a failure is analysed again with the same inputs, other compile flags are analysed again, and a change to .clang-tidy or to the compilation database made while the check runs does not reach the analysis, which uses copies of the inputs of the key. imce.build.tidy.jobs shows that default (the logical cores, 1, 3 and 9999 taken; the empty string, 0, -2, +3, 03, 3.0, blanks around 3, abc, 1e3, 3,4 and 10000 refused; an existing entry kept; -DIMCE_TIDY_JOBS winning), that with a limit of 1, 2 and 3 the most clang-tidy analyses running at once of six equals the limit while the exit status and the diagnostics stay the same, and that the configured tree's imce.build.tidy runs with its cached value. The test presets named by compiler leave out the labels once and docs, and the test preset once runs exactly those (cpu-debug and cpu-release run every test); the layering check, the link probes and the architecture tests run in every configuration. CTX-BUILD's tests that do not depend on compiler or build type carry the label once; tests of other nodes keep their labels. The presets set cmake/imce-ninja as the make program, which runs Ninja under an exclusive lock per build directory and lets Ninja's own nested calls through (imce.build.ninja_lock), and the fixture projects and listing work trees CTX-BUILD's tests make at run time inside the build tree lie below <build>/cmake/tests/fixtures, which the layering check does not search (the listing cases that need a tree outside any Git work tree make it under /tmp; imce.build.tidy keeps its cache, analysis database and generated Ninja file in <build>/imce_tidy_cache, which holds no symbolic link), so the recorded runs pass under ctest -j 16. The presets are named gcc-, clang- and cuda-gcc- with debug or release, each in build/<preset> (cpu-debug and cpu-release, which take CXX, in build/<preset>-<CXX>), and set IMCE_DEPENDENCY_CACHE to $HOME/.cache/imce/dependencies and IMCE_REQUIRE_DOXYGEN to ON; ccache or sccache launches the compilers when installed. The CI workflow installs Doxygen, and its jobs finished within their time limits in the recorded run. The claim is what the recorded runs show; it is not a bound for other machines or loads.",
+      "statement": "The recorded rounds on the test host give the time of each of the presets gcc-debug, gcc-release, clang-debug and clang-release configured, built and tested (ctest --preset P -j 16), and of ctest --preset once on the gcc-debug tree with the clang-tidy cache emptied first and then warm (the same command without the removal); in the cited records the warm once run is shorter than the one with the emptied cache. No wall-time bound is stated: the earlier 15-minute bound was stated for the 16-core development machine, which no longer runs test rounds (user rule of 2026-12-27), and a bound on a shared host is not a property of the code. imce.build.tidy runs one clang-tidy process per file through Ninja, at most IMCE_TIDY_JOBS at once (the default of a new cache entry is the environment variable IMCE_TIDY_JOBS when it is set, else the logical cores; a value that is not a whole number from 1 to 9999, in the environment or the cache, stops the configuration with a message, and an existing entry is kept), and keys a cached pass on the clang-tidy version, .clang-tidy, the file's compile entries and the path and content of every file they read as Clang's preprocessor finds them at the time of the check (clang-scan-deps of clang-tidy's LLVM release; without it every file is analysed). imce.build.tidy.cache shows a pass reused only for identical inputs: a change to the source or to an included header, a header newly included, a header shadowing another, a header found by __has_include, a header included only for Clang in a GCC tree and one of two headers whose names a lossy identifier would merge are each analysed again, a failure is analysed again with the same inputs, other compile flags are analysed again, and a change to .clang-tidy or to the compilation database made while the check runs does not reach the analysis, which uses copies of the inputs of the key. imce.build.tidy.jobs shows that default (the logical cores, 1, 3 and 9999 taken; the empty string, 0, -2, +3, 03, 3.0, blanks around 3, abc, 1e3, 3,4 and 10000 refused; an existing entry kept; -DIMCE_TIDY_JOBS winning), that with a limit of 1, 2 and 3 the most clang-tidy analyses running at once of six equals the limit while the exit status and the diagnostics stay the same, and that the configured tree's imce.build.tidy runs with its cached value. The test presets named by compiler leave out the labels once and docs, and the test preset once runs exactly those (cpu-debug and cpu-release run every test); the layering check, the link probes and the architecture tests run in every configuration. CTX-BUILD's tests that do not depend on compiler or build type carry the label once; tests of other nodes keep their labels. The presets set cmake/imce-ninja as the make program, which runs Ninja under an exclusive lock per build directory and lets Ninja's own nested calls through (imce.build.ninja_lock), and the fixture projects and listing work trees CTX-BUILD's tests make at run time inside the build tree lie below <build>/cmake/tests/fixtures, which the layering check does not search (the listing cases that need a tree outside any Git work tree make it under /tmp; imce.build.tidy keeps its cache, analysis database and generated Ninja file in <build>/imce_tidy_cache, which holds no symbolic link), so the recorded runs pass under ctest -j 16. The presets are named gcc-, clang- and cuda-gcc- with debug or release, each in build/<preset> (cpu-debug and cpu-release, which take CXX, in build/<preset>-<CXX>), and set IMCE_DEPENDENCY_CACHE to $HOME/.cache/imce/dependencies and IMCE_REQUIRE_DOXYGEN to ON; ccache or sccache launches the compilers when installed. The CI workflow installs Doxygen, and its jobs finished within their time limits in the recorded run. The claim is what the recorded runs show; it is not a bound for other machines or loads.",
       "status": "verified"
     },
     "CLM-BUILD-LAYERS": {
@@ -58,21 +135,57 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "claim": "a1e38917c94647bee93bfa1e5e1e3a0fbd1af1b38168f1b3f46d5c9494adc4d9",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "claim": "c9b6077572ee3240c51cf9c4d1f3461bef2ec045756dd6bac27985c6343ccafb",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
       },
+      "retired_failures": [
+        {
+          "failure": "EVD-BUILD-CMAKE325-26",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text configured cpu-debug with g++-15 under CMake 3.25.2, built it and ran the layering tests; the successor runs CMake 3.25.2 (its output starts with cmake-3.25 --version), the same preset and compiler, the build and ctest -R ^imce[.]build[.]layering, in a literally runnable text.",
+          "successor": "EVD-BUILD-CMAKE325-107"
+        },
+        {
+          "failure": "EVD-BUILD-A1-GCC-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-RELEASE-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-release with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-RELEASE-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-GCC-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
+        }
+      ],
       "statement": "The targets imce_foundation, imce_kernels, imce_solvers and imce_engine exist in this order. ctest imce.build.layering reads CMake's resolved target graph (file-API codemodel) for each layer, its link probe, its static, shared, module and object consumer probes and every helper target their dependencies reach, and fails on a dependency on a target of a higher layer (its consumer probes included), an include directory or source file in a higher layer's directories, a source the target links but does not compile that is named as an object file or library, unless it is an artifact the codemodel lists (such as the objects of an OBJECT library) of a target in the layer's closure or of a lower layer, named by its own path with no symbolic link on its way (above the build root aside; where CMake puts other object files is not relied on), an include directory from which symbolic links lead into them, a link library that is a higher layer's artifact or an artifact reached through a symbolic link (a link of the version-link shape described below aside), a link library named as an artifact's versioned file (libx.so.N for the artifact libx.so) that is not the very file the artifact's own link chain ends at (a missing one only while the artifact is not built either), a run-path directory (-rpath, -rpath-link, $ORIGIN resolved against the target's artifact) inside a higher layer's directories, or inside the project without an artifact of the layer's closure or a lower layer, any raw compile, link or archive argument outside a flag allowlist that cannot name a file, directory or library, or a missing layer. It checks what the target graph records, not what the toolchain executes: #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT and similar), the inputs of custom commands and of configure-time copies (configure_file), and the changes custom commands or build steps make to the filesystem, the contents of link libraries outside the project (which may be linker scripts), the contents of a source a target links without compiling whose name is not that of an object file or library (such as a linker script marked EXTERNAL_OBJECT), which file the dynamic loader picks for a needed library name at run time (other libraries in a run-path directory, glibc-hwcaps) and usage requirements that depend on the consumer (evaluated for the probes only) are not inspected; precompiled headers, any name, path or argument the check inspects that holds '[', ']' or ';', any path that holds '\\', any path or raw argument that holds a character the shell may expand (* ? ` $ ~ { } quotes ! # & | < > ( ), apart from CMake's own $ORIGIN run path), any directory below an include directory that the check cannot list, a sysroot, and an include directory outside the directories of the layer and those below it, or a link library outside the project, that does not exist when the check runs are refused. For every target of the project, inspected or not, a build directory outside the build tree and an artifact written through a symbolic link are refused, and so is any symbolic link in the build tree, except links of the shape CMake gives version links on a shared library or an executable the codemodel lists (libx.so[.N...] -> libx.so.N... for a shared library, x -> x-N... for an executable), to a file beside them that is no target's artifact (the codemodel does not record VERSION or SOVERSION, so whether CMake itself made such a link is not checked; the file it leads to, being no target's artifact, is only written by a custom command or build step, whose contents are not inspected); only the directory where the project's own tests build their fixture projects (cmake/tests/fixtures below the build root) is not searched, and a target of the project built inside it or writing its artifact there is refused; a CMakeCache.txt elsewhere hides nothing. Two targets whose artifacts are one file (the same real directory and name, or the same file once every link is followed) are refused. These rules hold as well when the build root is reached through a symbolic link: the tree is searched from its real path, and artifacts are matched by their real directories as well as by the spelling the codemodel gives. Each layer adds modules at any depth by their CMakeLists.txt, also on an incremental build, with test names qualified by module path, and reaches their headers through a generated umbrella, without edits to CTX-BUILD files. The codemodel judged is the one the build used: the first build of a tree configures once more before it compiles, so the tree is built from a configuration that wrote the codemodel; a built tree without one (the check then has to configure after the build) and a codemodel reply older than build.ninja are refused.",
       "status": "verified"
     },
@@ -81,21 +194,52 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "claim": "671f47155f145f33402b3d47caff3af4ef5ab40a690232965c1f5e1cdc699a0f",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "claim": "e2ae303e9ca787655455c9ec6e5efc7303e6bcecb6da370cf4bb6711e43afd0d",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
       },
+      "retired_failures": [
+        {
+          "failure": "EVD-BUILD-A1-GCC-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-RELEASE-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-release with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-RELEASE-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-GCC-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
+        }
+      ],
       "statement": "cmake/asc is the asc-cmake 0.1.0 allowlist at 8a7dcba byte for byte, and NOTICE attributes it.",
       "status": "verified"
     },
@@ -104,45 +248,85 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "claim": "7f2a5602b159d39c434b8f99e02fc77ef15bf67807ec22298ee285d375e7d1a9",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "claim": "3c079e60522ef776dee3a80c5db610ef5dc808ba71a294f7cfbc91544d6c6d5b",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
       },
+      "retired_failures": [
+        {
+          "failure": "EVD-BUILD-CMAKE325-26",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text configured cpu-debug with g++-15 under CMake 3.25.2, built it and ran the layering tests; the successor runs CMake 3.25.2 (its output starts with cmake-3.25 --version), the same preset and compiler, the build and ctest -R ^imce[.]build[.]layering, in a literally runnable text.",
+          "successor": "EVD-BUILD-CMAKE325-107"
+        },
+        {
+          "failure": "EVD-BUILD-A1-GCC-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-RELEASE-CLANG-69",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-release with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-RELEASE-CLANG-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-GCC-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh, offline, --parallel 32, -j 16).",
+          "successor": "EVD-BUILD-CPU-DEBUG-GCC-1"
+        },
+        {
+          "failure": "EVD-BUILD-A1-CLANG-81",
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and ran its whole suite; the successor runs the same preset, compiler and full suite.",
+          "successor": "EVD-BUILD-CPU-DEBUG-CLANG-1"
+        }
+      ],
       "statement": "cmake --preset P, cmake --build --preset P and ctest --preset P pass for P = gcc-debug, gcc-release, clang-debug and clang-release (the presets set CMAKE_CXX_COMPILER to g++-15 or clang++-21), and ctest --preset once passes on the gcc-debug tree, in the environment of the recorded runs.",
       "status": "verified"
     }
   },
-  "commit": "920b4fbab3eba1404bc221c54440fbea38d6fa2e",
+  "commit": "f71e66fe3e5fcd506e121c585f67304708028f2b",
   "context": "CTX-BUILD",
-  "context_hash": "61d087c56dff03690d4ab9049d5ac405754707929d62a6c36d12d86e5526dcb7",
+  "context_hash": "d1b80860a0aba771031bcf60d074e0799cdf9ce8507484cb10690ddd092f0bf9",
   "evidence": {
-    "EVD-BUILD-A1-CLANG-109": {
+    "EVD-BUILD-A1-CLANG-112": {
       "by": "claude",
       "sources": [
-        "0d63019f4423a1ecf5d5457f6e22d25150f20180c8d1f423c11e2584b9d8a17f"
+        "1d9486c7063cf3176f2fc4e8b76ac13034fec7e138b7594524db7a8cd3b00e0f"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -152,22 +336,26 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-A1-GCC-109": {
+    "EVD-BUILD-A1-GCC-112": {
       "by": "claude",
       "sources": [
-        "830ccdceae2f7efba87705173b3ecfd505fe51df7ed298b7350662a17180e899"
+        "63f9e5b1e531066268f73930ede6470eb73754d4e2be9350af4c5586f3ab0be9"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -177,26 +365,30 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-CI-109": {
+    "EVD-BUILD-CI-110": {
       "by": "ci",
       "sources": [
-        "568d6f0ef8dbc97b64a4fb27a94430824e0016bbb2c373bbbd1cd04a72ef176a",
-        "e55ad7418c4793e1050b974925b8bec8f40ad773aef033c9c1bbfb28cfd57a9c",
-        "6289173fa6e9b2cecf16f5d45be603cb05714d526c322a461327d98db020645f",
-        "0d4c2bc1a2f605de346df7616a1b843d972ee7a09b1c9a472d782533b1b8da55",
-        "f87f99c57255ecda0ff5d708bc37c180eda8e702f94ec96bb2869fef3a5c0bc4"
+        "f3d28744c5816e288aca414bcf41076b112ec755ed97d3a18cc47e3ef8f7875e",
+        "3adcba2cf475500db80848eb7aed747227b82283ab0f41e6fcfaffc99f41d787",
+        "4f9ae1282ffe04c3f29b145dfe819aaf36cf415215438a54fc9ec0428d24daa1",
+        "87edf97839e0376e2b0460e6039efe7072e0eb1912179d6753d9bfb3251eb78e",
+        "bde847483db1a9c1fb1a188aa01c1bb67e101ceec517dcc33915e1321401effd"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -206,22 +398,26 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-ONCE-109": {
+    "EVD-BUILD-CMAKE325-107": {
       "by": "claude",
       "sources": [
-        "14c2182209180cfc1cee5e9d5b05e168ee1a4a6c03b3b44bc9cb510d7fe86c4d"
+        "7afcaffca73d5c7513af61d2dbcca008f5e97e5a4964976ba4ff5496c5de488e"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -231,22 +427,26 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-ONCE-WARM-109": {
+    "EVD-BUILD-CPU-DEBUG-CLANG-1": {
       "by": "claude",
       "sources": [
-        "60fbad631f567a5b997bdb14853b00a7299bd10b73d4ddc8987f3ada023ef2c5"
+        "8620ab5275b679d235c5810aaa3b9522d397f86e2dae15bdfbe28ee1969c70af"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -256,22 +456,26 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-RELEASE-CLANG-109": {
+    "EVD-BUILD-CPU-DEBUG-GCC-1": {
       "by": "claude",
       "sources": [
-        "df2fa20fa131adb121c19a113937558debcea69c00545fbf8d9e22c952df2217"
+        "f424ee2fbd25466e83afe9c7e213165163d0d53db9776b37b2b1c3b1f21741a2"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -281,22 +485,26 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-RELEASE-GCC-109": {
+    "EVD-BUILD-CPU-RELEASE-CLANG-1": {
       "by": "claude",
       "sources": [
-        "278454402abc75ea36a43c3d53231be2855239c0b98864558e1d5de0475a13e7"
+        "dd902c562ea7614fd2e6a43e0d8fe32ee3e5c4fe777f212bcc936d8bbd32b92d"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -306,22 +514,200 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-REVIEW-92": {
+    "EVD-BUILD-CUDA-DEBUG-3": {
+      "by": "claude",
+      "sources": [
+        "43233d4b8dec0c85181bc3b93f001849e24af84917fbfddc2712ca69ece1c8fc"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BUILD-CUDA-RELEASE-3": {
+      "by": "claude",
+      "sources": [
+        "0811b9276b38d7e7bdc25541e15da63ed8a489420af8ce755df2736f7e12fe73"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BUILD-ONCE-112": {
+      "by": "claude",
+      "sources": [
+        "8094a265ec8a0c1576a23ace529282ac23d6d217a9f4af2300c34d5c467945b4"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BUILD-ONCE-WARM-112": {
+      "by": "claude",
+      "sources": [
+        "125cf8ce6ecc3e85f4e92dcf2a48b7e2b48188d9d7dec50a2faffc0aa7b131fb"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BUILD-RELEASE-CLANG-112": {
+      "by": "claude",
+      "sources": [
+        "8401d9599c18dd924bc3f305f5b6476edda1c3030b8453f38b7ec6de49aa826a"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BUILD-RELEASE-GCC-112": {
+      "by": "claude",
+      "sources": [
+        "8f9a8f3c63cad94f7f60a935519829f421b87f654985a7c3726f4a11846e605f"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BUILD-REVIEW-162": {
       "by": "codex",
       "sources": [
-        "60b5a67a9d0b9200da3dad0b35d39935113eb0d680b2a2c0133873b9e8392c74"
+        "5587fc9041ea22278962b62445cfd1426c4dc55de40c3acc940a052a1012cef2"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -331,22 +717,26 @@
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-BUILD-WERROR-CONTROL-109": {
+    "EVD-BUILD-WERROR-CONTROL-112": {
       "by": "claude",
       "sources": [
-        "ae7592621b1bb62737dd4a66216eeed47a6de985592f3ce694f3b7658cf03955"
+        "da973fd5116731d50e8b02abf4921a8180f1ed28583079170549c0f515c5b1de"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
-        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
-        "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        ".github/workflows/build.yml": "a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331",
+        "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+        "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
         "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
-        "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+        "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "cmake/cuda": "63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c",
+        "cmake/presets": "9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8",
+        "cmake/tests": "52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4",
+        "cmake/toolchain.json": "3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -364,16 +754,16 @@
     "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26"
   },
   "gate": "M0",
-  "glued_at": "2026-12-23T18:41:30+00:00",
+  "glued_at": "2027-01-01T20:14:34+00:00",
   "implementer": "claude",
   "input_exports": {
     "CTX-OS": "584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724"
   },
-  "manifest_hash": "1487eb4ae1bfb8b03437f565b37f0cecb864ea4189d6a04c7ebc2c1526635d12",
+  "manifest_hash": "0a8171e1d75eb5716fd5f25ba46e792c5ef0b05ddc191cb9fedfdd19fc9cf00c",
   "outputs": {
-    "CMakeLists.txt": "9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e",
-    "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
-    "cmake": "266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4",
+    "CMakeLists.txt": "6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9",
+    "CMakePresets.json": "4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7",
+    "cmake": "1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9",
     "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
     "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
     "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",

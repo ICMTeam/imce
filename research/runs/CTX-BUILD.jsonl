@@ -91,3 +91,11 @@
 {"commit": "cee4c76435394cee087cfc4b5e92e17764d85e14", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-107 test by claude", "time": "2027-01-01T19:58:35+00:00"}
 {"commit": "d0f28d4dc104e0ff7e5ce525aa76c1a3ceace36e", "context": "CTX-BUILD", "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-161 review by codex", "time": "2027-01-01T20:08:20+00:00"}
 {"commit": "ddc789803aafc8705fe92773f97db98d7cb158d3", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-112 test by claude", "time": "2027-01-01T20:08:54+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-REVIEW-162 review by codex", "time": "2027-01-01T20:14:26+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CHECKS", "time": "2027-01-01T20:14:27+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-FAST", "time": "2027-01-01T20:14:27+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-LAYERS", "time": "2027-01-01T20:14:28+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2027-01-01T20:14:28+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-PRESETS", "time": "2027-01-01T20:14:29+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CUDA", "time": "2027-01-01T20:14:30+00:00"}
+{"commit": "f71e66fe3e5fcd506e121c585f67304708028f2b", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "0a8171e1d75eb5716fd5f25ba46e792c5ef0b05ddc191cb9fedfdd19fc9cf00c", "time": "2027-01-01T20:14:34+00:00"}

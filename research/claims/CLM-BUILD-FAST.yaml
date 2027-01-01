@@ -6,45 +6,46 @@ statement: 'The recorded rounds on the test host give the time of each of the pr
   gcc-debug, gcc-release, clang-debug and clang-release configured, built and tested
   (ctest --preset P -j 16), and of ctest --preset once on the gcc-debug tree with
   the clang-tidy cache emptied first and then warm (the same command without the
-  removal); in the cited records the warm once run is shorter than the one with the
-  emptied cache. No wall-time bound is stated: the earlier 15-minute bound was stated
-  for the 16-core development machine, which no longer runs test rounds (user rule
-  of 2026-12-27), and a bound on a shared host is not a property of the code. imce.build.tidy runs one clang-tidy process per file through Ninja,
-  at most IMCE_TIDY_JOBS at once (the default of a new cache entry is the environment
-  variable IMCE_TIDY_JOBS when it is set, else the logical cores; a value that is
-  not a whole number from 1 to 9999, in the environment or the cache, stops the
-  configuration with a message, and an existing entry is kept), and keys a cached
-  pass on the clang-tidy version, .clang-tidy, the file''s compile entries and the
-  path and content of every file they read as Clang''s preprocessor finds them at
-  the time of the check (clang-scan-deps of clang-tidy''s LLVM release; without
-  it every file is analysed). imce.build.tidy.cache shows a pass reused only for
-  identical inputs: a change to the source or to an included header, a header newly
-  included, a header shadowing another, a header found by __has_include, a header
-  included only for Clang in a GCC tree and one of two headers whose names a lossy
-  identifier would merge are each analysed again, a failure is analysed again with
-  the same inputs, other compile flags are analysed again, and a change to .clang-tidy
-  or to the compilation database made while the check runs does not reach the analysis,
-  which uses copies of the inputs of the key. imce.build.tidy.jobs shows that default
-  (the logical cores, 1, 3 and 9999 taken; the empty string, 0, -2, +3, 03, 3.0,
-  blanks around 3, abc, 1e3, 3,4 and 10000 refused; an existing entry kept; -DIMCE_TIDY_JOBS
-  winning), that with a limit of 1, 2 and 3 the most clang-tidy analyses running
-  at once of six equals the limit while the exit status and the diagnostics stay
-  the same, and that the configured tree''s imce.build.tidy runs with its cached
-  value. The test presets named by compiler leave out the labels once and docs,
-  and the test preset once runs exactly those (cpu-debug and cpu-release run every
-  test); the layering check, the link probes and the architecture tests run in every
-  configuration. CTX-BUILD''s tests that do not depend on compiler or build type
-  carry the label once; tests of other nodes keep their labels. The presets set
-  cmake/imce-ninja as the make program, which runs Ninja under an exclusive lock
-  per build directory and lets Ninja''s own nested calls through (imce.build.ninja_lock),
-  and the fixture projects and listing work trees CTX-BUILD''s tests make at run
-  time inside the build tree lie below <build>/cmake/tests/fixtures, which the layering
-  check does not search (the listing cases that need a tree outside any Git work
-  tree make it under /tmp; imce.build.tidy keeps its cache, analysis database and
-  generated Ninja file in <build>/imce_tidy_cache, which holds no symbolic link),
-  so the recorded runs pass under ctest -j 16. The presets are named gcc-, clang-
-  and cuda-gcc- with debug or release, each in build/<preset> (cpu-debug and cpu-release,
-  which take CXX, in build/<preset>-<CXX>), and set IMCE_DEPENDENCY_CACHE to $HOME/.cache/imce/dependencies
+  removal); in the cited records the warm once run is shorter than the one with
+  the emptied cache. No wall-time bound is stated: the earlier 15-minute bound was
+  stated for the 16-core development machine, which no longer runs test rounds (user
+  rule of 2026-12-27), and a bound on a shared host is not a property of the code.
+  imce.build.tidy runs one clang-tidy process per file through Ninja, at most IMCE_TIDY_JOBS
+  at once (the default of a new cache entry is the environment variable IMCE_TIDY_JOBS
+  when it is set, else the logical cores; a value that is not a whole number from
+  1 to 9999, in the environment or the cache, stops the configuration with a message,
+  and an existing entry is kept), and keys a cached pass on the clang-tidy version,
+  .clang-tidy, the file''s compile entries and the path and content of every file
+  they read as Clang''s preprocessor finds them at the time of the check (clang-scan-deps
+  of clang-tidy''s LLVM release; without it every file is analysed). imce.build.tidy.cache
+  shows a pass reused only for identical inputs: a change to the source or to an
+  included header, a header newly included, a header shadowing another, a header
+  found by __has_include, a header included only for Clang in a GCC tree and one
+  of two headers whose names a lossy identifier would merge are each analysed again,
+  a failure is analysed again with the same inputs, other compile flags are analysed
+  again, and a change to .clang-tidy or to the compilation database made while the
+  check runs does not reach the analysis, which uses copies of the inputs of the
+  key. imce.build.tidy.jobs shows that default (the logical cores, 1, 3 and 9999
+  taken; the empty string, 0, -2, +3, 03, 3.0, blanks around 3, abc, 1e3, 3,4 and
+  10000 refused; an existing entry kept; -DIMCE_TIDY_JOBS winning), that with a
+  limit of 1, 2 and 3 the most clang-tidy analyses running at once of six equals
+  the limit while the exit status and the diagnostics stay the same, and that the
+  configured tree''s imce.build.tidy runs with its cached value. The test presets
+  named by compiler leave out the labels once and docs, and the test preset once
+  runs exactly those (cpu-debug and cpu-release run every test); the layering check,
+  the link probes and the architecture tests run in every configuration. CTX-BUILD''s
+  tests that do not depend on compiler or build type carry the label once; tests
+  of other nodes keep their labels. The presets set cmake/imce-ninja as the make
+  program, which runs Ninja under an exclusive lock per build directory and lets
+  Ninja''s own nested calls through (imce.build.ninja_lock), and the fixture projects
+  and listing work trees CTX-BUILD''s tests make at run time inside the build tree
+  lie below <build>/cmake/tests/fixtures, which the layering check does not search
+  (the listing cases that need a tree outside any Git work tree make it under /tmp;
+  imce.build.tidy keeps its cache, analysis database and generated Ninja file in
+  <build>/imce_tidy_cache, which holds no symbolic link), so the recorded runs pass
+  under ctest -j 16. The presets are named gcc-, clang- and cuda-gcc- with debug
+  or release, each in build/<preset> (cpu-debug and cpu-release, which take CXX,
+  in build/<preset>-<CXX>), and set IMCE_DEPENDENCY_CACHE to $HOME/.cache/imce/dependencies
   and IMCE_REQUIRE_DOXYGEN to ON; ccache or sccache launches the compilers when
   installed. The CI workflow installs Doxygen, and its jobs finished within their
   time limits in the recorded run. The claim is what the recorded runs show; it
@@ -61,6 +62,7 @@ evidence:
 - EVD-BUILD-ONCE-112
 - EVD-BUILD-ONCE-WARM-112
 - EVD-BUILD-WERROR-CONTROL-112
+- EVD-BUILD-REVIEW-162
 - EVD-BUILD-RELEASE-GCC-112
 - EVD-BUILD-A1-CLANG-112
 - EVD-BUILD-RELEASE-CLANG-112
@@ -69,21 +71,25 @@ evidence:
 - EVD-BUILD-CPU-RELEASE-CLANG-1
 - EVD-BUILD-CMAKE325-107
 input_hashes:
-  claim: 18adb04fb222fe6e063a7d536e9fc28cf08b479069ad718f19497fd0bc3c2cb4
+  claim: 0d5854ef4f1e63fcddfcf44370468b89bfb9eb7da4eda65e018127c4c24522ca
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
   .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
-  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
-  CMakeLists.txt: 9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e
-  CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
+  CMakeLists.txt: 6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9
+  CMakePresets.json: 4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7
   NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
-  cmake: 266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4
+  cmake: 1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9
   cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
   cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
   cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/cuda: 63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c
+  cmake/presets: 9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8
+  cmake/tests: 52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
   engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
   foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
   research/interfaces/build.json: 4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517
   solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
-sealed_at: '2026-12-23T18:41:28+00:00'
-sealed_commit: 920b4fbab3eba1404bc221c54440fbea38d6fa2e
+sealed_at: '2027-01-01T20:14:27+00:00'
+sealed_commit: f71e66fe3e5fcd506e121c585f67304708028f2b
