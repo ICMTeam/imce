@@ -58,9 +58,9 @@ statement: 'Presets. cmake/package/presets.json (presets version 6) defines conf
   cmake --list-presets lists the seven presets of each kind (configure, build, test), and
   configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every cache variable
   of the table in the configured cache. imce-cuda is written, compared and listed, not configured,
-  built or run by this test; the toolkit and device records of CLM-PACKAGE-INSTALL configure,
-  build and test it. Building the tree and running its tests under the sanitizer, coverage
-  and OpenMP presets is not claimed here.
+  built or run by this test; the toolkit record of CLM-PACKAGE-INSTALL configures and builds
+  it and runs its package-labelled tests. Building the tree and running its tests under the
+  sanitizer, coverage and OpenMP presets is not claimed here.
 
 
   Suppressions (M1 layer end). cmake/package/lsan.supp, the leak suppressions of the test
