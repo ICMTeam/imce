@@ -14,8 +14,11 @@ statement: foundation/runtime/exec2 provides in namespace imce the reducers SumR
   .execute and .openmp pass in cpu-debug and cpu-release with g++-15 and clang++-21
   (serial host contexts run; OpenMP and device contexts are refused with kUnavailable),
   in a g++-15 release build with IMCE_WITH_OPENMP=ON (OpenMP contexts with 1 and
-  3 threads and OpenMP's default run), and in the CUDA debug and release builds
-  on the RTX 3060 (device contexts on the default stream and on a Stream of their
+  3 threads and OpenMP's default run), and in the CUDA builds cuda-gcc-debug
+  and cuda-gcc-release (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json
+  and identified in the runner''s log header, sm_86), whose builds and tests without the
+  gpu label are covered by their toolkit runs (no GPU) and whose gpu-labelled tests run
+  in their device runs on the GPU the records name (device contexts on the default stream and on a Stream of their
   own run). In every context that runs there, they show that ParallelFor visits
   each multi-index of [-3, 1000), [0, 37) x [0, 41) and [2, 7) x [-1, 4) x [3, 9)
   exactly once with its own indices (only the first visitor writes, so a repeated

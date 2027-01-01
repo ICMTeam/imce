@@ -12,8 +12,9 @@ statement: With Determinism::kReproducible, the default, ParallelReduce joins th
   contexts, and none for more terms; and equality for MinReducer, MaxReducer, ArgMinReducer,
   ArgMaxReducer, integer sums without overflow and exact user joins. imce.foundation.runtime.exec2.reproducible
   passes in cpu-debug and cpu-release with g++-15 and clang++-21, in a g++-15 release
-  build with IMCE_WITH_OPENMP=ON and in the CUDA debug and release builds on the
-  RTX 3060. Its terms are 1024 x 1031 pseudo-random doubles m 2^e (|m| < 2^30, e
+  build with IMCE_WITH_OPENMP=ON and in the device runs of the CUDA builds
+  cuda-gcc-debug and cuda-gcc-release (pinned toolkit, sm_86) on the GPU their records
+  name. Its terms are 1024 x 1031 pseudo-random doubles m 2^e (|m| < 2^30, e
   in [-20, 20]) and floats (|m| < 2^20, e in [-10, 10]), whose left-to-right sum
   has other bits than the documented order (checked). In every context that runs
   in the build (serial and automatic; OpenMP with 1, 2, 3, 4 and 7 threads and its

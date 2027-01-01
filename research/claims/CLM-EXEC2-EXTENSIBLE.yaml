@@ -12,7 +12,8 @@ statement: Every ParallelFor, ParallelReduce and Fence of execution model 2 take
   reduction over the context's group. imce.foundation.runtime.exec2.context and
   .execute show these refusals and accessors in cpu-debug and cpu-release with g++-15
   and clang++-21, in a g++-15 release build with IMCE_WITH_OPENMP=ON and in the
-  CUDA debug and release builds on the RTX 3060, and imce.foundation.runtime.exec2.interface
+  CUDA builds cuda-gcc-debug and cuda-gcc-release (pinned toolkit, sm_86) in the device
+  runs on the GPU their records name, and imce.foundation.runtime.exec2.interface
   compiles a probe in which each primitive is called with an ExecutionContext and
   each listed context field, device included, is an accessor of it (CLM-EXEC2-PRIMITIVES).
   That callers need not change when devices or processes are added after v1.0 is
