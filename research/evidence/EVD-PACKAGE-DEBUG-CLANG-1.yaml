@@ -1,0 +1,73 @@
+kind: Evidence
+id: EVD-PACKAGE-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 30a5eed9defcf8fd6c69f11be47a173c5afeb2b3
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]package[.]' -V
+recorded_at: '2027-01-01T01:19:26+00:00'
+sources:
+- path: .imce-evidence/CTX-F-PACKAGE/debug-clang-1.log
+  sha256: 6d33af526a6a7661b81c9b3381aa81efdb24c7e2bcd919dd27ee5e0cfff8a3cc
+  size: 227833
+  excerpt: '592: Test command: /usr/bin/cmake "-DEXPECT=fail" "-DREGEX=headers of
+    the baseline missing:.*imce/foundation/no_such_header\.h" "-DCOMMAND=/usr/bin/cmake|-DSOURCE=<remote>/work|-DWORK=<remote>/work/build/cpu-debug-clang++-21/cmake/tests/fix
+
+    592: Working Directory: <remote>/work/build/cpu-debug-clang++-21/tests/package
+
+    592: Test timeout computed to be: 900
+
+    592: CMake Error at <remote>/work/tests/package/package_test.cmake:84 (message):
+
+    592:   <remote>/work/tests/package/package_test.cmake:316 (not_removed)
+
+    10/11 Test #592: imce.package.headers_refused .....   Passed    0.04 sec
+
+    test 593
+
+    593: Test command: /usr/bin/cmake "-DEXPECT=fail" "-DREGEX=symbols of the baseline
+    missing:.*_ZN4imce13NoSuchSymbolEv" "-DCOMMAND=/usr/bin/cmake|-DSOURCE=<remote>/work|-DWORK=<remote>/work/build/cpu-debug-clang++-21/cmake/tests/fixtures/pac
+
+    593: Working Directory: <remote>/work/build/cpu-debug-clang++-21/tests/package
+
+    593: Test timeout computed to be: 900
+
+    593: CMake Error at <remote>/work/tests/package/package_test.cmake:84 (message):
+
+    593:   <remote>/work/tests/package/package_test.cmake:367 (not_removed)
+
+    11/11 Test #593: imce.package.symbols_refused .....   Passed    0.34 sec
+
+    The following tests passed:
+
+    100% tests passed out of 11
+
+    Label Time Summary:
+
+    package    =  60.36 sec*proc (11 tests)
+
+    Total Test time (real) =  60.39 sec
+
+    == imce-os remote 0a99e8c367e1e1485577879c5ee9ad31 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 503ed633cff207d5b765bcbf9aa772fba4388370f9a0dc0b81934f5481f28a94
+    on the host before and after'
+tested_inputs:
+  cmake: 303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b
+  cmake/package: 5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f
+  tests/package: 895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1
+  research/interfaces/package.json: cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42
+supports:
+- CLM-PACKAGE-INSTALL
+- CLM-PACKAGE-PRESETS
+claim_specs:
+  CLM-PACKAGE-INSTALL: fe4a4a63b12819162c77a684404c2489406911a56e09539116f6815293a75486
+  CLM-PACKAGE-PRESETS: 1254c6de8a6f7b5e2a80c854f3c85ad107ef3a3635caa300138d66576b7c9d06
+config: clang-21
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+  CTX-ARCH-TESTS: fc091fda246b73c2e83302a26c2cbf3f7d92c63b659a5b6ba479c5763c20c2fa
+subject: 38a6c1691f1de6349b67160e6973412a531ffa0b6c84b33f5c198c1028f9063e
