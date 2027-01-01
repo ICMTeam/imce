@@ -18,37 +18,37 @@ inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-VALIDATE-144
-- EVD-OS-TESTS-144
-- EVD-OS-REVIEW-145
+- EVD-OS-VALIDATE-156
+- EVD-OS-TESTS-156
+- EVD-OS-REVIEW-156
 input_hashes:
-  claim: 7ec0052f40fbe768cb1658dbf7cae31569db9a60ee13a9b0ac1639c6ad466f3e
+  claim: 8d110b55566cab5808749f5318b4fe0ba64a7c7ff27e457d1885bbbbe7bc7544
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
-  .claude/skills/imce-dev: 39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d
-  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  .claude/skills/imce-dev: 6487ade5403459249f151d17c1e784f02060cc4d1c5fd27c51a9c29db1436f83
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
   .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
   .gitignore: 9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b
   AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
-  docs/OS.md: d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885
-  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
-  docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
+  docs/OS.md: 5633cf66dc40871d69c0fed0a3ca8f5bb44b996a800787edd2b280629dcea9f3
+  docs/PLAN.md: bbb519769c20b35a1c190c3d30c2db6b9ebe953707ffaed96d0cd903b3e4a93e
+  docs/architecture/README.md: d2b07ded1ce8e5cde1dd14dc11ca8e7e03aa55b9978844046ebcd8feb1b048fb
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
-  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/architecture/modules.csv: 00061c2de27b106cf68eeb618c9f4ce6bdd2ee9d9dda6ff949f868d197ef438c
   docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
   docs/dependencies.json: 8d3a052d6989a427fc5fff03bff07e0fe9b14db257673f179a8c1df042241c16
-  docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
+  docs/environment/gpu-host.md: 2421e52df149365ab9890ae87095fb4936bf4c9608b92182d2a4d6f4a8637ed6
   docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
   docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
   docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
-  tests/os: 716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f
+  tests/os: b1fd5139f2cebd7157f5bc7af2e970e0be6b6e7d0744549b9a5ac6c938bf1116
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: 54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd
-sealed_at: '2026-12-28T15:41:27+00:00'
-sealed_commit: 672988a38f07c267fb95f4e7c03020bd0ad6373d
+  tools/imce_os: c4f59f9290965d533c7dde16e09b534e58afb54e7ba034f33d4004b9ff901559
+sealed_at: '2027-01-01T14:01:50+00:00'
+sealed_commit: 7fb174cfcac00282502efe2b7a0bef6a4c7d104b

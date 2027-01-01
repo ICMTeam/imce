@@ -2,269 +2,297 @@ kind: Claim
 id: CLM-OS-REFUSALS
 context: CTX-OS
 acceptance: A2
-statement: 'The OS tests pass on the remote test host, and for each of the following they
-  include a case in which the tool refuses it: invalid state, sparse checkouts, non-independent,
-  outdated or unattached reviews, evidence bound to another specification (reference sections
-  included) or to unsound prerequisites or claim dependencies, results without claims, reused
-  review reports or reports naming no single subject, failures not resolved by a current pass
-  in their own configuration (or, for a replaced command, by a successor the claim names in
-  retired_failures) that tests each path the failure tested inside the claim''s declared inputs
-  and the node''s outputs, retired failures named malformed or with a successor that is not
-  a later, current passing result of the same type about the claim covering those paths (even
-  when an ordinary rerun exists), a retirement judged only by a review under an earlier subject
-  formula, extensions without a fresh cited integration result or one cited by a proposed
-  or stale claim, gates without a whole-tree pass that latched them (a pass recorded for a
-  cover without a current member, while a member was not glued and sound, or before the repair,
-  which recorded no membership, does not; for the last gate, a pass not on the current whole
-  tree and history), whole-tree runs on a tree with untracked files, incompatible, undefined
-  or loosely typed overlaps, stale claims, re-sealing after a change, changes after gluing
-  (executable bits, links and nested build or fixture directories included), unordered or
-  containing outputs, exports outside a node''s outputs, same-node claim dependencies, incomplete
-  covers, failing earlier gates, oversized briefs, allow rules naming no tool and decision
-  indexes that differ from the records. They also include cases showing that a result binds
-  a shared path only when it names it (or a path inside it), and, for the repair of 2026-12-23:
-  re-gluing an input with unchanged exports leaves its consumers sound while a changed export
-  reopens them; a declared export binds only its paths or section, for another node''s results
-  and reviews too, except that a missing path, a path with no export at or under it, or a
-  path holding another node''s output is hashed as named; changing a context''s gate, days
-  or title reopens nothing (a result that names the manifest or its directory still binds
-  its bytes) while a content change does; records made before the repair count only when the
-  content they bound is unchanged (found in the history of HEAD); an untracked file, including
-  one behind or on the route of a tracked link (created, changed or removed), leaves the whole-tree
-  digest unchanged, in which a link counts by its target text alone; a rerun on unchanged
-  content appended after an earlier review needs no new review, while one recorded in the
-  same second does, and an earlier review counts only while the declared inputs and the results
-  the claims cite that were recorded up to it reconstruct the material it saw (replacing a
-  cited result that tested other paths needs a new review, even by an equivalent rerun); an
-  earlier review of a page another node exports from counts with the page as committed at
-  the review''s commit when its exported sections are unchanged; run-log events go to one
-  file per node or gate; and validate, status and next finish within 60 seconds on this repository.
-  For the history repair of 2026-12-23 they show that a commit outside the history of HEAD
-  (a squash-merged, deleted branch) is read from no object, so a single-branch clone gives
-  the same health, next items and validation as the original, for a glued node whose earlier
-  review needs such a commit and for its consumer; that the ledger of digests at such commits,
-  written by history record from the objects, keeps that node and its consumer sound in every
-  clone, while a wrong entry counts for nothing and history check finds it; that validate
-  refuses a malformed ledger (JSON null, trailing newlines, paths that are not normal repository
-  paths, a commit object that cannot be encoded and an entry whose commit object is not the
-  one its ID names, such as a tag''s ID, included), which then explains nothing in any clone,
-  and that recording regenerates it without malformed entries or entries whose key is listed
-  twice (in either order, also when one of them is malformed), recomputing such a key where
-  the objects are, keeping a valid entry whose commit this clone lacks, and refusing an entry
-  the objects here disprove; and that the release history check and the history readers count
-  no name, abbreviation, unreachable commit or tag object. For the serial test queue they
-  show that concurrent submissions get unique IDs and run in submission order, one at a time,
-  under one runner per machine, which serves the requests of every repository and home directory
-  (a second runner, also for another repository or under another home directory, is refused);
-  that each request runs in a clean worktree of its repository at exactly its commit, keeping
-  build directories; that a run cut off is run again from the start, and never while a process
-  of the earlier attempt still runs, also after the runner was killed and for a worker that
-  closed its descriptors and started its own session (a process that replaces its environment
-  or makes it unreadable escapes this, and the tests do not cover it), and that its output
-  holds nothing the earlier attempt printed; that a finished command leaves no process behind;
-  that the commands run as the one shell expression the result records, and the verdict is
-  their own outcome; that a result whose tested content or claim specifications differ in
-  the lane''s tree is refused by evidence add, and a run that changed its own inputs gives
-  nothing to record; and that autodev starts the runner and stops it when the lanes end. For
-  the plan data decisions of 2026-12-24 (plan data: research/contexts, research/covers and
-  research/project.yaml) they show (a) that a valid edit of another node''s acceptance text,
-  of a cover or of the project file (a gate date, or a shared path outside the node''s outputs)
-  leaves a glued node whose results name only its own outputs, and its consumer, sound, with
-  next offering no re-verification of either, while an invalid edit of each is refused by
-  validate, and that a result naming a directory around plan data binds the rest of it; and
-  (b) that validate refuses, whatever the claim''s status, a claim input, a context reference,
-  an export (declared, or an output exported by default, whose path is taken as written, a
-  # included) and a seal key that resolves onto plan data, passes through a symbolic link
-  (a direct link or a linked parent) or is not in normal form (absolute and redundant spellings
-  included), as well as references that are not a list; that evidence add and claim seal refuse
-  a claim whose context''s references or declared inputs break that rule, and claim seal one
-  citing a result whose tested path breaks it, writing no record and no seal. For the lead
-  decision of 2026-12-24 (third) they show that a run''s result is recorded only from raw
-  output under .imce-evidence/ (ignored by Git; a whole-tree run under .imce-evidence/gates/),
-  keeping its SHA-256, its size and an excerpt of at most 20 result lines of at most 240 characters,
-  while review and decision reports stay under research/evidence/files; that validate refuses
-  a record without that form, and a raw output under research/evidence/files that the migration
-  inventory does not list with its record and digest; that validate refuses a whole-tree record
-  naming .imce-evidence/gates itself; that a result cannot test raw output and validate refuses
-  a claim input, a reference, a declared or default export, a context output (exported or
-  not) and an overlap operand in it (the file of file_exists, the path of digest_of, the file
-  of value_is and left.file), and that validate refuses an overlap operand that is not in
-  normal form or is or lies behind a symbolic link (a final link, a linked parent, a link
-  to an interface file), so no link route can reach the raw output; evaluating such a check
-  fails with that reason, with the directory present or absent, while the same check types
-  on interface files pass; that a link whose target or route lies in it counts by its text
-  alone (a retargeted link changes the hash; deleting the directory changes none); that a
-  tracked raw output is refused, and a review or decision is never a whole-tree run; that
-  deleting or changing the raw output changes no answer of validate, glue, status, next, the
-  gates or the seal, while a changed report, or a changed file still present at a pre-decision
-  path, is reported; that the queue saves results only under .imce-evidence/, refusing a linked
-  or unignored destination before writing; that every brief holds the numeric domain section
-  of docs/OS.md, which leaves the exported binding rules unchanged, and that the review prompt
-  makes a counterexample outside that domain non-blocking; and that autodev bounds every fetch
-  of origin, so a hung fetch counts as no pass. For the lead decision of 2026-12-27 they show
-  that a node''s result naming docs/dependencies.json is not staled by adding, changing or
-  removing a provider entry that names only other nodes in its consumer, while a change of
-  an entry naming the node, or of any parsed content of the file outside the provider entries,
-  stales it; that every record that hashed the file plainly before the decision (a result''s
-  tested inputs, a seal, and a review subject of the formula used since 2026-12-23 or of the
-  one used before it) counts while a version with that hash shows the node the same entries,
-  among the versions that Git''s path-limited log of HEAD lists with merge diffs (git log
-  -m, default history simplification; a merge resolution present in neither parent included),
-  and stops counting when the node''s own entries change, sealing against such a result succeeding
-  and then being refused in the same way; main is squash-only, so there these are every committed
-  version, and a history whose side branches simplification prunes is outside the claim; that
-  every glued node of this repository whose claims declare the file or whose recorded results
-  or reviews name it keeps an accepting review of its subject and no stale claim, with the
-  records it had before (a node reopened for re-verification is judged again at its glue; the
-  four nodes of the decision name the file and each glued one is examined; on a fixture, two
-  glued nodes naming the file are examined and keep their records, a changed entry of one
-  is found as its stale claim, and a reopened one is not examined); that validate refuses a provider entry naming no context or an unknown
-  one (a whole ID is read, not a known prefix), a file that is not an object with a providers
-  list, and a file that is or lies behind a symbolic link, whatever its target; and that docs/OS.md
-  and the review prompt make a counterexample relying on an intermediate overflow or underflow
-  non-blocking. For the remote test runner of the lead decision of 2026-12-27, with a fake
-  ssh that runs the host''s commands locally and the tool computing the host''s digest, they
-  show that, starting nothing and writing no log, it refuses a missing or malformed host or
-  remote root, a malformed parallelism or host cache (parallelism is optional; the untracked
-  .imce/remote.env is read and the environment wins), no tested paths, a tested path that
-  differs from HEAD (changed or untracked; a change outside the tested paths is not refused),
-  a --begin the tested inputs no longer digest to, and a log that is not a new file under
-  .imce-evidence/ (an existing one keeps its bytes); that it runs exactly HEAD in a work tree
-  on the host cleaned except for build/ and .imce/, and runs no command when the host''s run-begin
-  digest differs from the local one (an assume-unchanged or directly named ignored file with
-  other bytes, an uncommitted claim specification or prerequisite health); that a command
-  that changes its tested inputs gives no result while one writing build output does; that
-  it copies the local dependency archives into the host''s cache by content (same size and
-  time, other bytes included) under the lock, so a waiting run does not change the archives
-  of a running one; that the command sees the configured PATH and the three parallelism variables,
-  and the header names the host, the commit and the tools found; that the remote root is written
-  <remote>, also in failure notes; that it exits with the command''s own status (also without
-  a final newline); that a failing or unstartable ssh or copy (to the host or into its cache,
-  running no command; an undecodable diagnostic included), or output whose closing line is
-  missing (a marker-shaped line from the command included), exits 255; and that a record of
-  its log keeps the command and configuration as given. For the M1 layer-end change they show:
-  that --configure-env exports CFLAGS, CXXFLAGS, CUDAFLAGS and LDFLAGS, each given once with
-  a value of options separated by single spaces (each a ''-'' and a letter or digit, then
-  letters, digits and = , . _ : / + -), to the command, and the header names each, while the
-  assignments of a table of malformed cases (other names, a name twice, empty values, plain
-  words, doubled or trailing spaces, shell syntax) are refused before anything starts; the
-  runner does not inspect the command, and a compiler the command names is not probed in the
-  header (its probe list is fixed). That the pins are read from cmake/toolchain.json at the
-  commit run and from no other file, each tool mapped to exactly a version, probe options
-  and the line the probe prints, and that the pin files of a table of malformed cases (missing,
-  not JSON, empty tables, other shapes or fields, a line without the version, a name given
-  twice at any level, a malformed device table on a device run) are refused before anything
-  starts, and that a name given twice (the host table, a tool in both orders with conflicting
-  pins, and each pin field with the same value, each valid once read as one value) is refused
-  naming it. That a run checks each pinned tool (host, and device for a device run) in two
-  steps: a capture helper, run where the command runs, only writes the probe''s standard output,
-  unchanged, and its exit status to files in the run''s directory on the host; the runner''s
-  own Python (remote.pin_verdict, run there as imce-os remote pin-check) decides on those
-  bytes, so no shell text tool takes part in the decision. Its table, each row a test on hand-written
-  bytes (PinVerdict) and the runs through the fake host below:
+statement: 'The OS tests pass on the remote test host, and for each of the following
+  they include a case in which the tool refuses it: invalid state, sparse checkouts,
+  non-independent, outdated or unattached reviews, evidence bound to another specification
+  (reference sections included) or to unsound prerequisites or claim dependencies,
+  results without claims, reused review reports or reports naming no single subject,
+  failures not resolved by a current pass in their own configuration (or, for a
+  replaced command, by a successor the claim names in retired_failures) that tests
+  each path the failure tested inside the claim''s declared inputs and the node''s
+  outputs, retired failures named malformed or with a successor that is not a later,
+  current passing result of the same type about the claim covering those paths (even
+  when an ordinary rerun exists), a retirement judged only by a review under an
+  earlier subject formula, extensions without a fresh cited integration result or
+  one cited by a proposed or stale claim, gates without a whole-tree pass that latched
+  them (a pass recorded for a cover without a current member, while a member was
+  not glued and sound, or before the repair, which recorded no membership, does
+  not; for the last gate, a pass not on the current whole tree and history), whole-tree
+  runs on a tree with untracked files, incompatible, undefined or loosely typed
+  overlaps, stale claims, re-sealing after a change, changes after gluing (executable
+  bits, links and nested build or fixture directories included), unordered or containing
+  outputs, exports outside a node''s outputs, same-node claim dependencies, incomplete
+  covers, failing earlier gates, oversized briefs, allow rules naming no tool and
+  decision indexes that differ from the records. They also include cases showing
+  that a result binds a shared path only when it names it (or a path inside it),
+  and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves
+  its consumers sound while a changed export reopens them; a declared export binds
+  only its paths or section, for another node''s results and reviews too, except
+  that a missing path, a path with no export at or under it, or a path holding another
+  node''s output is hashed as named; changing a context''s gate, days or title reopens
+  nothing (a result that names the manifest or its directory still binds its bytes)
+  while a content change does; records made before the repair count only when the
+  content they bound is unchanged (found in the history of HEAD); an untracked file,
+  including one behind or on the route of a tracked link (created, changed or removed),
+  leaves the whole-tree digest unchanged, in which a link counts by its target text
+  alone; a rerun on unchanged content appended after an earlier review needs no
+  new review, while one recorded in the same second does, and an earlier review
+  counts only while the declared inputs and the results the claims cite that were
+  recorded up to it reconstruct the material it saw (replacing a cited result that
+  tested other paths needs a new review, even by an equivalent rerun); an earlier
+  review of a page another node exports from counts with the page as committed at
+  the review''s commit when its exported sections are unchanged; run-log events
+  go to one file per node or gate; and validate, status and next finish within 60
+  seconds on this repository. For the history repair of 2026-12-23 they show that
+  a commit outside the history of HEAD (a squash-merged, deleted branch) is read
+  from no object, so a single-branch clone gives the same health, next items and
+  validation as the original, for a glued node whose earlier review needs such a
+  commit and for its consumer; that the ledger of digests at such commits, written
+  by history record from the objects, keeps that node and its consumer sound in
+  every clone, while a wrong entry counts for nothing and history check finds it;
+  that validate refuses a malformed ledger (JSON null, trailing newlines, paths
+  that are not normal repository paths, a commit object that cannot be encoded and
+  an entry whose commit object is not the one its ID names, such as a tag''s ID,
+  included), which then explains nothing in any clone, and that recording regenerates
+  it without malformed entries or entries whose key is listed twice (in either order,
+  also when one of them is malformed), recomputing such a key where the objects
+  are, keeping a valid entry whose commit this clone lacks, and refusing an entry
+  the objects here disprove; and that the release history check and the history
+  readers count no name, abbreviation, unreachable commit or tag object. For the
+  serial test queue they show that concurrent submissions get unique IDs and run
+  in submission order, one at a time, under one runner per machine, which serves
+  the requests of every repository and home directory (a second runner, also for
+  another repository or under another home directory, is refused); that each request
+  runs in a clean worktree of its repository at exactly its commit, keeping build
+  directories; that a run cut off is run again from the start, and never while a
+  process of the earlier attempt still runs, also after the runner was killed and
+  for a worker that closed its descriptors and started its own session (a process
+  that replaces its environment or makes it unreadable escapes this, and the tests
+  do not cover it), and that its output holds nothing the earlier attempt printed;
+  that a finished command leaves no process behind; that the commands run as the
+  one shell expression the result records, and the verdict is their own outcome;
+  that a result whose tested content or claim specifications differ in the lane''s
+  tree is refused by evidence add, and a run that changed its own inputs gives nothing
+  to record; and that autodev starts the runner and stops it when the lanes end.
+  For the plan data decisions of 2026-12-24 (plan data: research/contexts, research/covers
+  and research/project.yaml) they show (a) that a valid edit of another node''s
+  acceptance text, of a cover or of the project file (a gate date, or a shared path
+  outside the node''s outputs) leaves a glued node whose results name only its own
+  outputs, and its consumer, sound, with next offering no re-verification of either,
+  while an invalid edit of each is refused by validate, and that a result naming
+  a directory around plan data binds the rest of it; and (b) that validate refuses,
+  whatever the claim''s status, a claim input, a context reference, an export (declared,
+  or an output exported by default, whose path is taken as written, a # included)
+  and a seal key that resolves onto plan data, passes through a symbolic link (a
+  direct link or a linked parent) or is not in normal form (absolute and redundant
+  spellings included), as well as references that are not a list; that evidence
+  add and claim seal refuse a claim whose context''s references or declared inputs
+  break that rule, and claim seal one citing a result whose tested path breaks it,
+  writing no record and no seal. For the lead decision of 2026-12-24 (third) they
+  show that a run''s result is recorded only from raw output under .imce-evidence/
+  (ignored by Git; a whole-tree run under .imce-evidence/gates/), keeping its SHA-256,
+  its size and an excerpt of at most 20 result lines of at most 240 characters,
+  while review and decision reports stay under research/evidence/files; that validate
+  refuses a record without that form, and a raw output under research/evidence/files
+  that the migration inventory does not list with its record and digest; that validate
+  refuses a whole-tree record naming .imce-evidence/gates itself; that a result
+  cannot test raw output and validate refuses a claim input, a reference, a declared
+  or default export, a context output (exported or not) and an overlap operand in
+  it (the file of file_exists, the path of digest_of, the file of value_is and left.file),
+  and that validate refuses an overlap operand that is not in normal form or is
+  or lies behind a symbolic link (a final link, a linked parent, a link to an interface
+  file), so no link route can reach the raw output; evaluating such a check fails
+  with that reason, with the directory present or absent, while the same check types
+  on interface files pass; that a link whose target or route lies in it counts by
+  its text alone (a retargeted link changes the hash; deleting the directory changes
+  none); that a tracked raw output is refused, and a review or decision is never
+  a whole-tree run; that deleting or changing the raw output changes no answer of
+  validate, glue, status, next, the gates or the seal, while a changed report, or
+  a changed file still present at a pre-decision path, is reported; that the queue
+  saves results only under .imce-evidence/, refusing a linked or unignored destination
+  before writing; that every brief holds the numeric domain section of docs/OS.md,
+  which leaves the exported binding rules unchanged, and that the review prompt
+  makes a counterexample outside that domain non-blocking; and that autodev bounds
+  every fetch of origin, so a hung fetch counts as no pass. For the lead decision
+  of 2026-12-27 they show that a node''s result naming docs/dependencies.json is
+  not staled by adding, changing or removing a provider entry that names only other
+  nodes in its consumer, while a change of an entry naming the node, or of any parsed
+  content of the file outside the provider entries, stales it; that every record
+  that hashed the file plainly before the decision (a result''s tested inputs, a
+  seal, and a review subject of the formula used since 2026-12-23 or of the one
+  used before it) counts while a version with that hash shows the node the same
+  entries, among the versions that Git''s path-limited log of HEAD lists with merge
+  diffs (git log -m, default history simplification; a merge resolution present
+  in neither parent included), and stops counting when the node''s own entries change,
+  sealing against such a result succeeding and then being refused in the same way;
+  main is squash-only, so there these are every committed version, and a history
+  whose side branches simplification prunes is outside the claim; that every glued
+  node of this repository whose claims declare the file or whose recorded results
+  or reviews name it keeps an accepting review of its subject and no stale claim,
+  with the records it had before (a node reopened for re-verification is judged
+  again at its glue; the four nodes of the decision name the file and each glued
+  one is examined; on a fixture, two glued nodes naming the file are examined and
+  keep their records, a changed entry of one is found as its stale claim, and a
+  reopened one is not examined); that validate refuses a provider entry naming no
+  context or an unknown one (a whole ID is read, not a known prefix), a file that
+  is not an object with a providers list, and a file that is or lies behind a symbolic
+  link, whatever its target; and that docs/OS.md and the review prompt make a counterexample
+  relying on an intermediate overflow or underflow non-blocking. For the remote
+  test runner of the lead decision of 2026-12-27, with a fake ssh that runs the
+  host''s commands locally and the tool computing the host''s digest, they show
+  that, starting nothing and writing no log, it refuses a missing or malformed host
+  or remote root, a malformed parallelism or host cache (parallelism is optional;
+  the untracked .imce/remote.env is read and the environment wins), no tested paths,
+  a tested path that differs from HEAD (changed or untracked; a change outside the
+  tested paths is not refused), a --begin the tested inputs no longer digest to,
+  and a log that is not a new file under .imce-evidence/ (an existing one keeps
+  its bytes); that it runs exactly HEAD in a work tree on the host cleaned except
+  for build/ and .imce/, and runs no command when the host''s run-begin digest differs
+  from the local one (an assume-unchanged or directly named ignored file with other
+  bytes, an uncommitted claim specification or prerequisite health); that a command
+  that changes its tested inputs gives no result while one writing build output
+  does; that it copies the local dependency archives into the host''s cache by content
+  (same size and time, other bytes included) under the lock, so a waiting run does
+  not change the archives of a running one; that the command sees the configured
+  PATH and the three parallelism variables, and the header names the host, the commit
+  and the tools found; that the remote root is written <remote>, also in failure
+  notes; that it exits with the command''s own status (also without a final newline);
+  that a failing or unstartable ssh or copy (to the host or into its cache, running
+  no command; an undecodable diagnostic included), or output whose closing line
+  is missing (a marker-shaped line from the command included), exits 255; and that
+  a record of its log keeps the command and configuration as given. For the M1 layer-end
+  change they show: that --configure-env exports CFLAGS, CXXFLAGS, CUDAFLAGS and
+  LDFLAGS, each given once with a value of options separated by single spaces (each
+  a ''-'' and a letter or digit, then letters, digits and = , . _ : / + -), to the
+  command, and the header names each, while the assignments of a table of malformed
+  cases (other names, a name twice, empty values, plain words, doubled or trailing
+  spaces, shell syntax) are refused before anything starts; the runner does not
+  inspect the command, and a compiler the command names is not probed in the header
+  (its probe list is fixed). That the pins are read from cmake/toolchain.json at
+  the commit run and from no other file, each tool mapped to exactly a version,
+  probe options and the line the probe prints, and that the pin files of a table
+  of malformed cases (missing, not JSON, empty tables, other shapes or fields, a
+  line without the version, a name given twice at any level, a malformed device
+  table on a device run) are refused before anything starts, and that a name given
+  twice (the host table, a tool in both orders with conflicting pins, and each pin
+  field with the same value, each valid once read as one value) is refused naming
+  it. That a run checks each pinned tool (host, and device for a device run) in
+  two steps: a capture helper, run where the command runs, only writes the probe''s
+  standard output, unchanged, and its exit status to files in the run''s directory
+  on the host; the runner''s own Python (remote.pin_verdict, run there as imce-os
+  remote pin-check) decides on those bytes, so no shell text tool takes part in
+  the decision. Its table, each row a test on hand-written bytes (PinVerdict) and
+  the runs through the fake host below:
 
 
   | Captured | Verdict |
 
   |---|---|
 
-  | exit status other than 0 (3, a probe that also prints the line) or the tool missing |
-  refused: "failed on the host (exit N)" or "is missing on the host" |
+  | exit status other than 0 (3, a probe that also prints the line) or the tool
+  missing | refused: "failed on the host (exit N)" or "is missing on the host" |
 
   | no status captured or a malformed one | refused |
 
   | no output at all | refused: "printed nothing" |
 
-  | a byte outside printable ASCII (0x20-0x7E), tab and LF: NUL inside or after the version
-  (b"15.2.\x000\n", b"15.2.0\x00\n", b"15.2.0\x00other\n"), CR LF line ends, an escape sequence,
-  DEL, non-ASCII | refused naming the byte and its offset |
-
-  | only allowed bytes, no LF-separated line equal to the pinned line (other, longer or shorter
-  versions, added spaces, a blank line, the line on standard error only) | refused: "does
-  not print the pinned line" |
-
-  | only allowed bytes, one line equal to the pinned line (alone, without a final LF, among
-  other lines, before 200000 more lines) | passes; the header says "pinned: <tool>: <line>"
+  | a byte outside printable ASCII (0x20-0x7E), tab and LF: NUL inside or after
+  the version (b"15.2.\x000\n", b"15.2.0\x00\n", b"15.2.0\x00other\n"), CR LF line
+  ends, an escape sequence, DEL, non-ASCII | refused naming the byte and its offset
   |
 
+  | only allowed bytes, no LF-separated line equal to the pinned line (other, longer
+  or shorter versions, added spaces, a blank line, the line on standard error only)
+  | refused: "does not print the pinned line" |
 
-  Every refusal is a runner failure (255) that does not run the command. The pins detect drift
-  of the host toolchain (a changed or missing tool version), on the assumption that the wrapper
-  executes its arguments and passes on their exit status and that the host is not adversarial;
-  resistance to a host or wrapper that forges output is not claimed. That remote.select_gpu,
-  on a table of hand-written sample sets, takes the lowest-numbered GPU whose utilisation
-  is 0 and memory in use at most 512 MiB in each of three samples (GPUs busy in only the first,
-  second or third sample, the 512 MiB limit itself, utilisation without memory, rows out of
-  index order, a restriction to IMCE_REMOTE_GPU), and refuses another number of samples, no
-  GPU idle in all three (one idle in each sample included), a busy or absent named GPU, an
-  empty sample, and samples with a blank, short, textual or differently spaced row, a GPU
-  given twice or other GPUs than the first sample; and that remote.gpu_identity accepts exactly
-  one row of index, a name not starting with a space and a dotted driver version for the chosen
-  index, refusing a table of other outputs; both also take the query output as bytes of the
-  same closed set (a trailing blank row, and a NUL, a CR or a non-ASCII byte, refused by value
-  and offset). That a device run runs the command, the toolchain probes of the header (the
-  inside versions of g++ and nvcc appear, the outside ones do not) and the pin checks, host
-  pins included (a host pin that holds only outside the wrapper is refused, one that holds
-  only inside passes), through the host''s GPU wrapper, takes three samples there, each written
-  to a file that select-gpu reads, runs on the GPU select_gpu chooses with CUDA_VISIBLE_DEVICES
-  set to it and names that GPU''s identity row in the header, and that a refused choice, a
-  failing sample, a failing or malformed identity query (a trailing blank sample row, a trailing
-  blank identity row and the identity output --help included), a device pin the tool does
-  not print (also when the wrapper prints the pinned line on standard error, or on standard
-  output when it starts that pin check) and a missing device tool are runner failures (255)
-  that do not run the command; that setting IMCE_REMOTE_GPU_FREE_MIB or naming a busy GPU
-  does not make it eligible; that the wrapper''s directory and the remote root, printed by
-  the wrapper and by failing queries, appear in none of the logs of a successful and three
-  refused runs; and that a device run without a wrapper setting or with a malformed one is
-  refused before anything starts. That a toolkit run (remote run --toolkit) runs the command
-  through the same wrapper with CUDA_VISIBLE_DEVICES set and empty (also when the caller''s
-  environment sets it to a GPU, and when the wrapper gives GPU 0 to an empty incoming setting:
-  the header probes of g++ and nvcc and both pin captures receive it set and empty too), calls
-  nvidia-smi neither inside nor outside the wrapper (it runs with every GPU busy), checks the
-  host and device pins inside the wrapper (an nvcc pin the tool there does not print is a
-  runner failure that does not run the command) and writes the header line "device: none,
-  toolkit only (CUDA_VISIBLE_DEVICES is empty)" as a line of its own (also when the wrapper
-  ends each call with a diagnostic without a line end on standard error); that it is refused
-  before anything starts without a wrapper setting or together with --device; and that evidence
-  add --type device refuses its log and a log written with that line in its header, accepts
-  a log with that line only after the command output, and accepts the toolkit log as a test
-  result and a device run''s log as device evidence. Indirect or non-normal spellings are refused, not supported.
-  The claim is what these tests show; it is not a proof that no other state escapes the checks.'
+  | only allowed bytes, one line equal to the pinned line (alone, without a final
+  LF, among other lines, before 200000 more lines) | passes; the header says "pinned:
+  <tool>: <line>" |
+
+
+  Every refusal is a runner failure (255) that does not run the command. The pins
+  detect drift of the host toolchain (a changed or missing tool version), on the
+  assumption that the wrapper executes its arguments and passes on their exit status
+  and that the host is not adversarial; resistance to a host or wrapper that forges
+  output is not claimed. That remote.select_gpu, on a table of hand-written sample
+  sets, takes the lowest-numbered GPU whose utilisation is 0 and memory in use at
+  most 512 MiB in each of three samples (GPUs busy in only the first, second or
+  third sample, the 512 MiB limit itself, utilisation without memory, rows out of
+  index order, a restriction to IMCE_REMOTE_GPU), and refuses another number of
+  samples, no GPU idle in all three (one idle in each sample included), a busy or
+  absent named GPU, an empty sample, and samples with a blank, short, textual or
+  differently spaced row, a GPU given twice or other GPUs than the first sample;
+  and that remote.gpu_identity accepts exactly one row of index, a name not starting
+  with a space and a dotted driver version for the chosen index, refusing a table
+  of other outputs; both also take the query output as bytes of the same closed
+  set (a trailing blank row, and a NUL, a CR or a non-ASCII byte, refused by value
+  and offset). That a device run runs the command, the toolchain probes of the header
+  (the inside versions of g++ and nvcc appear, the outside ones do not) and the
+  pin checks, host pins included (a host pin that holds only outside the wrapper
+  is refused, one that holds only inside passes), through the host''s GPU wrapper,
+  takes three samples there, each written to a file that select-gpu reads, runs
+  on the GPU select_gpu chooses with CUDA_VISIBLE_DEVICES set to it and names that
+  GPU''s identity row in the header, and that a refused choice, a failing sample,
+  a failing or malformed identity query (a trailing blank sample row, a trailing
+  blank identity row and the identity output --help included), a device pin the
+  tool does not print (also when the wrapper prints the pinned line on standard
+  error, or on standard output when it starts that pin check) and a missing device
+  tool are runner failures (255) that do not run the command; that setting IMCE_REMOTE_GPU_FREE_MIB
+  or naming a busy GPU does not make it eligible; that the wrapper''s directory
+  and the remote root, printed by the wrapper and by failing queries, appear in
+  none of the logs of a successful and three refused runs; and that a device run
+  without a wrapper setting or with a malformed one is refused before anything starts.
+  That a toolkit run (remote run --toolkit) runs the command through the same wrapper
+  with CUDA_VISIBLE_DEVICES set and empty (also when the caller''s environment sets
+  it to a GPU, and when the wrapper gives GPU 0 to an empty incoming setting: the
+  header probes of g++ and nvcc and both pin captures receive it set and empty too),
+  calls nvidia-smi neither inside nor outside the wrapper (it runs with every GPU
+  busy), checks the host and device pins inside the wrapper (an nvcc pin the tool
+  there does not print is a runner failure that does not run the command) and writes
+  the header line "device: none, toolkit only (CUDA_VISIBLE_DEVICES is empty)" as
+  a line of its own (also when the wrapper ends each call with a diagnostic without
+  a line end on standard error); that it is refused before anything starts without
+  a wrapper setting or together with --device; and that evidence add --type device
+  refuses its log and a log written with that line in its header, accepts a log
+  with that line only after the command output, and accepts the toolkit log as a
+  test result and a device run''s log as device evidence. Indirect or non-normal
+  spellings are refused, not supported. The claim is what these tests show; it is
+  not a proof that no other state escapes the checks.'
 status: verified
 inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-144
-- EVD-OS-REVIEW-145
+- EVD-OS-TESTS-156
+- EVD-OS-REVIEW-156
 input_hashes:
-  claim: 489172d7a548f7aa095e791a1ef33e646ecc8f5543c10a996bbbc07f97a26880
+  claim: afe26ce4db014cf83bd329bf1cb524ec24d44c0119907fbd4aa73b9c0f179e51
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
-  .claude/skills/imce-dev: 39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d
-  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  .claude/skills/imce-dev: 6487ade5403459249f151d17c1e784f02060cc4d1c5fd27c51a9c29db1436f83
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
   .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
   .gitignore: 9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b
   AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
-  docs/OS.md: d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885
-  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
-  docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
+  docs/OS.md: 5633cf66dc40871d69c0fed0a3ca8f5bb44b996a800787edd2b280629dcea9f3
+  docs/PLAN.md: bbb519769c20b35a1c190c3d30c2db6b9ebe953707ffaed96d0cd903b3e4a93e
+  docs/architecture/README.md: d2b07ded1ce8e5cde1dd14dc11ca8e7e03aa55b9978844046ebcd8feb1b048fb
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
-  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/architecture/modules.csv: 00061c2de27b106cf68eeb618c9f4ce6bdd2ee9d9dda6ff949f868d197ef438c
   docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
   docs/dependencies.json: 8d3a052d6989a427fc5fff03bff07e0fe9b14db257673f179a8c1df042241c16
-  docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
+  docs/environment/gpu-host.md: 2421e52df149365ab9890ae87095fb4936bf4c9608b92182d2a4d6f4a8637ed6
   docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
   docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
   docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
-  tests/os: 716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f
+  tests/os: b1fd5139f2cebd7157f5bc7af2e970e0be6b6e7d0744549b9a5ac6c938bf1116
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: 54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd
-sealed_at: '2026-12-28T15:41:27+00:00'
-sealed_commit: 672988a38f07c267fb95f4e7c03020bd0ad6373d
+  tools/imce_os: c4f59f9290965d533c7dde16e09b534e58afb54e7ba034f33d4004b9ff901559
+sealed_at: '2027-01-01T14:01:50+00:00'
+sealed_commit: 7fb174cfcac00282502efe2b7a0bef6a4c7d104b
