@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-REFE-CHECK-5
+type: test
+by: claude
+verdict: pass
+commit: 0a2f12ba0c6437a6eadc33fb5d0ff26a6a8cc3ec
+command: python3 -I -B benchmarks/references/extended/reference_e.py --interface
+  research/interfaces/ref-E.json
+recorded_at: '2027-01-01T14:03:35+00:00'
+sources:
+- path: .imce-evidence/CTX-REF-E/evd-refe-check-5-01012202
+  sha256: a5b0cf57f5613539d6b0c7f15b576ae13a4dc7430bc63f7a53ee961f799ebead
+  size: 12300
+  excerpt: "   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n \"failed\": [],\n \"verdict\": \"pass\"\n== imce-os remote e4fb36e84d79cb285bfe09dc2110f3cd\
+    \ exit 0\n== imce-os remote: exit status 0, inputs digest 9343505217e80687f412db1656a219a36c259ccc688310912973327a5ac0b63d\
+    \ on the host before and after"
+tested_inputs:
+  benchmarks/references/extended: e1e6cdf4a82b6881781f2a39672910273e9b23cc732bc29ec423ee464726c84a
+  research/interfaces/ref-E.json: 5258554cd880d429ba2902809e5a198ee9d56fb596a8ce407b31baa6c643e7d9
+supports:
+- CLM-REFE-REFERENCES
+claim_specs:
+  CLM-REFE-REFERENCES: bafd162a9dca522e91c334a8995c1d9f606594fb62e8082784db0cb850cd0af3
+input_exports:
+  CTX-REF-D: 799e9ff814860e6ffe42090ee21e4de2cdfc433623be3082e34c61e084d2a46e
+subject: aad5f0035e902898d4f609ab0d86212e30d263f4d778a25a1473677f4b9accd8
