@@ -18,6 +18,24 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 
+// The standalone LeakSanitizer and ThreadSanitizer runtimes define the
+// global allocation functions themselves, so a second definition does not
+// link: under them (Clang's leak_sanitizer and thread_sanitizer features,
+// GCC's __SANITIZE_THREAD__) this binary does not replace them, and what
+// needs the replacement is skipped with that reason. AddressSanitizer
+// allows the replacement.
+#if defined(__has_feature)
+#if __has_feature(leak_sanitizer) || __has_feature(thread_sanitizer)
+#define IMCE_CORE_TEST_REPLACES_ALLOCATION 0
+#endif
+#endif
+#if !defined(IMCE_CORE_TEST_REPLACES_ALLOCATION) && defined(__SANITIZE_THREAD__)
+#define IMCE_CORE_TEST_REPLACES_ALLOCATION 0
+#endif
+#ifndef IMCE_CORE_TEST_REPLACES_ALLOCATION
+#define IMCE_CORE_TEST_REPLACES_ALLOCATION 1
+#endif
+
 namespace {
 
 std::atomic<bool> fail_allocations{false};
@@ -35,6 +53,7 @@ class FailingAllocations {
 
 }  // namespace
 
+#if IMCE_CORE_TEST_REPLACES_ALLOCATION
 namespace {
 
 // Throws std::bad_alloc inside a FailingAllocations scope.
@@ -159,6 +178,7 @@ void operator delete[](void* memory, std::align_val_t /*alignment*/,
                        const std::nothrow_t& /*tag*/) noexcept {
   Release(memory);
 }
+#endif  // IMCE_CORE_TEST_REPLACES_ALLOCATION
 // NOLINTEND(misc-new-delete-overloads)
 
 namespace {
@@ -168,6 +188,10 @@ using imce::Result;
 using imce::Status;
 
 TEST(Allocation, StatusFromViewsKeepsCodeAndNativeCodeWithoutMemory) {
+#if !IMCE_CORE_TEST_REPLACES_ALLOCATION
+  GTEST_SKIP() << "this sanitizer's runtime defines the global allocation "
+                  "functions, so the test cannot replace them";
+#endif
   Status status;
   {
     const FailingAllocations failing;
@@ -182,6 +206,10 @@ TEST(Allocation, StatusFromViewsKeepsCodeAndNativeCodeWithoutMemory) {
 }
 
 TEST(Allocation, CheckedOperationsStillReportOverflowWithoutMemory) {
+#if !IMCE_CORE_TEST_REPLACES_ALLOCATION
+  GTEST_SKIP() << "this sanitizer's runtime defines the global allocation "
+                  "functions, so the test cannot replace them";
+#endif
   Result<std::uint8_t> cast(std::uint8_t{0});
   Result<std::int32_t> sum(0);
   Result<std::int32_t> product(0);
@@ -199,6 +227,10 @@ TEST(Allocation, CheckedOperationsStillReportOverflowWithoutMemory) {
 }
 
 TEST(Allocation, StatusKeepsCodeAndNativeCodeWithoutMemory) {
+#if !IMCE_CORE_TEST_REPLACES_ALLOCATION
+  GTEST_SKIP() << "this sanitizer's runtime defines the global allocation "
+                  "functions, so the test cannot replace them";
+#endif
   // Longer than any small-string buffer, so that copies need memory.
   const std::string message(64, 'm');
   const std::string provider(64, 'p');
@@ -214,6 +246,10 @@ TEST(Allocation, StatusKeepsCodeAndNativeCodeWithoutMemory) {
 }
 
 TEST(Allocation, CopiesOfAStatusDoNotAllocate) {
+#if !IMCE_CORE_TEST_REPLACES_ALLOCATION
+  GTEST_SKIP() << "this sanitizer's runtime defines the global allocation "
+                  "functions, so the test cannot replace them";
+#endif
   const Status original(ErrorCode::kIo, std::string(64, 'm'), "disk", 2);
   Status copy;
   {
@@ -228,6 +264,10 @@ TEST(Allocation, CopiesOfAStatusDoNotAllocate) {
 }
 
 TEST(Allocation, ToStringReportsAllocationFailure) {
+#if !IMCE_CORE_TEST_REPLACES_ALLOCATION
+  GTEST_SKIP() << "this sanitizer's runtime defines the global allocation "
+                  "functions, so the test cannot replace them";
+#endif
   const Status status(ErrorCode::kIo, std::string(64, 'm'));
   Result<std::string> text(std::string{});
   {
