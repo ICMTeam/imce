@@ -848,9 +848,12 @@ class GpuSelection(unittest.TestCase):
         idle = rows((0, 0, 0), (1, 0, 0)).encode()
         self.assertEqual(remote.select_gpu([idle] * 3), 0)
         for samples, word in (([idle, idle, idle + b"\n"], "GPU sample 3: a malformed row"),
-                              ([idle, b"0, 0, \xff\n", idle], "GPU sample 2: byte 0xff"),
-                              ([idle, b"0, 0, 0\r\n", idle], "GPU sample 2: byte 0x0d"),
-                              ([idle, b"0, 0, 0\x00\n", idle], "GPU sample 2: byte 0x00")):
+                              ([idle, b"0, 0, \xff\n", idle],
+                               "GPU sample 2: byte 0xff at offset 6"),
+                              ([idle, b"0, 0, 0\r\n", idle],
+                               "GPU sample 2: byte 0x0d at offset 7"),
+                              ([idle, b"0, 0, 0\x00\n", idle],
+                               "GPU sample 2: byte 0x00 at offset 7")):
             with self.subTest(word=word), self.assertRaises(StateError) as caught:
                 remote.select_gpu(samples)
             self.assertIn(word, str(caught.exception))
@@ -859,6 +862,13 @@ class GpuSelection(unittest.TestCase):
         for output in (b"0, Fake GPU, 550.67\n\n", b"--help\n", b"0, Fake \xff, 550.67\n"):
             with self.subTest(output=output), self.assertRaises(StateError):
                 remote.gpu_identity(output, 0)
+        # Each refused byte inside an otherwise valid name, by value and offset.
+        for output, expected in ((b"0, Fake\x00 GPU, 550.67\n", "byte 0x00 at offset 7"),
+                                 (b"0, Fake\r GPU, 550.67\n", "byte 0x0d at offset 7"),
+                                 (b"0, Fake\xff GPU, 550.67\n", "byte 0xff at offset 7")):
+            with self.subTest(output=output), self.assertRaises(StateError) as caught:
+                remote.gpu_identity(output, 0)
+            self.assertIn(f"the identity query of GPU 0: {expected}", str(caught.exception))
 
     def test_identity(self) -> None:
         self.assertEqual(remote.gpu_identity("0, NVIDIA RTX A6000, 550.67\n", 0),
