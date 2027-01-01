@@ -44,10 +44,10 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
   The twelve tests imce.package.* registered in CPU builds (all below but cuda_install) pass
   on the remote test host in the recorded rounds of the presets cpu-debug and cpu-release
   with g++-15 and with clang++-21. The installation, consumer, component and header projects
-  these tests configure use the outer tree''s compiler, build type and Ninja, with default
-  IMCE options except where a test below names others (fftw, cuda_install); the preset test
-  configures the six non-CUDA presets with their own settings, as CLM-PACKAGE-PRESETS describes;
-  all files
+  these tests configure use the outer tree''s compiler, build type and Ninja, with the default
+  IMCE provider options except where a test below names others (fftw, cuda_install); the preset
+  test configures the six non-CUDA presets with their own settings, as CLM-PACKAGE-PRESETS
+  describes; all files
 
   are written below <build>/cmake/tests/fixtures/package, which imce.build.layering does
 
@@ -129,8 +129,10 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
   each of these targets as a whole entry, the executable''s link command names libcudart,
   libcublas, libcusolver, libcusparse and libcufft by whole file name (lib<name>.a or lib<name>.so[.<n>...];
   controls show CUDA::cufft_static and libcufft_static.a are not taken for cuFFT, and that
-  an exported property holding any generator expression other than $<LINK_ONLY:target> is
-  refused rather than read, so a conditional group cannot pass as a whole entry), the component
+  the property is read only in the format CMake writes for this export, a quoted value without
+  escaped quotation marks whose entries are each a literal name or exactly $<LINK_ONLY:name>:
+  a value with an escaped quotation mark, a conditional group ($<$<CONFIG:Debug>:CUDA::cudart;CUDA::cufft>)
+  or a partial wrapper (CUDA::cu$<LINK_ONLY:fft>) is refused, each by a control), the component
   requests and the consumer find the relocated copy (IMCE_DIR), all in the outer build type,
   and it runs printing "imce consumer: ok". The foundation archive calls the CUDA runtime
   and the provider libraries from host code, and the other layers use its interface (the CUDA

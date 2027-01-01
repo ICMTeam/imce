@@ -252,16 +252,31 @@ elseif(STEP STREQUAL "cuda_install")
   # CUDA_ARCH comes with commas in place of the list separators.
   string(REPLACE "," ";" _arch "${CUDA_ARCH}")
   # link_entries(<out> <text>): the entries of the INTERFACE_LINK_LIBRARIES
-  # of IMCE::foundation in an IMCETargets.cmake text, each $<LINK_ONLY:x>
-  # read as x; any other generator expression (which could hold a
-  # conditional group) gives the single entry UNSUPPORTED.
+  # of IMCE::foundation in an IMCETargets.cmake text, read in the format
+  # CMake writes for this export: a quoted value without escaped quotation
+  # marks whose entries are each a literal name or exactly $<LINK_ONLY:name>
+  # (read as name). A value outside that format (an escaped quotation mark,
+  # or an entry holding $, < or > otherwise) gives the single entry
+  # UNSUPPORTED.
   function(link_entries out text)
     string(REGEX MATCH "set_target_properties\\(IMCE::foundation PROPERTIES[^)]*INTERFACE_LINK_LIBRARIES \"([^\"]*)\"" _m "${text}")
-    string(REPLACE "\\$<" "$<" _list "${CMAKE_MATCH_1}")
-    string(REGEX REPLACE "\\$<LINK_ONLY:([^$<>;]*)>" "\\1" _list "${_list}")
-    if(_list MATCHES "[$<>]")
-      set(_list UNSUPPORTED)
+    set(_raw "${CMAKE_MATCH_1}")
+    if(_raw MATCHES "\\\\$")
+      set(${out} UNSUPPORTED PARENT_SCOPE)
+      return()
     endif()
+    string(REPLACE "\\$<" "$<" _raw "${_raw}")
+    set(_list "")
+    foreach(_entry IN LISTS _raw)
+      if(_entry MATCHES "^\\$<LINK_ONLY:([^$<>;]+)>$")
+        list(APPEND _list "${CMAKE_MATCH_1}")
+      elseif(_entry MATCHES "[$<>]")
+        set(${out} UNSUPPORTED PARENT_SCOPE)
+        return()
+      else()
+        list(APPEND _list "${_entry}")
+      endif()
+    endforeach()
     set(${out} "${_list}" PARENT_SCOPE)
   endfunction()
   # link_names(<out> <command>): the file names of the arguments of a link
@@ -290,6 +305,15 @@ elseif(STEP STREQUAL "cuda_install")
     message(FATAL_ERROR "package_test: link_entries conditional control gave "
                         "${_control}")
   endif()
+  foreach(_case IN ITEMS
+      "CUDA::cudart;CUDA::cublas;CUDA::cusolver;CUDA::cusparse;CUDA::cufft;-L\\\"/usr/lib\\\";\\$<\\$<CONFIG:Debug>:CUDA::cufft>"
+      "CUDA::cudart;CUDA::cu\\$<LINK_ONLY:fft>")
+    link_entries(_control "set_target_properties(IMCE::foundation PROPERTIES\n  INTERFACE_LINK_LIBRARIES \"${_case}\"\n)")
+    if(NOT _control STREQUAL "UNSUPPORTED")
+      message(FATAL_ERROR "package_test: link_entries control ${_case} gave "
+                          "${_control}")
+    endif()
+  endforeach()
   link_names(_control "/usr/bin/g++ a.o -o x /opt/c/lib64/libcufft_static.a /opt/c/lib64/libcudart.so.12 -lrt")
   if(NOT _control STREQUAL "cufft_static;cudart" OR "cufft" IN_LIST _control)
     message(FATAL_ERROR "package_test: link_names control gave ${_control}")
@@ -540,8 +564,8 @@ elseif(STEP STREQUAL "symbols")
 # the repository (a directory of links to its top-level entries, without a
 # CMakeUserPresets.json) so nothing is written into the repository; the
 # presets are listed per kind and each is configured
-# except imce-cuda (written, not run: a CUDA configure belongs to the
-# device round), and every cache variable of the preset is checked.
+# except imce-cuda (written, not run here: the toolkit record configures
+# and builds it), and every cache variable of the preset is checked.
 elseif(STEP STREQUAL "presets")
   # name|inherited configure presets|cache variables|test environment, the
   # lists separated by "!"

@@ -2,7 +2,7 @@
 # Package tests (CTX-F-PACKAGE). Each runs a step of package_test.cmake with
 # its files below <build>/cmake/tests/fixtures/package; the steps that need
 # the installation require the fixture of imce.package.install. They share
-# one resource lock, since most configure and build nested projects and
+# one resource lock, since several configure and build nested projects and
 # some read the shared installation.
 #
 #   imce.package.install          a plain configure installs the layers,
