@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # LeakSanitizer suppressions of the sanitizer test presets imce-asan and
-# imce-lsan (cmake/package/presets.json, CTX-F-PACKAGE A2), for the C
-# library's locale code: glibc's newlocale() keeps the name list of a
-# loaded locale (argz_add_sep) for the life of the process, which the
+# imce-lsan (cmake/package/presets.json, CTX-F-PACKAGE A2), added for the
 # locale tests of foundation.io, foundation.io.config and
-# foundation.metering.profile report as a leak once they load a named
-# locale. LeakSanitizer matches the entry against the function, source file
-# and module names of every frame of a leaked block's symbolized allocation
-# stack and suppresses any leak with a matching frame, a genuine leak of a
-# locale made with newlocale included.
+# foundation.metering.profile (glibc's newlocale() keeps the name list of a
+# loaded locale for the life of the process). LeakSanitizer suppresses every
+# leak whose allocation stack has a frame matching the substring (function,
+# module or source file name), whatever allocated it. imce.package.suppressions
+# fails if this file holds any other entry.
 leak:newlocale
