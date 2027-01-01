@@ -35,8 +35,7 @@ namespace {
       !gradient.ok()) {
     return gradient;
   }
-  if (Status solution = RecoverSolution(*mesh, u, 0.5, value);
-      !solution.ok()) {
+  if (Status solution = RecoverSolution(*mesh, u, 0.5, value); !solution.ok()) {
     return solution;
   }
   Result<GridAxis> axis = MakeUniformAxis(0.0, 1.0, q.size());
