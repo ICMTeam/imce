@@ -17,7 +17,15 @@
  * @f$\|v\|_{h,2} = (h \sum_i v_i^2)^{1/2}@f$, and the integral is
  * @f$h \sum_i v_i@f$ (the midpoint rule for centre values, the exact
  * integral of the piecewise-constant function of cell averages), with
- * @f$h@f$ the mesh's rounded `width()`.
+ * @f$h@f$ the mesh's rounded `width()`. The same norms and integral are
+ * taken on a uniform GridAxis of kernels.mesh (tensor_grid.h) with
+ * @f$h = (x_N - x_0) / N@f$ rounded: for the axis of a UniformMesh
+ * (MakeAxis()) or one made by MakeUniformAxis() with the mesh's ends,
+ * cells and boundary, this is the mesh's `width()`, so both overloads
+ * return the same bits. An axis that is not uniform is refused (its cells
+ * differ in width; weighted mesh norms are not provided). The UniformMesh
+ * overloads are kept unchanged and do not go through a GridAxis, so they
+ * allocate nothing.
  *
  * The norms are formed from the values scaled by the power of two
  * @f$2^{-e}@f$ that brings the largest magnitude into @f$[\tfrac12, 1)@f$,
@@ -52,6 +60,7 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/mesh/tensor_grid.h"
 #include "imce/kernels/mesh/uniform_mesh.h"
 #include "imce/kernels/observe/work.h"
 
@@ -442,6 +451,106 @@ struct TwoSumResult {
   return internal_kernels_observe_norm::ReduceCharged(
       internal_kernels_observe_norm::Reduction::kSum, {values, {}, false},
       mesh.width(), integral, work);
+}
+
+namespace internal_kernels_observe_norm {
+/**
+ * @brief The width of a uniform axis as the mesh norms use it, or a
+ *   refusal.
+ * @param[in] axis The axis.
+ * @param[out] width @f$(x_N - x_0) / N@f$ rounded.
+ * @return OK; kInvalidArgument for an axis without cells or not uniform.
+ */
+[[nodiscard]] inline Status UniformWidth(const GridAxis& axis,
+                                         double& width) noexcept {
+  if (axis.cells() == 0) {
+    return Status(ErrorCode::kInvalidArgument, "the axis has no cells");
+  }
+  if (!axis.uniform()) {
+    return Status(ErrorCode::kInvalidArgument, "the axis is not uniform");
+  }
+  width = (axis.upper() - axis.lower()) / static_cast<double>(axis.cells());
+  return Status::Ok();
+}
+}  // namespace internal_kernels_observe_norm
+
+/**
+ * @brief The mesh norm @f$\|v\|_{h}@f$ of values on the cells of a uniform
+ *   GridAxis (see the file description): the same bits as MeshNorm() of
+ *   the UniformMesh with the axis's ends, cells and boundary.
+ * @param[in] kind The norm.
+ * @param[in] axis The axis: uniform, with @f$N \ge 1@f$ cells (bounded or
+ *   periodic).
+ * @param[in] values One value per cell, in host memory.
+ * @param[out] norm The norm; written only on success.
+ * @param[in,out] work As for the UniformMesh overload.
+ * @retval ErrorCode::kOk the norm is written.
+ * @retval ErrorCode::kInvalidArgument `kind` names no norm, or the axis
+ *   has no cells or is not uniform.
+ * @retval ErrorCode::kShape `values` has not one element per cell.
+ * @retval ErrorCode::kMemoryAccess `values` is not in host memory.
+ * @retval ErrorCode::kOverflow a count of `work` would overflow.
+ * @retval ErrorCode::kNumerical a value is not finite, or the computed
+ *   norm is not (see the file description).
+ * Each refusal (not kNumerical) reads nothing and charges nothing.
+ * @note Runs on the host only.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] inline Status MeshNorm(NormKind kind, const GridAxis& axis,
+                                     const ArrayView<double, 1>& values,
+                                     double& norm, ObserveWork& work) noexcept {
+  if (!internal_kernels_observe_norm::IsNorm(kind)) {
+    return Status(ErrorCode::kInvalidArgument, "the kind names no norm");
+  }
+  double width = 0.0;
+  if (Status checked = internal_kernels_observe_norm::UniformWidth(axis, width);
+      !checked.ok()) {
+    return checked;
+  }
+  if (values.size() != axis.cells()) {
+    return Status(ErrorCode::kShape, "there is one value per cell");
+  }
+  return internal_kernels_observe_norm::ReduceCharged(
+      internal_kernels_observe_norm::ReductionOf(kind), {values, {}, false},
+      width, norm, work);
+}
+
+/**
+ * @brief The integral @f$h \sum_i v_i@f$ of values on the cells of a
+ *   uniform GridAxis (see the file description): the same bits as
+ *   MeshIntegral() of the UniformMesh with the axis's ends, cells and
+ *   boundary.
+ * @param[in] axis The axis: uniform, with @f$N \ge 1@f$ cells.
+ * @param[in] values One value per cell, in host memory.
+ * @param[out] integral The integral; written only on success.
+ * @param[in,out] work As for the UniformMesh overload.
+ * @retval ErrorCode::kOk the integral is written.
+ * @retval ErrorCode::kInvalidArgument the axis has no cells or is not
+ *   uniform.
+ * @retval ErrorCode::kShape `values` has not one element per cell.
+ * @retval ErrorCode::kMemoryAccess `values` is not in host memory.
+ * @retval ErrorCode::kOverflow a count of `work` would overflow.
+ * @retval ErrorCode::kNumerical a value is not finite, or the computed
+ *   integral is not (see the file description).
+ * Each refusal (not kNumerical) reads nothing and charges nothing.
+ * @note Runs on the host only.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] inline Status MeshIntegral(const GridAxis& axis,
+                                         const ArrayView<double, 1>& values,
+                                         double& integral,
+                                         ObserveWork& work) noexcept {
+  double width = 0.0;
+  if (Status checked = internal_kernels_observe_norm::UniformWidth(axis, width);
+      !checked.ok()) {
+    return checked;
+  }
+  if (values.size() != axis.cells()) {
+    return Status(ErrorCode::kShape, "there is one value per cell");
+  }
+  return internal_kernels_observe_norm::ReduceCharged(
+      internal_kernels_observe_norm::Reduction::kSum, {values, {}, false},
+      width, integral, work);
 }
 
 }  // namespace imce

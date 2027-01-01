@@ -7,12 +7,15 @@
 // the work charged.
 #include "imce/kernels/observe/norm.h"
 
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <numbers>
 #include <random>
+#include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -25,6 +28,7 @@
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/mesh/tensor_grid.h"
 #include "imce/kernels/mesh/uniform_mesh.h"
 #include "imce/kernels/observe/work.h"
 
@@ -491,6 +495,149 @@ TEST(VectorNorm, ChargesTheWork) {
   EXPECT_EQ(Ok(distance), 2.0);
   EXPECT_EQ(distance.work.values_read, 4U);
   EXPECT_EQ(distance.work.calls, 1U);
+}
+
+// --- The GridAxis overloads (M1 layer end, callers-only migration). ---
+
+// The meshes of the UniformMesh tests above whose ends lie in the numeric
+// domain of the axes (zero or of magnitude in [2^-500, 2^500]; the meshes
+// with the ends 2^-990 and 2^1023 are replaced by the domain's extremes),
+// with values of mixed signs on every cell; each overload of the GridAxis must
+// return the same bits and charge the same work as the UniformMesh overload.
+TEST(MeshNormOnAGridAxis, GivesTheBitsOfTheUniformMeshOverload) {
+  struct Case {
+    double lower;
+    double upper;
+    extent_t cells;
+    MeshBoundary boundary;
+    double scale;
+  };
+  const std::vector<Case> cases = {
+      {0.0, 1.0, 16, MeshBoundary::kPeriodic, 1.0},
+      {0.0, 1.0, 1000, MeshBoundary::kPeriodic, 1.0},
+      {0.0, 1.0, 7, MeshBoundary::kBounded, 1.0},
+      {0.0, 1.0, 3, MeshBoundary::kBounded, 1.0},
+      {0.0, 7.0, 1000, MeshBoundary::kBounded, 1e-300},
+      {0.0, 3.0, 3, MeshBoundary::kBounded, 1.0},
+      {0.0, std::ldexp(1.0, 500), 1, MeshBoundary::kBounded, 1e300},
+      {0.0, std::ldexp(1.0, -500), 1024, MeshBoundary::kBounded, 1e300},
+      {0.0, 4.0, 4, MeshBoundary::kBounded, 1.0},
+      {0.0, 0.75, 1, MeshBoundary::kBounded, 1.0},
+      {-0.3, 0.7, 10, MeshBoundary::kBounded, 1.0}};
+  std::mt19937_64 random(20270101);
+  std::uniform_real_distribution<double> unit(-1.0, 1.0);
+  for (const Case& c : cases) {
+    const UniformMesh mesh = Mesh(c.lower, c.upper, c.cells, c.boundary);
+    Result<GridAxis> from_mesh = MakeAxis(mesh);
+    Result<GridAxis> uniform =
+        MakeUniformAxis(c.lower, c.upper, c.cells, c.boundary);
+    ASSERT_TRUE(from_mesh.ok());
+    ASSERT_TRUE(uniform.ok());
+    std::vector<double> v(static_cast<std::size_t>(c.cells));
+    for (double& x : v) {
+      x = c.scale * unit(random);
+    }
+    for (const GridAxis* axis : {&*from_mesh, &*uniform}) {
+      for (const NormKind kind : kKinds) {
+        const Computed old = OnMesh(kind, mesh, v);
+        Computed now;
+        now.status = MeshNorm(kind, *axis, Vector(v), now.value, now.work);
+        ASSERT_TRUE(old.status.ok()) << old.status.message();
+        ASSERT_TRUE(now.status.ok()) << now.status.message();
+        EXPECT_EQ(std::bit_cast<std::uint64_t>(now.value),
+                  std::bit_cast<std::uint64_t>(old.value))
+            << c.cells;
+        EXPECT_EQ(now.work.values_read, old.work.values_read);
+        EXPECT_EQ(now.work.calls, old.work.calls);
+      }
+      const Computed old = Integral(mesh, v);
+      Computed now;
+      now.status = MeshIntegral(*axis, Vector(v), now.value, now.work);
+      ASSERT_TRUE(old.status.ok()) << old.status.message();
+      ASSERT_TRUE(now.status.ok()) << now.status.message();
+      EXPECT_EQ(std::bit_cast<std::uint64_t>(now.value),
+                std::bit_cast<std::uint64_t>(old.value))
+          << c.cells;
+      EXPECT_EQ(now.work.values_read, old.work.values_read);
+      EXPECT_EQ(now.work.calls, old.work.calls);
+    }
+  }
+}
+
+TEST(MeshNormOnAGridAxis, RefusesAndChargesNothing) {
+  Result<GridAxis> axis = MakeUniformAxis(0.0, 1.0, 2);
+  ASSERT_TRUE(axis.ok());
+  const std::vector<double> nodes = {0.0, 0.25, 1.0};
+  Result<GridAxis> graded = MakeAxis(std::span<const double>(nodes));
+  ASSERT_TRUE(graded.ok());
+  // A value outside the enumeration, as a corrupted or future input would be.
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad = static_cast<NormKind>(3);
+  std::vector<double> x = {1.0, 2.0};
+  std::vector<double> three = {1.0, 2.0, 3.0};
+  double value = -7.0;
+  ObserveWork work;
+  const GridAxis empty;
+  const auto expect = [&](const Status& status, ErrorCode code,
+                          std::string_view message) {
+    EXPECT_EQ(status.code(), code) << message;
+    EXPECT_EQ(status.message(), message);
+  };
+  expect(MeshNorm(bad, *axis, Vector(x), value, work),
+         ErrorCode::kInvalidArgument, "the kind names no norm");
+  expect(MeshNorm(NormKind::kOne, empty, Vector(x), value, work),
+         ErrorCode::kInvalidArgument, "the axis has no cells");
+  expect(MeshIntegral(empty, Vector(x), value, work),
+         ErrorCode::kInvalidArgument, "the axis has no cells");
+  expect(MeshNorm(NormKind::kTwo, *graded, Vector(x), value, work),
+         ErrorCode::kInvalidArgument, "the axis is not uniform");
+  expect(MeshIntegral(*graded, Vector(x), value, work),
+         ErrorCode::kInvalidArgument, "the axis is not uniform");
+  expect(MeshNorm(NormKind::kMax, *axis, Vector(three), value, work),
+         ErrorCode::kShape, "there is one value per cell");
+  expect(MeshIntegral(*axis, Vector(three), value, work), ErrorCode::kShape,
+         "there is one value per cell");
+  EXPECT_EQ(MeshNorm(NormKind::kOne, *axis, Vector(x, MemorySpace::kDevice),
+                     value, work)
+                .code(),
+            ErrorCode::kMemoryAccess);
+  EXPECT_EQ(
+      MeshIntegral(*axis, Vector(x, MemorySpace::kDevice), value, work).code(),
+      ErrorCode::kMemoryAccess);
+  EXPECT_EQ(value, -7.0);
+  EXPECT_EQ(work.values_read, 0U);
+  EXPECT_EQ(work.calls, 0U);
+  EXPECT_EQ(work.failed_calls, 0U);
+  ObserveWork full;
+  full.values_read = kMaxCount - 1;
+  EXPECT_EQ(MeshNorm(NormKind::kTwo, *axis, Vector(x), value, full).code(),
+            ErrorCode::kOverflow);
+  EXPECT_EQ(value, -7.0);
+  EXPECT_EQ(full.values_read, kMaxCount - 1);
+}
+
+TEST(MeshNormOnAGridAxis, ANonFiniteValueFailsAndIsCharged) {
+  Result<GridAxis> axis = MakeUniformAxis(0.0, 1.0, 3);
+  ASSERT_TRUE(axis.ok());
+  for (const double bad : {kNan, kInf, -kInf}) {
+    std::vector<double> v = {1.0, bad, 2.0};
+    for (const NormKind kind : kKinds) {
+      double value = -7.0;
+      ObserveWork work;
+      EXPECT_EQ(MeshNorm(kind, *axis, Vector(v), value, work).code(),
+                ErrorCode::kNumerical);
+      EXPECT_EQ(value, -7.0);
+      EXPECT_EQ(work.values_read, 3U);
+      EXPECT_EQ(work.failed_calls, 1U);
+      EXPECT_EQ(work.calls, 0U);
+    }
+    double value = -7.0;
+    ObserveWork work;
+    EXPECT_EQ(MeshIntegral(*axis, Vector(v), value, work).code(),
+              ErrorCode::kNumerical);
+    EXPECT_EQ(work.values_read, 3U);
+    EXPECT_EQ(work.failed_calls, 1U);
+  }
 }
 
 }  // namespace

@@ -52,7 +52,19 @@ namespace {
   if (!status.ok()) {
     return status;
   }
-  if (work.calls != 5 || work.samples != 1 || work.failed_calls != 0) {
+  Result<GridAxis> axis = MakeUniformAxis(0.0, 1.0, 2);
+  if (!axis.ok()) {
+    return axis.status();
+  }
+  status = MeshNorm(NormKind::kOne, *axis, *times, norm, work);
+  if (!status.ok()) {
+    return status;
+  }
+  status = MeshIntegral(*axis, *times, norm, work);
+  if (!status.ok()) {
+    return status;
+  }
+  if (work.calls != 7 || work.samples != 1 || work.failed_calls != 0) {
     return Status(ErrorCode::kInternal, "unexpected");
   }
   return Status::Ok();
