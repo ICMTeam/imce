@@ -38,24 +38,78 @@ inputs:
 retired_failures:
 - failure: EVD-BUILD-CI-6
   successor: EVD-BUILD-CI-110
-  reason: EVD-BUILD-CI-6 ran the build workflow's cpu jobs over the cpu-debug and
-    cpu-release presets (push and pull_request events), which P10 replaced by the
-    compiler-named presets (jobs gcc-debug, gcc-release, clang-debug, clang-release
-    and once); the command can no longer run. EVD-BUILD-CI-109 records the replacement
-    workflow on the content of the 2026-12-23 tidy-jobs repair, on the same claim,
-    including the tidy fixture imce.build.tidy.fixture_fails.header that failed
-    in EVD-BUILD-CI-6 (EVD-BUILD-CI-58 recorded it on the content before that repair).
-    EVD-BUILD-CI-110 records the same workflow on the content of the 2027-01-01 M1
+  reason: EVD-BUILD-CI-6 ran the build workflow's cpu jobs over the cpu-debug and cpu-release
+    presets (push and pull_request events), which P10 replaced by the compiler-named presets
+    (jobs gcc-debug, gcc-release, clang-debug, clang-release and once); the command can no
+    longer run. EVD-BUILD-CI-109 records the replacement workflow on the content of the 2026-12-23
+    tidy-jobs repair, on the same claim, including the tidy fixture imce.build.tidy.fixture_fails.header
+    that failed in EVD-BUILD-CI-6 (EVD-BUILD-CI-58 recorded it on the content before that
+    repair). EVD-BUILD-CI-110 records the same workflow on the content of the 2027-01-01 M1
     layer end and is the successor now.
+- failure: EVD-BUILD-WERROR-CONTROL-6
+  successor: EVD-BUILD-WERROR-CONTROL-111
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed record configured a GCC debug tree with IMCE_WARNINGS_AS_ERRORS=OFF
+    and required imce.build.werror.fixture_fails to fail; the successor does exactly that
+    with the gcc-debug preset (g++-15, debug).'
+- failure: EVD-BUILD-A1-GCC-69
+  successor: EVD-BUILD-CPU-DEBUG-GCC-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran
+    its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh,
+    offline, --parallel 32, -j 16).'
+- failure: EVD-BUILD-A1-CLANG-69
+  successor: EVD-BUILD-CPU-DEBUG-CLANG-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and
+    ran its whole suite; the successor runs the same preset, compiler and full suite.'
+- failure: EVD-BUILD-RELEASE-CLANG-69
+  successor: EVD-BUILD-CPU-RELEASE-CLANG-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-release with clang++-21 and
+    ran its whole suite; the successor runs the same preset, compiler and full suite.'
+- failure: EVD-BUILD-A1-GCC-81
+  successor: EVD-BUILD-CPU-DEBUG-GCC-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran
+    its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh,
+    offline, --parallel 32, -j 16).'
+- failure: EVD-BUILD-A1-CLANG-81
+  successor: EVD-BUILD-CPU-DEBUG-CLANG-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and
+    ran its whole suite; the successor runs the same preset, compiler and full suite.'
 evidence:
-- EVD-BUILD-A1-GCC-109
-- EVD-BUILD-A1-CLANG-109
-- EVD-BUILD-RELEASE-GCC-109
-- EVD-BUILD-RELEASE-CLANG-109
-- EVD-BUILD-ONCE-109
-- EVD-BUILD-WERROR-CONTROL-109
-- EVD-BUILD-CI-109
-- EVD-BUILD-REVIEW-92
+- EVD-BUILD-A1-GCC-112
+- EVD-BUILD-ONCE-112
+- EVD-BUILD-ONCE-WARM-112
+- EVD-BUILD-WERROR-CONTROL-111
+- EVD-BUILD-RELEASE-GCC-112
+- EVD-BUILD-A1-CLANG-112
+- EVD-BUILD-RELEASE-CLANG-112
+- EVD-BUILD-CPU-DEBUG-GCC-1
+- EVD-BUILD-CPU-DEBUG-CLANG-1
+- EVD-BUILD-CPU-RELEASE-CLANG-1
+- EVD-BUILD-CMAKE325-107
+- EVD-BUILD-CI-110
 input_hashes:
   claim: 6813776db81875716fc5d9f63a6f3a995a0ab7a7b91965807f6b16f9bf1843c5
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605

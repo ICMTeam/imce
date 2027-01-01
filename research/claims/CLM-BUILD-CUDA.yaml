@@ -90,11 +90,34 @@ inputs:
 - cmake/tests
 retired_failures:
 - failure: EVD-BUILD-CUDA-DEBUG-1
-  successor: EVD-BUILD-CUDA-DEBUG-2
-  reason: The command now removes the preset tree first; EVD-BUILD-CUDA-DEBUG-1
-    was recorded fail by a wrong pass pattern on an exit-0 full build.
+  successor: EVD-BUILD-CUDA-DEBUG-3
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The command now removes the preset tree first; EVD-BUILD-CUDA-DEBUG-1
+    was recorded fail by a wrong pass pattern on an exit-0 full build; -3 is the same toolkit
+    build on the current claim specification.'
 - failure: EVD-BUILD-CUDA-RELEASE-1
-  successor: EVD-BUILD-CUDA-RELEASE-2
-  reason: The command now removes the preset tree first; EVD-BUILD-CUDA-RELEASE-1
-    was recorded fail by a wrong pass pattern on an exit-0 full build.
-evidence: []
+  successor: EVD-BUILD-CUDA-RELEASE-3
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The command now removes the preset tree first; EVD-BUILD-CUDA-RELEASE-1
+    was recorded fail by a wrong pass pattern on an exit-0 full build; -3 is the same toolkit
+    build with the four CUDA providers on the current claim specification.'
+evidence:
+- EVD-BUILD-A1-GCC-112
+- EVD-BUILD-ONCE-112
+- EVD-BUILD-ONCE-WARM-112
+- EVD-BUILD-WERROR-CONTROL-111
+- EVD-BUILD-RELEASE-GCC-112
+- EVD-BUILD-A1-CLANG-112
+- EVD-BUILD-RELEASE-CLANG-112
+- EVD-BUILD-CPU-DEBUG-GCC-1
+- EVD-BUILD-CPU-DEBUG-CLANG-1
+- EVD-BUILD-CPU-RELEASE-CLANG-1
+- EVD-BUILD-CMAKE325-107
+- EVD-BUILD-CUDA-DEBUG-3
+- EVD-BUILD-CUDA-RELEASE-3

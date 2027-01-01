@@ -17,13 +17,71 @@ inputs:
 - kernels
 - solvers
 - engine
+retired_failures:
+- failure: EVD-BUILD-CMAKE325-26
+  successor: EVD-BUILD-CMAKE325-107
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text configured cpu-debug with g++-15 under
+    CMake 3.25.2, built it and ran the layering tests; the successor runs CMake 3.25.2 (its
+    output starts with cmake-3.25 --version), the same preset and compiler, the build and
+    ctest -R ^imce[.]build[.]layering, in a literally runnable text.'
+- failure: EVD-BUILD-A1-GCC-69
+  successor: EVD-BUILD-CPU-DEBUG-GCC-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran
+    its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh,
+    offline, --parallel 32, -j 16).'
+- failure: EVD-BUILD-A1-CLANG-69
+  successor: EVD-BUILD-CPU-DEBUG-CLANG-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and
+    ran its whole suite; the successor runs the same preset, compiler and full suite.'
+- failure: EVD-BUILD-RELEASE-CLANG-69
+  successor: EVD-BUILD-CPU-RELEASE-CLANG-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-release with clang++-21 and
+    ran its whole suite; the successor runs the same preset, compiler and full suite.'
+- failure: EVD-BUILD-A1-GCC-81
+  successor: EVD-BUILD-CPU-DEBUG-GCC-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with g++-15 and ran
+    its whole suite; the successor runs the same preset, compiler and full suite (timed, --fresh,
+    offline, --parallel 32, -j 16).'
+- failure: EVD-BUILD-A1-CLANG-81
+  successor: EVD-BUILD-CPU-DEBUG-CLANG-1
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler) do not matter. The failed text built cpu-debug with clang++-21 and
+    ran its whole suite; the successor runs the same preset, compiler and full suite.'
 evidence:
-- EVD-BUILD-A1-GCC-109
-- EVD-BUILD-A1-CLANG-109
-- EVD-BUILD-RELEASE-GCC-109
-- EVD-BUILD-RELEASE-CLANG-109
-- EVD-BUILD-ONCE-109
-- EVD-BUILD-REVIEW-92
+- EVD-BUILD-A1-GCC-112
+- EVD-BUILD-ONCE-112
+- EVD-BUILD-ONCE-WARM-112
+- EVD-BUILD-WERROR-CONTROL-111
+- EVD-BUILD-RELEASE-GCC-112
+- EVD-BUILD-A1-CLANG-112
+- EVD-BUILD-RELEASE-CLANG-112
+- EVD-BUILD-CPU-DEBUG-GCC-1
+- EVD-BUILD-CPU-DEBUG-CLANG-1
+- EVD-BUILD-CPU-RELEASE-CLANG-1
+- EVD-BUILD-CMAKE325-107
 input_hashes:
   claim: 7f2a5602b159d39c434b8f99e02fc77ef15bf67807ec22298ee285d375e7d1a9
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
