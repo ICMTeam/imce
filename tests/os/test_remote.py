@@ -1113,32 +1113,100 @@ class Device(WrapperCase):
 class Toolkit(WrapperCase):
     """--toolkit: the GPU wrapper and the device pins, no GPU visible."""
 
+    # The header line the claim states, written out here (not the runner's
+    # constant), so a change of the runner's line fails these tests.
+    MODE = "device: none, toolkit only (CUDA_VISIBLE_DEVICES is empty)"
+
     def toolkit_run(self, env: dict | None = None, log: str | None = None) -> tuple[int, Path]:
         mark = self.base / f"ran-{len(list(self.base.glob('ran-*')))}"
         cmd = (f'touch {mark} && echo "in=$IMCE_IN_WRAPPER '
                'gpu=${CUDA_VISIBLE_DEVICES-unset}."')
         return self.run_remote(cmd, env=env or self.denv, toolkit=True, log=log), mark
 
-    def test_runs_in_the_wrapper_with_no_gpu_visible_and_no_gpu_sampled(self) -> None:
+    def header_lines(self, log: str | None = None) -> list[str]:
+        return self.output(log).partition("\n== command output\n")[0].split("\n")
+
+    def spy_nvidia_smi(self) -> tuple[Path, Path]:
+        """nvidia-smi inside and outside the wrapper, each leaving a marker
+        on any call, whatever its arguments."""
+        marks = (self.base / "smi-inside", self.base / "smi-outside")
+        for folder, mark in zip((self.inside, self.pintools), marks):
+            write(folder, "nvidia-smi", f"#!/bin/sh\ntouch {mark}\necho '0, 100, 30000'\n")
+            (folder / "nvidia-smi").chmod(0o755)
+        return marks
+
+    def seen_tools(self) -> Path:
+        """Replaces the tools inside the wrapper (the header probes' g++ and
+        nvcc, the pinned imce-fake-cc and imce-fake-nvcc) by ones that also
+        append the CUDA_VISIBLE_DEVICES they receive to a file."""
+        seen = self.base / "seen.log"
+        for name, line in (("g++", "g++ (inside) 14.3.0"),
+                           ("nvcc", "Cuda compilation tools, release 12.9, V12.9.86 (inside)"),
+                           ("imce-fake-cc", "imce-fake-cc (Fake) 15.2.0"),
+                           ("imce-fake-nvcc", "Cuda compilation tools, release 12.9, V12.9.86")):
+            write(self.inside, name,
+                  f'#!/bin/sh\necho "{name} cvd=${{CUDA_VISIBLE_DEVICES-unset}}." >> {seen}\n'
+                  f'[ "$1" = --version ] && echo {line!r} && exit 0\n'
+                  f'[ "$1" = -dumpfullversion ] && echo {line.split()[-1]!r} && exit 0\n'
+                  'echo "ran $0 $*"\n')
+            (self.inside / name).chmod(0o755)
+        return seen
+
+    def test_runs_in_the_wrapper_with_no_gpu_visible_and_no_gpu_queried(self) -> None:
         # Every GPU busy, and a GPU set in the caller's environment: the
         # command still runs, in the wrapper, with CUDA_VISIBLE_DEVICES set
-        # and empty, and no query of the GPUs is made.
-        self.samples([rows((0, 100, 30000), (1, 100, 30000))] * 3)
+        # and empty, and nvidia-smi is called neither inside nor outside
+        # the wrapper.
+        inside, outside = self.spy_nvidia_smi()
         with mock.patch.dict(os.environ, {"CUDA_VISIBLE_DEVICES": "0"}):
             rc, mark = self.toolkit_run()
         self.assertEqual(rc, 0, self.output())
         header, _, out = self.output().partition("== command output")
         self.assertIn("in=1 gpu=.\n", out)
         self.assertTrue(mark.exists())
-        self.assertFalse(self.count.exists())  # no utilisation query
-        self.assertNotIn("nvidia-smi", self.wraplog.read_text())
-        self.assertIn(remote.TOOLKIT_HEADER + "\n", header)
+        self.assertFalse(inside.exists())
+        self.assertFalse(outside.exists())
+        self.assertIn(self.MODE, self.header_lines())
         self.assertNotIn("device: GPU", header)
         self.assertIn("pinned: imce-fake-nvcc: Cuda compilation tools, release 12.9, V12.9.86",
                       header)
         self.assertIn("pinned: imce-fake-cc: 15.2.0", header)
         self.assertIn("nvcc: Cuda compilation tools, release 12.9, V12.9.86 (inside)", header)
         self.assertNotIn("outside", header)
+
+    def test_a_wrapper_defaulting_to_a_gpu_cannot_make_one_visible(self) -> None:
+        # The wrapper gives GPU 0 to an empty or missing incoming setting.
+        self.wrap_body = 'export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"\n'
+        self.write_wrapper()
+        seen = self.seen_tools()
+        rc, mark = self.toolkit_run()
+        self.assertEqual(rc, 0, self.output())
+        self.assertIn("in=1 gpu=.\n", self.output().partition("== command output")[2])
+        self.assertTrue(mark.exists())
+        # The probes of g++ and nvcc and both pin captures saw it set and
+        # empty.
+        lines = seen.read_text().splitlines()
+        for name in ("g++", "nvcc", "imce-fake-cc", "imce-fake-nvcc"):
+            self.assertIn(f"{name} cvd=.", lines)
+        self.assertEqual([x for x in lines if not x.endswith(" cvd=.")], [])
+
+    def test_wrapper_diagnostics_cannot_join_the_mode_line(self) -> None:
+        # A wrapper that runs its arguments, then writes a diagnostic with no
+        # line end to standard error and exits with their status.
+        write(self.wrapper.parent, self.wrapper.name,
+              f'#!/bin/sh\necho "$*" >> {self.wraplog}\n'
+              f'PATH={self.inside}:$PATH IMCE_IN_WRAPPER=1 "$@"\nst=$?\n'
+              "printf 'wrapper finished' >&2\nexit $st\n")
+        self.wrapper.chmod(0o755)
+        begin = ops.inputs_digest(self.fx.state(), ["core"])
+        rc, mark = self.toolkit_run()
+        self.assertEqual(rc, 0, self.output())
+        self.assertTrue(mark.exists())
+        self.assertIn(self.MODE, self.header_lines())
+        with self.assertRaises(StateError) as caught:
+            ops.add_evidence(self.fx.state(), "EVD-CORE-TOOLKIT", "device", "claude", "pass",
+                             "true", [self.LOG], ["core"], ["CLM-CORE"], begin=begin)
+        self.assertIn("is not device evidence", str(caught.exception))
 
     def test_device_pins_are_checked_inside_the_wrapper(self) -> None:
         self.tool("imce-fake-nvcc", "Cuda compilation tools, release 13.3, V13.3.73",
@@ -1168,7 +1236,21 @@ class Toolkit(WrapperCase):
                              "true", [self.LOG], ["core"], ["CLM-CORE"], begin=begin)
         self.assertIn("is not device evidence", str(caught.exception))
         self.assertNotIn("EVD-CORE-TOOLKIT", self.fx.state().evidence)
-        # The same log is a test result, and a device run's log is device
+        # A log written here with the stated line in its header is refused
+        # the same way; the same line after the command output is not a
+        # header line.
+        written = ".imce-evidence/CTX-CORE/written.log"
+        write(self.fx.root, written, f"== imce-os remote run\n{self.MODE}\n"
+                                     "== command output\nok\n")
+        with self.assertRaises(StateError) as caught:
+            ops.add_evidence(self.fx.state(), "EVD-CORE-WRITTEN", "device", "claude", "pass",
+                             "true", [written], ["core"], ["CLM-CORE"], begin=begin)
+        self.assertIn("is not device evidence", str(caught.exception))
+        quoted = ".imce-evidence/CTX-CORE/quoted.log"
+        write(self.fx.root, quoted, f"== imce-os remote run\n== command output\n{self.MODE}\n")
+        ops.add_evidence(self.fx.state(), "EVD-CORE-QUOTED", "device", "claude", "pass",
+                         "true", [quoted], ["core"], ["CLM-CORE"], begin=begin)
+        # The toolkit log is a test result, and a device run's log is device
         # evidence.
         ops.add_evidence(self.fx.state(), "EVD-CORE-TOOLKIT", "test", "claude", "pass",
                          "true", [self.LOG], ["core"], ["CLM-CORE"], begin=begin)

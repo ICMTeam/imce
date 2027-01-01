@@ -218,13 +218,17 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   refused runs; and that a device run without a wrapper setting or with a malformed one is
   refused before anything starts. That a toolkit run (remote run --toolkit) runs the command
   through the same wrapper with CUDA_VISIBLE_DEVICES set and empty (also when the caller''s
-  environment sets it to a GPU), makes no query of the GPUs (it runs with every GPU busy),
-  checks the host and device pins inside the wrapper (an nvcc pin the tool there does not
-  print is a runner failure that does not run the command) and writes the header line "device:
-  none, toolkit only (CUDA_VISIBLE_DEVICES is empty)"; that it is refused before anything
-  starts without a wrapper setting or together with --device; and that evidence add --type
-  device refuses its log while the same log is accepted as a test result and a device run''s
-  log as device evidence. Indirect or non-normal spellings are refused, not supported.
+  environment sets it to a GPU, and when the wrapper gives GPU 0 to an empty incoming setting:
+  the header probes of g++ and nvcc and both pin captures receive it set and empty too), calls
+  nvidia-smi neither inside nor outside the wrapper (it runs with every GPU busy), checks the
+  host and device pins inside the wrapper (an nvcc pin the tool there does not print is a
+  runner failure that does not run the command) and writes the header line "device: none,
+  toolkit only (CUDA_VISIBLE_DEVICES is empty)" as a line of its own (also when the wrapper
+  ends each call with a diagnostic without a line end on standard error); that it is refused
+  before anything starts without a wrapper setting or together with --device; and that evidence
+  add --type device refuses its log and a log written with that line in its header, accepts
+  a log with that line only after the command output, and accepts the toolkit log as a test
+  result and a device run''s log as device evidence. Indirect or non-normal spellings are refused, not supported.
   The claim is what these tests show; it is not a proof that no other state escapes the checks.'
 status: verified
 inputs:

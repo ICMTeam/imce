@@ -124,12 +124,16 @@ describe the host and are read outside the wrapper.
 ``--toolkit`` (M1 layer-end change, 2027-01-01) runs the command, the
 toolchain probes of the header and the pin checks (``host`` and
 ``device`` entries, as for ``--device``) through the same GPU wrapper,
-with ``CUDA_VISIBLE_DEVICES`` set to the empty string: no GPU is sampled
+each wrapped call as ``env CUDA_VISIBLE_DEVICES= <call>`` inside it, so
+the setting is empty whatever the wrapper does with the one it receives
+(and it is exported empty outside too): no GPU is sampled
 or selected and none is made visible to the command, so it needs no idle
 GPU. The runner does not inspect the command; what it guarantees is that
 no CUDA device is visible to it (a CUDA program started there finds no
 device), not that no test ran. The header line ``device: none, toolkit
-only (CUDA_VISIBLE_DEVICES is empty)`` names the mode, and ``evidence
+only (CUDA_VISIBLE_DEVICES is empty)``, written by the runner before any
+wrapped call so that no wrapper output can join its line, names the
+mode, and ``evidence
 add --type device`` refuses a source whose header carries it: a toolkit
 run is never device evidence. ``--toolkit`` and ``--device`` exclude each
 other.
@@ -534,9 +538,13 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
             "export CUDA_VISIBLE_DEVICES=$gpu",
         ]
     elif toolkit:
-        wrap = q(conf["IMCE_REMOTE_DEVICE_WRAPPER"]) + " "
+        # The empty setting is made inside the wrapper, for every wrapped
+        # call (probes, pin captures, command): a wrapper that supplies a
+        # default GPU to an empty incoming setting cannot undo it.
+        wrapper = q(conf["IMCE_REMOTE_DEVICE_WRAPPER"])
+        wrap = f"{wrapper} env CUDA_VISIBLE_DEVICES= "
         lines += [
-            f"[ -x {wrap.strip()} ] || fail 'no GPU wrapper on the host'",
+            f"[ -x {wrapper} ] || fail 'no GPU wrapper on the host'",
             "export CUDA_VISIBLE_DEVICES=",
         ]
     for name, value in envs:
@@ -547,6 +555,9 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
         f"echo 'commit: {commit}'",
         "echo \"date: $(date -u +%Y-%m-%dT%H:%M:%SZ)\"",
         "echo \"system: $(uname -srm)\"",
+        # The mode line comes before any wrapped call, so no wrapper output
+        # can join it (it stands on a line of its own).
+        *([f"echo {q(TOOLKIT_HEADER)}"] if toolkit else []),
         # The probes run where the command runs (inside the wrapper for a
         # device run), so the header names the tools the command sees.
         f"{wrap}bash -c {q(_PROBE_SCRIPT)} probe {' '.join(q(t) for t in tools)} "
@@ -554,9 +565,7 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
     ]
     if device:
         lines.append("echo \"device: GPU $ident\"")
-    elif toolkit:
-        lines.append(f"echo {q(TOOLKIT_HEADER)}")
-    else:
+    elif not toolkit:
         lines.append("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=index,"
                      "name,driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'")
     for name, value in envs:

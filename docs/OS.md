@@ -475,8 +475,8 @@ lowest-numbered GPU idle in all three (utilisation 0, at most 512 MiB in
 use; restricted to `IMCE_REMOTE_GPU` when set), and fails when none is: it
 never shares a busy GPU. The header names the GPU and its driver.
 `remote run --toolkit` runs the command, the probes and the pin checks
-(`host` and `device`) through the same wrapper with `CUDA_VISIBLE_DEVICES`
-set to the empty string and no GPU sampled, so a CUDA configure and build
+(`host` and `device`) through the same wrapper, each wrapped call as
+`env CUDA_VISIBLE_DEVICES= <call>` inside it, with no GPU sampled, so a CUDA configure and build
 needs no idle GPU; the runner does not inspect the command, and what it
 guarantees is that no CUDA device is visible to it. Its header says
 `device: none, toolkit only`, and `evidence add --type device` refuses
