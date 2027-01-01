@@ -2,8 +2,8 @@ kind: Claim
 id: CLM-PACKAGE-PRESETS
 context: CTX-F-PACKAGE
 acceptance: A2
-statement: 'Presets. cmake/package/presets.json (presets version 6) defines configure, build
-  and
+statement: 'Presets. cmake/package/presets.json (presets version 6) defines configure,
+  build and
 
   test presets:
 
@@ -12,85 +12,93 @@ statement: 'Presets. cmake/package/presets.json (presets version 6) defines conf
 
   |---|---|---|
 
-  | imce-asan | base, clang, release | -fsanitize=address -fno-omit-frame-pointer -g (compile),
-  -fsanitize=address (executable and shared link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
+  | imce-asan | base, clang, release | -fsanitize=address -fno-omit-frame-pointer
+  -g (compile), -fsanitize=address (executable and shared link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
   and LSAN_OPTIONS=suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1
   |
 
-  | imce-ubsan | base, clang, release | -fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer
-  -g, -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |
-
-  | imce-tsan | base, clang, release | -fsanitize=thread -fno-omit-frame-pointer -g, -fsanitize=thread;
-  TSAN_OPTIONS=halt_on_error=1 |
-
-  | imce-lsan | base, clang, release | -fsanitize=leak -fno-omit-frame-pointer -g, -fsanitize=leak;
-  LSAN_OPTIONS=exitcode=23:suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1
+  | imce-ubsan | base, clang, release | -fsanitize=undefined -fno-sanitize-recover
+  -fno-omit-frame-pointer -g, -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
   |
 
-  | imce-coverage | base, gcc, debug | -fprofile-arcs -ftest-coverage (compile), -fprofile-arcs
-  (link) |
+  | imce-tsan | base, clang, release | -fsanitize=thread -fno-omit-frame-pointer
+  -g, -fsanitize=thread; TSAN_OPTIONS=halt_on_error=1 |
+
+  | imce-lsan | base, clang, release | -fsanitize=leak -fno-omit-frame-pointer -g,
+  -fsanitize=leak; LSAN_OPTIONS=exitcode=23:suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1
+  |
+
+  | imce-coverage | base, gcc, debug | -fprofile-arcs -ftest-coverage (compile),
+  -fprofile-arcs (link) |
 
   | imce-openmp | base, gcc, release | IMCE_WITH_OPENMP=ON |
 
-  | imce-cuda | base, gcc, release, cuda | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE
-  and IMCE_WITH_CUFFT ON |
+  | imce-cuda | base, gcc, release, cuda | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER,
+  IMCE_WITH_CUSPARSE and IMCE_WITH_CUFFT ON |
 
 
   base, clang, gcc, debug, release and cuda are the hidden building blocks of cmake/presets/base.json
-  (a CTX-BUILD file; what they set is not claimed here). Since the M1 layer end the four sanitizer
-  presets inherit release instead of debug (the Debug sanitizer suite exceeded its time limit)
-  and carry the sanitizer flags, debug information (-g) and frame pointers in CMAKE_CXX_FLAGS.
-  imce.package.presets checks the inherited preset names and the cache entries of the table,
-  nothing else about the build type or its flags. imce-coverage inherits debug.
+  (a CTX-BUILD file; what they set is not claimed here). Since the M1 layer end
+  the four sanitizer presets inherit release instead of debug (the Debug sanitizer
+  suite exceeded its time limit) and carry the sanitizer flags, debug information
+  (-g) and frame pointers in CMAKE_CXX_FLAGS. imce.package.presets checks the inherited
+  preset names and the cache entries of the table, nothing else about the build
+  type or its flags. imce-coverage inherits debug.
 
 
-  Each build preset names its configure preset, and each test preset its configure preset,
-  inherits per-configuration (labels once and docs left out) and sets the environment in the
-  table. The flags are ones the flag allowlist of imce.build.layering accepts. The file includes
-  cmake/presets/base.json, and the root CMakePresets.json includes cmake/presets/base.json
-  and this file, so the presets reach a user through the root file alone. imce.package.presets
-  first compares the file with this table, written into the test: version 6, that include,
-  the root file''s two includes, seven presets of each kind in this order, each configure
-  preset''s inherits and cache variables exactly, each build preset exactly (name and configure
-  preset), and each test preset''s configure preset, inherits and environment exactly. It
-  then makes a view of the repository (a directory of symbolic links to its top-level entries,
-  without a CMakeUserPresets.json) below <build>/cmake/tests/fixtures/package, checks that
-  cmake --list-presets lists the seven presets of each kind (configure, build, test), and
-  configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every cache variable
-  of the table in the configured cache. imce-cuda is written, compared and listed, not configured,
-  built or run by this test; the toolkit record of CLM-PACKAGE-INSTALL configures and builds
-  it and runs its package-labelled tests. Building the tree and running its tests under the
-  sanitizer, coverage and OpenMP presets is not claimed here.
+  Each build preset names its configure preset, and each test preset its configure
+  preset, inherits per-configuration (labels once and docs left out) and sets the
+  environment in the table. The flags are ones the flag allowlist of imce.build.layering
+  accepts. The file includes cmake/presets/base.json, and the root CMakePresets.json
+  includes cmake/presets/base.json and this file, so the presets reach a user through
+  the root file alone. imce.package.presets first compares the file with this table,
+  written into the test: version 6, that include, the root file''s two includes,
+  seven presets of each kind in this order, each configure preset''s inherits and
+  cache variables exactly, each build preset exactly (name and configure preset),
+  and each test preset''s configure preset, inherits and environment exactly. It
+  then makes a view of the repository (a directory of symbolic links to its top-level
+  entries, without a CMakeUserPresets.json) below <build>/cmake/tests/fixtures/package,
+  checks that cmake --list-presets lists the seven presets of each kind (configure,
+  build, test), and configures each preset but imce-cuda with BUILD_TESTING=OFF,
+  checking every cache variable of the table in the configured cache. imce-cuda
+  is written, compared and listed, not configured, built or run by this test; the
+  toolkit record of CLM-PACKAGE-INSTALL configures and builds it and runs its package-labelled
+  tests. Building the tree and running its tests under the sanitizer, coverage and
+  OpenMP presets is not claimed here.
 
 
-  Suppressions (M1 layer end). cmake/package/lsan.supp, the leak suppressions of the test
-  presets imce-asan and imce-lsan, holds comment lines and one entry, leak:newlocale (added
-  for the locale tests of foundation.io, foundation.io.config and foundation.metering.profile).
-  LeakSanitizer suppresses every leak whose allocation stack has a frame matching that substring
-  (in its function, module or source file name), whatever allocated it; a leak in IMCE code
-  reached through such a frame would be suppressed too. The presets print the suppressions
-  used (print_suppressions=1). imce.package.suppressions fails unless lsan.supp is exactly
-  the bytes written in the test (its comment lines and the one entry, compared as hexadecimal,
-  so any added line, comment or whitespace fails), and, with the outer tree''s compiler and
-  the test environment of each of the two presets read from presets.json (${sourceDir} replaced
-  by the repository), shows two things only: a fixture built with -fsanitize=leak, and one
-  built with -fsanitize=address, that leaks a block allocated in main with no matching frame
-  is reported ("detected memory leaks"; exit code 23 under imce-lsan, a failure under imce-asan),
-  and a fixture leaking a block allocated under a function fixture::newlocale exits 0 and
-  prints "Suppressions used:" with newlocale.
+  Suppressions (M1 layer end). cmake/package/lsan.supp, the leak suppressions of
+  the test presets imce-asan and imce-lsan, holds comment lines and one entry, leak:newlocale
+  (added for the locale tests of foundation.io, foundation.io.config and foundation.metering.profile).
+  LeakSanitizer suppresses every leak whose allocation stack has a frame matching
+  that substring (in its function, module or source file name), whatever allocated
+  it; a leak in IMCE code reached through such a frame would be suppressed too.
+  The presets print the suppressions used (print_suppressions=1). imce.package.suppressions
+  fails unless lsan.supp is exactly the bytes written in the test (its comment lines
+  and the one entry, compared as hexadecimal, so any added line, comment or whitespace
+  fails), and, with the outer tree''s compiler and the test environment of each
+  of the two presets read from presets.json (${sourceDir} replaced by the repository),
+  shows two things only: a fixture built with -fsanitize=leak, and one built with
+  -fsanitize=address, that leaks a block allocated in main with no matching frame
+  is reported ("detected memory leaks"; exit code 23 under imce-lsan, a failure
+  under imce-asan), and a fixture leaking a block allocated under a function fixture::newlocale
+  exits 0 and prints "Suppressions used:" with newlocale.
 
 
   Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
 
-  461 strong global symbols (types T, D, B and R of nm --format=posix, mangled), written
+  461 strong global symbols (types T, D, B and R of nm --format=posix, mangled),
+  written
 
-  on 2027-01-01 from installations of this node''s content (a regression snapshot, not an
+  on 2027-01-01 from installations of this node''s content (a regression snapshot,
+  not an
 
   independent reference). In cpu-debug and cpu-release with g++-15 and
 
   clang++-21 on the remote test host, on the installation of imce.package.install:
 
-  imce.package.headers passes when every baseline header is installed and every installed
+  imce.package.headers passes when every baseline header is installed and every
+  installed
 
   header compiles alone (one translation unit per header including only it, C++20,
 
@@ -100,11 +108,13 @@ statement: 'Presets. cmake/package/presets.json (presets version 6) defines conf
 
   both list what was added since the baseline and do not refuse it. imce.package.headers_refused
 
-  and imce.package.symbols_refused show each check failing, naming the entry, when the
+  and imce.package.symbols_refused show each check failing, naming the entry, when
+  the
 
   baseline holds one entry the installation lacks (imce/foundation/no_such_header.h,
 
-  _ZN4imce13NoSuchSymbolEv). The baselines detect removals, not signature changes of
+  _ZN4imce13NoSuchSymbolEv). The baselines detect removals, not signature changes
+  of
 
   inline or template code, and bind to those compilers and the default options.
 
@@ -115,17 +125,16 @@ inputs:
 - cmake/package
 - tests/package
 evidence:
-- EVD-PACKAGE-DEBUG-GCC-1
-- EVD-PACKAGE-DEBUG-CLANG-1
-- EVD-PACKAGE-RELEASE-GCC-1
-- EVD-PACKAGE-RELEASE-CLANG-1
-- EVD-PACKAGE-REVIEW-7
-- EVD-PACKAGE-REVIEW-8
+- EVD-PACKAGE-CUDA-TOOLKIT-1
+- EVD-PACKAGE-CPU-DEBUG-GCC-1
+- EVD-PACKAGE-CPU-DEBUG-CLANG-1
+- EVD-PACKAGE-CPU-RELEASE-GCC-1
+- EVD-PACKAGE-CPU-RELEASE-CLANG-1
+- EVD-PACKAGE-REVIEW-16
 input_hashes:
-  claim: c7404a3272f2e3a9b83125fb0f9cf0e369d4ff2ce1a9ca87781562ece0145959
-  cmake: 303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b
-  cmake/package: 5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f
-  research/interfaces/package.json: cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42
-  tests/package: 895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1
-sealed_at: '2027-01-01T02:31:31+00:00'
-sealed_commit: 3ead2a7e9398152f24cdb3d7da6914812581ffb1
+  claim: 86475f5b84ba6a2805a256ba7ffe8937f5656fedca75877721ae630fc93a3f8d
+  cmake/package: 2089507955781773eaf9aa358fba98637511f19ae938f3e5ad595111d47d93ef
+  research/interfaces/package.json: 1163817b5830353baa131c274471b9e6ef767a7e8c31d5eb91e5046eb75c1b52
+  tests/package: 8c244696d297c6f3e022049e71b939d161432325322260240ae6fe5aaf988724
+sealed_at: '2027-01-01T22:15:46+00:00'
+sealed_commit: 0000684056f344cec5d4fe2050182b962e6acc60
