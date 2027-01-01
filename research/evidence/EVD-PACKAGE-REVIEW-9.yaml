@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-PACKAGE-REVIEW-9
+type: review
+by: codex
+verdict: fail
+commit: 8c3b8d19321e3cf4d92364ded0e8433ce5deb836
+command: tools/imce-os review CTX-F-PACKAGE --notes package-notes-1.md
+recorded_at: '2027-01-01T08:11:24+00:00'
+sources:
+- path: research/evidence/files/CTX-F-PACKAGE/review-8c3b8d1.md
+  sha256: e32c5bf39985088093d28c93fc544296dd9897b894a023d67bf652042b21360f
+tested_inputs:
+  cmake/package: d5cfcb7d345cc0f86706a6c2effdb85d6000eac82f9af5ae0f061aa26bd96d6e
+  research/interfaces/package.json: 7b7937efadeeb47561b09d9494fb7f94fa89d89a8e0795e9f62abfe258ed80bc
+  tests/package: 74944a98714d16299d31410dbbc8dc924da9a1ee77efd1ae021c40eff98d7a9a
+supports:
+- CLM-PACKAGE-INSTALL
+- CLM-PACKAGE-PRESETS
+claim_specs:
+  CLM-PACKAGE-INSTALL: ebd310830c79451e638540774fce2ffffe7a42fbd328416ec7448ce0eb36127a
+  CLM-PACKAGE-PRESETS: a856c64c5d71a5ac94aebea1863e7c8f0edca1f0f36f5c9d8c7b5cb7e496fa15
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+  CTX-ARCH-TESTS: fc091fda246b73c2e83302a26c2cbf3f7d92c63b659a5b6ba479c5763c20c2fa
+subject: 31b86895b120fb669499853df3e18524bac2190d519dc63777c37230cf7096e8
