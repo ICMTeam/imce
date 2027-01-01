@@ -510,6 +510,13 @@ foreach(_case IN ITEMS
     "-DWORK=${_imce_fixture_builds}/cuda-${_name}" ${_cuda_step})
 endforeach()
 
+# The compatibility include reaches every CUDA compilation through
+# CMAKE_CUDA_FLAGS, first, CMake's identification of the compiler included,
+# followed by the user's CUDA flags.
+imce_add_expect_test(NAME imce.build.cuda.flags EXPECT pass ONCE
+  REGEX "CUDA flags: the compatibility include first, then the user's flags" COMMAND
+  "${CMAKE_COMMAND}" "-DSTEP=flags" "-DWORK=${_imce_fixture_builds}/cuda-flags" ${_cuda_step})
+
 # The preset files split in the M1 layer-end change (hidden building blocks
 # in cmake/presets/base.json, the package presets included by the root):
 # every configure preset resolves to the generator, binary directory and

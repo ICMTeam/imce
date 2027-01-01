@@ -4,10 +4,13 @@
 # layers. With IMCE_RUNTIME_CUDA on (the CUDA build, foundation.runtime's
 # option; the presets cuda-gcc-*), it
 #
-# - force-includes imce_cuda12_glibc_compat.h into every CUDA translation
-#   unit of the layers (a directory compile option for the CUDA language
-#   only, -Xcompiler=-include,<header>): CUDA 12's math header and glibc 2.41
-#   or later declare six functions differently (see the header);
+# - force-includes imce_cuda12_glibc_compat.h into every CUDA compilation,
+#   CMake's identification of the CUDA compiler included
+#   (imce_cuda_compat_flags(): -Xcompiler=-include,<header> first in
+#   CMAKE_CUDA_FLAGS, before the layers enable CUDA; a compile option would
+#   not reach the identification, which then fails on glibc 2.41 or later):
+#   CUDA 12's math header and glibc 2.41 or later declare six functions
+#   differently (see the header);
 # - refuses, at the end of the configuration, a CUDA compiler whose major
 #   version is not the major of the pinned nvcc in cmake/toolchain.json
 #   (device.nvcc.version): "the CUDA build needs CUDA <major> (cmake/toolchain.json);
@@ -27,6 +30,22 @@ if(IMCE_PINNED_CUDA_MAJOR STREQUAL "")
                       "is not a version")
 endif()
 set(IMCE_CUDA_COMPAT_HEADER "${CMAKE_CURRENT_LIST_DIR}/imce_cuda12_glibc_compat.h")
+set(IMCE_CUDA_COMPAT_FLAG "-Xcompiler=-include,${IMCE_CUDA_COMPAT_HEADER}")
+
+# Sets CMAKE_CUDA_FLAGS in the caller's scope to the compatibility include
+# followed by the CUDA flags the user gave: the cache entry when there is
+# one (a configured tree), else the CUDAFLAGS environment variable, which
+# CMake would otherwise have used (a new tree). Call it before
+# enable_language(CUDA).
+macro(imce_cuda_compat_flags)
+  if(DEFINED CACHE{CMAKE_CUDA_FLAGS})
+    set(_imce_cuda_user_flags "$CACHE{CMAKE_CUDA_FLAGS}")
+  else()
+    set(_imce_cuda_user_flags "$ENV{CUDAFLAGS}")
+  endif()
+  string(STRIP "${IMCE_CUDA_COMPAT_FLAG} ${_imce_cuda_user_flags}" CMAKE_CUDA_FLAGS)
+  unset(_imce_cuda_user_flags)
+endmacro()
 
 # Fails unless the CUDA compiler <compiler> reports CUDA of the pinned major.
 function(imce_check_cuda_major compiler)
@@ -52,7 +71,6 @@ function(_imce_check_enabled_cuda)
 endfunction()
 
 if(IMCE_RUNTIME_CUDA)
-  add_compile_options(
-    "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-include,${IMCE_CUDA_COMPAT_HEADER}>")
+  imce_cuda_compat_flags()
   cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL _imce_check_enabled_cuda)
 endif()

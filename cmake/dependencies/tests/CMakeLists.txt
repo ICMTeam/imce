@@ -32,11 +32,10 @@ if(IMCE_DEPENDENCIES_CUDA)
   if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
     set(CMAKE_CUDA_ARCHITECTURES 86)
   endif()
-  enable_language(CUDA)
   include("${CMAKE_CURRENT_SOURCE_DIR}/../../cuda/ImceCudaToolchain.cmake")
+  imce_cuda_compat_flags()
+  enable_language(CUDA)
   imce_check_cuda_major("${CMAKE_CUDA_COMPILER}")
-  add_compile_options(
-    "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-include,${IMCE_CUDA_COMPAT_HEADER}>")
 endif()
 enable_testing()
 
