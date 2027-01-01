@@ -15,8 +15,8 @@ statement: SolveReactionDiffusion of solvers.evolution assembles its diffusion o
   equal the frozen f and u(0, x) of benchmarks/references/C/expected.json at every
   tabulated case, time and point (5160 values of f), within the reference allowance
   plus 1e-14 max(1, |f|) and 1e-15 respectively. The tests pass in cpu-debug and
-  cpu-release with g++-15 and clang++-21 and in the CUDA debug and release builds
-  (nvcc, sm_86) on the RTX 3060. These are the values shown, not a proof.
+  cpu-release with g++-15 and clang++-21 and in the CUDA builds cuda-gcc-debug and
+  cuda-gcc-release (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86) on the GPU the cited device records name (the gpu-labelled tests in their device runs on the GPU the records name, the build and the other tests in their toolkit runs). These are the values shown, not a proof.
 status: verified
 inputs:
 - solvers/evolution

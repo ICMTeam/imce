@@ -12,10 +12,10 @@ statement: 'solvers.evolution (reaction_diffusion.h) solves benchmark C (u_t - (
   device once, every step run there through ParallelFor, the state copied back once). imce.solvers.evolution.parity
   reads research/interfaces/parity-evolution.json (memory spaces host and device, 5 copies
   of 8 (5N - 5) bytes to the device and 1 of 8N bytes back with none per step, a finite non-negative
-  absolute tolerance, declared 1e-11, and within_tolerance true) and, in the CUDA debug and
-  release builds (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86, every test
+  absolute tolerance, declared 1e-11, and within_tolerance true) and, in the CUDA builds
+  cuda-gcc-debug and cuda-gcc-release (-DIMCE_RUNTIME_CUDA=ON, the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86; the gpu-labelled tests in their device runs on the GPU the records name, the build and the other tests in their toolkit runs; every test
   of the module built from tests/cuda/<name>_test.cu, which includes the same <name>_test.cc,
-  by nvcc and registered also as <name>.cuda) on the RTX 3060, solves each case of C (eps
+  by nvcc and registered also as <name>.cuda) on the GPU the cited device records name, solves each case of C (eps
   1/4 and 1/16, delta 1/10 and 1/100, T = delta) with both methods on (N, M) = (2, 1), (128,
   2), (128, 64), (1024, 16) and (2048, 64) in both spaces (40 cases) and shows that the host
   and device values differ by at most the declared tolerance at every interior node; that

@@ -31,9 +31,9 @@
     "imce.solvers.evolution.parity.cuda"
   ],
   "toolchain": {
-    "cuda": "13.3",
-    "host_compiler": "g++-15",
+    "cuda": "the release cmake/toolchain.json pins",
+    "host_compiler": "the CUDA host compiler cmake/toolchain.json pins",
     "architecture": "sm_86",
-    "device": "NVIDIA GeForce RTX 3060 Laptop GPU"
+    "device": "the GPU the device records name (runner log header)"
   }
 }
