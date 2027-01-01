@@ -92,32 +92,37 @@ inputs:
 retired_failures:
 - failure: EVD-ARCH-TESTS-CI-12
   successor: EVD-ARCH-TESTS-CI-23
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler) do not matter. EVD-ARCH-TESTS-CI-12 was a manually dispatched run of
-    the build workflow whose cpu jobs used the cpu-debug and cpu-release presets with g++-15
-    and clang++-21; P10 (process repair of 2026-12-23) replaced them by the compiler-named
-    presets, so its command can no longer run as recorded. EVD-ARCH-TESTS-CI-23 records a
-    manually dispatched run (53193785796) of the current workflow on the current content:
-    its cpu jobs gcc-debug, gcc-release, clang-debug and clang-release build and run every
-    test of the same two compilers and build types (all 25 imce.architecture.* tests ran and
-    passed in each of the four, 492 of 492 tests per job), and its once job runs the checks
-    that were run once.'
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler) do not matter. EVD-ARCH-TESTS-CI-12
+    was a manually dispatched run of the build workflow whose cpu jobs used the
+    cpu-debug and cpu-release presets with g++-15 and clang++-21; P10 (process repair
+    of 2026-12-23) replaced them by the compiler-named presets, so its command can
+    no longer run as recorded. EVD-ARCH-TESTS-CI-23 records a manually dispatched
+    run (53193785796) of the current workflow on the current content: its cpu jobs
+    gcc-debug, gcc-release, clang-debug and clang-release build and run every test
+    of the same two compilers and build types (all 25 imce.architecture.* tests
+    ran and passed in each of the four, 492 of 492 tests per job), and its once
+    job runs the checks that were run once.'
 evidence:
 - EVD-ARCH-TESTS-CI-23
 - EVD-ARCH-TESTS-GCC-DEBUG-25
+- EVD-ARCH-TESTS-CLANG-DEBUG-25
+- EVD-ARCH-TESTS-GCC-RELEASE-25
+- EVD-ARCH-TESTS-CLANG-RELEASE-25
+- EVD-ARCH-TESTS-REVIEW-25
 input_hashes:
-  claim: 72e31c9b31e3b528645d37e210407ec0e75e2addb376e2ca7f2c7ee70f8fed14
-  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
-  CMakeLists.txt: 9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e
-  CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
-  cmake: 266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4
+  claim: 89faf4d9f4fded7588d2843e08dceefd8c7f613592f8573559f67d525334f3d8
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
+  CMakeLists.txt: 6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9
+  CMakePresets.json: 4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7
+  cmake: 1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9
   engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
   foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
   solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
   tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
-sealed_at: '2026-12-23T19:35:37+00:00'
-sealed_commit: 71cb01e7ba8d94de02b043a640c6fe3eae153223
+sealed_at: '2027-01-01T21:03:42+00:00'
+sealed_commit: cd5c702b7f6852ba099c5210918f03bf09163696
