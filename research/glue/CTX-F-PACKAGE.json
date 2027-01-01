@@ -1,0 +1,134 @@
+{
+  "claims": {
+    "CLM-PACKAGE-INSTALL": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "5f6ba9faeded975bffbc1f4e4bf640755587b45b6df89fe92dbba6b3f0976b68",
+        "cmake": "303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b",
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "statement": "Route. A plain configure of IMCE has no install rule of IMCE (imce.package.no_route:\na tree configured without the route installs no file). Install and export are reached\ntoday only by naming cmake/package/ImcePackage.cmake as the project include of IMCE,\n-DCMAKE_PROJECT_IMCE_INCLUDE=<source>/cmake/package/ImcePackage.cmake, at the configure\nof IMCE itself or of a project that adds the IMCE source tree with add_subdirectory().\nThe file defers its rules with cmake_language(DEFER) to the end of the IMCE root\ndirectory (DEFER needs CMake 3.19; the repository\nrequires 3.25 and the recorded runs used 4.4.4; the project include variable is documented\nsince CMake 3.12). Including the module from the root\nCMakeLists.txt, so that every configure has the rules, is owed to the M1 layer-end\nchange, which reopens CTX-BUILD.\n\nWith the route, the tests imce.package.* below pass on the remote test host in cpu-debug\nand cpu-release with g++-15 and clang++-21. Each nested project they configure uses\nthe outer tree's compiler, build type and Ninja, with default IMCE options; all files\nare written below <build>/cmake/tests/fixtures/package, which imce.build.layering does\nnot search.\n\n| Test | What it shows |\n|---|---|\n| install | an IMCE tree configured with the route and BUILD_TESTING=OFF, built and installed with cmake --install into an empty prefix, installs exactly: lib/libimce_<layer>.a for each layer of the build's IMCE_LAYER_ORDER (foundation, kernels, solvers, engine), lib/cmake/IMCE/IMCEConfig.cmake, IMCEConfigVersion.cmake, IMCETargets.cmake and IMCETargets-<build type>.cmake, and otherwise only headers include/imce/**.h; the imported targets of IMCETargets.cmake are IMCE::<layer> for each layer of IMCE_LAYER_ORDER and IMCE::nlohmann_json (the header-only dependency the archive of foundation names as a link item), compared with the build's layer list; no installed file other than the archives contains the source directory, the outer build directory or the test's scratch directory as text (the archives are not scanned: their debug information names the source files); configuring the tree again leaves cmake_install.cmake byte for byte unchanged, with one install rule of IMCETargets.cmake, and a second install gives the same file list |\n| no_route | the same configure without the route, installed into an empty prefix, installs no file |\n| find_package | a copy of the installation in another prefix serves a consumer project (tests/package/consumer) that calls find_package(IMCE 0.1 REQUIRED COMPONENTS foundation kernels solvers engine), finds the copy (IMCE_DIR), links IMCE::engine with -Wall -Wextra -Werror, includes the four umbrella headers, builds, and runs printing exactly \"imce consumer: ok\": the four layer indices are 0 to 3, and ParseJson of {\"b\":1,\"a\":0.5} written back by WriteJson gives {\"a\":0.5,\"b\":1} |\n| subdirectory | the same consumer adding the IMCE source tree with add_subdirectory(... EXCLUDE_FROM_ALL) and the route, with IMCE's BUILD_TESTING on, builds and runs with the same output, and cmake --install of its IMCE build directory with --component IMCE gives the same file list as test install (CMake leaves the install scripts of an EXCLUDE_FROM_ALL directory out of the top-level one, so the consumer's own cmake --install does not install IMCE) |\n| components | 22 find_package(IMCE ...) requests, each in a fresh project of the same build type, with the printed IMCE_FOUND and IMCE_<component>_FOUND of the four layers and the seven providers, or the error: no components and all four layers found with every layer found and every provider not found; one layer, version 0.1 and 0.1.0 EXACT found; OPTIONAL_COMPONENTS with all seven providers found with each provider not found; COMPONENTS engine bogus not found with \"IMCE has no component bogus.\"; COMPONENTS cuda not found with \"IMCE was built without the component cuda.\"; REQUIRED with bogus, with OFF and with x-NOTFOUND each fails with \"IMCE has no component <name>.\"; REQUIRED with all seven providers fails with \"IMCE was built without the component cuda, cublas, cusolver, cusparse, cufft, openmp, lapack.\"; REQUIRED engine with each provider alone fails naming it; REQUIRED with x and openmp fails naming both, the unknown one first; versions 0.2 and 1.0 fail as incompatible with 0.1.0 (SameMinorVersion) |\n| fftw | a configure with the route and IMCE_WITH_FFTW=ON fails with \"ImcePackage: a build with IMCE_WITH_FFTW=ON cannot be installed\" |\n\nComponents. The layers foundation, kernels, solvers and engine are always present.\nThe optional components cuda, cublas, cusolver, cusparse, cufft, openmp and lapack\nare present when the build had IMCE_RUNTIME_CUDA, IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER,\nIMCE_WITH_CUSPARSE, IMCE_WITH_CUFFT, IMCE_WITH_OPENMP or IMCE_WITH_LAPACK on, and\nIMCEConfig.cmake then calls find_dependency for CUDAToolkit, OpenMP (CXX) or LAPACK;\nthe tests show their absence in default builds only. An installation built with a\nCUDA component and its consumers were not built or run (no CUDA toolchain the presets\naccept on the test hosts); that run is owed to the M1 layer-end round.\n\nThe claim is what these tests show in the environment of the recorded runs; it is\nnot a statement about other generators, compilers, options or platforms.",
+      "status": "verified"
+    },
+    "CLM-PACKAGE-PRESETS": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "c7404a3272f2e3a9b83125fb0f9cf0e369d4ff2ce1a9ca87781562ece0145959",
+        "cmake": "303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b",
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "statement": "Presets. cmake/package/presets.json (presets version 6) defines configure, build and\ntest presets:\n\n| Preset | Inherits | Adds |\n|---|---|---|\n| imce-asan | clang-debug | -fsanitize=address -fno-omit-frame-pointer (compile), -fsanitize=address (executable and shared link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 |\n| imce-ubsan | clang-debug | -fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer, -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |\n| imce-tsan | clang-debug | -fsanitize=thread; TSAN_OPTIONS=halt_on_error=1 |\n| imce-lsan | clang-debug | -fsanitize=leak; LSAN_OPTIONS=exitcode=23 |\n| imce-coverage | gcc-debug | -fprofile-arcs -ftest-coverage (compile), -fprofile-arcs (link) |\n| imce-openmp | gcc-release | IMCE_WITH_OPENMP=ON |\n| imce-cuda | cuda-gcc-release | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE and IMCE_WITH_CUFFT ON |\n\nEach build preset names its configure preset, and each test preset its configure preset,\ninherits per-configuration (labels once and docs left out) and sets the environment in\nthe table. The flags are ones the flag allowlist of imce.build.layering accepts. The file\nincludes the root CMakePresets.json, whose presets it inherits. It is reached today\nthrough a CMakeUserPresets.json in the source directory containing {\"version\": 6,\n\"include\": [\"cmake/package/presets.json\"]} (the file name is ignored by Git); the\ninclude from the root CMakePresets.json is owed to the M1 layer-end change, which\nmust then remove the include of the root file from presets.json (an include cycle).\nimce.package.presets first compares the file with this table, written into the test:\nversion 6, that include, seven presets of each kind in this order, each configure\npreset's inherits and cache variables exactly, each build preset exactly (name and\nconfigure preset), and each test preset's configure preset, inherits and environment\nexactly. It then makes a view of the repository (a directory of symbolic links to its\ntop-level entries) with that CMakeUserPresets.json, below <build>/cmake/tests/fixtures/package,\nchecks that cmake --list-presets lists the seven presets of each kind (configure, build,\ntest), and configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every\ncache variable of the table in the configured cache. imce-cuda is written, compared and\nlisted, not configured, built or run (the test hosts have no CUDA toolchain the presets\naccept); that run is owed to the M1 layer-end round. Building the tree and running its\ntests under the sanitizer, coverage and OpenMP presets is not claimed here.\n\nBaselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt\n461 strong global symbols (types T, D, B and R of nm --format=posix, mangled), written\non 2027-01-01 from installations of this node's content (a regression snapshot, not an\nindependent reference). In cpu-debug and cpu-release with g++-15 and\nclang++-21 on the remote test host, on the installation of imce.package.install:\nimce.package.headers passes when every baseline header is installed and every installed\nheader compiles alone (one translation unit per header including only it, C++20,\n-Wall -Wextra -Werror, against IMCE::engine of the installation); imce.package.symbols\npasses when the four archives define every baseline symbol (strong, global, defined);\nboth list what was added since the baseline and do not refuse it. imce.package.headers_refused\nand imce.package.symbols_refused show each check failing, naming the entry, when the\nbaseline holds one entry the installation lacks (imce/foundation/no_such_header.h,\n_ZN4imce13NoSuchSymbolEv). The baselines detect removals, not signature changes of\ninline or template code, and bind to those compilers and the default options.\n\nThe claim is what these tests show in the environment of the recorded runs.",
+      "status": "verified"
+    }
+  },
+  "commit": "3ead2a7e9398152f24cdb3d7da6914812581ffb1",
+  "context": "CTX-F-PACKAGE",
+  "context_hash": "cd25996cd4e2cb0df3b6651b25b569179c5384f9ee0debe143379894f68a3105",
+  "evidence": {
+    "EVD-PACKAGE-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "6d33af526a6a7661b81c9b3381aa81efdb24c7e2bcd919dd27ee5e0cfff8a3cc"
+      ],
+      "tested_inputs": {
+        "cmake": "303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b",
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-PACKAGE-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "43c0abecae63bdecf1033df8f2c896532941bc242f8c1a81be581a4c82159ed0"
+      ],
+      "tested_inputs": {
+        "cmake": "303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b",
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-PACKAGE-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "a8f1947ff2be3c4176086878b0da234b462d7c8ceaf2b048cfc1e1accbf66eff"
+      ],
+      "tested_inputs": {
+        "cmake": "303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b",
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-PACKAGE-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "c36f822cdceaecd9a6e0a923048e52d047bb03ad90a5b7cdc340630c20afb15a"
+      ],
+      "tested_inputs": {
+        "cmake": "303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b",
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-PACKAGE-REVIEW-7": {
+      "by": "codex",
+      "sources": [
+        "bfa85bb1af1c1ab94411090eaa0915ea839260611ff84489e01d480897021d98"
+      ],
+      "tested_inputs": {
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "type": "review",
+      "verdict": "pass"
+    },
+    "EVD-PACKAGE-REVIEW-8": {
+      "by": "codex",
+      "sources": [
+        "c56ddf5f9b5757bdde57fae4a9158017ddd6307a6796cd4735107a569f129a51"
+      ],
+      "tested_inputs": {
+        "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+        "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+        "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+    "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+    "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+  },
+  "gate": "M0",
+  "glued_at": "2027-01-01T02:31:36+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-ARCH-TESTS": "fc091fda246b73c2e83302a26c2cbf3f7d92c63b659a5b6ba479c5763c20c2fa",
+    "CTX-BUILD": "8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304"
+  },
+  "manifest_hash": "baf52a6c3da3dcd3353db0392e49b410e9d84bebc5a12d7dc9e6b1e73038ec06",
+  "outputs": {
+    "cmake/package": "5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f",
+    "research/interfaces/package.json": "cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42",
+    "tests/package": "895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1"
+  },
+  "overlaps": {}
+}

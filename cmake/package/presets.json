@@ -1,0 +1,189 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "include": [
+    "../../CMakePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "imce-asan",
+      "displayName": "AddressSanitizer, Clang 21, Debug",
+      "inherits": [
+        "clang-debug"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address"
+      }
+    },
+    {
+      "name": "imce-ubsan",
+      "displayName": "UndefinedBehaviorSanitizer, Clang 21, Debug",
+      "inherits": [
+        "clang-debug"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=undefined",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=undefined"
+      }
+    },
+    {
+      "name": "imce-tsan",
+      "displayName": "ThreadSanitizer, Clang 21, Debug",
+      "inherits": [
+        "clang-debug"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsanitize=thread",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=thread",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=thread"
+      }
+    },
+    {
+      "name": "imce-lsan",
+      "displayName": "LeakSanitizer, Clang 21, Debug",
+      "inherits": [
+        "clang-debug"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsanitize=leak",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=leak",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=leak"
+      }
+    },
+    {
+      "name": "imce-coverage",
+      "displayName": "Coverage (gcov), GCC 15, Debug",
+      "inherits": [
+        "gcc-debug"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fprofile-arcs -ftest-coverage",
+        "CMAKE_EXE_LINKER_FLAGS": "-fprofile-arcs",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fprofile-arcs"
+      }
+    },
+    {
+      "name": "imce-openmp",
+      "displayName": "OpenMP host backend, GCC 15, Release",
+      "inherits": [
+        "gcc-release"
+      ],
+      "cacheVariables": {
+        "IMCE_WITH_OPENMP": "ON"
+      }
+    },
+    {
+      "name": "imce-cuda",
+      "displayName": "CUDA (sm_86) with cuBLAS, cuSOLVER, cuSPARSE and cuFFT, GCC 15 host, Release",
+      "inherits": [
+        "cuda-gcc-release"
+      ],
+      "cacheVariables": {
+        "IMCE_WITH_CUBLAS": "ON",
+        "IMCE_WITH_CUSOLVER": "ON",
+        "IMCE_WITH_CUSPARSE": "ON",
+        "IMCE_WITH_CUFFT": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "imce-asan",
+      "configurePreset": "imce-asan"
+    },
+    {
+      "name": "imce-ubsan",
+      "configurePreset": "imce-ubsan"
+    },
+    {
+      "name": "imce-tsan",
+      "configurePreset": "imce-tsan"
+    },
+    {
+      "name": "imce-lsan",
+      "configurePreset": "imce-lsan"
+    },
+    {
+      "name": "imce-coverage",
+      "configurePreset": "imce-coverage"
+    },
+    {
+      "name": "imce-openmp",
+      "configurePreset": "imce-openmp"
+    },
+    {
+      "name": "imce-cuda",
+      "configurePreset": "imce-cuda"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "imce-asan",
+      "configurePreset": "imce-asan",
+      "inherits": [
+        "per-configuration"
+      ],
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=1:abort_on_error=1"
+      }
+    },
+    {
+      "name": "imce-ubsan",
+      "configurePreset": "imce-ubsan",
+      "inherits": [
+        "per-configuration"
+      ],
+      "environment": {
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+      }
+    },
+    {
+      "name": "imce-tsan",
+      "configurePreset": "imce-tsan",
+      "inherits": [
+        "per-configuration"
+      ],
+      "environment": {
+        "TSAN_OPTIONS": "halt_on_error=1"
+      }
+    },
+    {
+      "name": "imce-lsan",
+      "configurePreset": "imce-lsan",
+      "inherits": [
+        "per-configuration"
+      ],
+      "environment": {
+        "LSAN_OPTIONS": "exitcode=23"
+      }
+    },
+    {
+      "name": "imce-coverage",
+      "configurePreset": "imce-coverage",
+      "inherits": [
+        "per-configuration"
+      ]
+    },
+    {
+      "name": "imce-openmp",
+      "configurePreset": "imce-openmp",
+      "inherits": [
+        "per-configuration"
+      ]
+    },
+    {
+      "name": "imce-cuda",
+      "configurePreset": "imce-cuda",
+      "inherits": [
+        "per-configuration"
+      ]
+    }
+  ]
+}

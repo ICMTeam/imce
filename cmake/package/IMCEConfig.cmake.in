@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: Apache-2.0
+# Package configuration of IMCE, written by cmake/package/ImcePackage.cmake.
+#
+#   find_package(IMCE 0.1 REQUIRED COMPONENTS engine)
+#   target_link_libraries(app PRIVATE IMCE::engine)
+#
+# Components: the layers @IMCE_PACKAGE_LAYERS@ (always present) and the
+# optional providers cuda, cublas, cusolver, cusparse, cufft, openmp and
+# lapack; this installation was built with: @IMCE_PACKAGE_PROVIDERS@.
+# A requested component that is unknown or that this installation was not
+# built with is named in IMCE_NOT_FOUND_MESSAGE and leaves IMCE_FOUND false.
+@PACKAGE_INIT@
+
+set(_imce_layers "@IMCE_PACKAGE_LAYERS@")
+set(_imce_providers "@IMCE_PACKAGE_PROVIDERS@")
+set(_imce_known cuda cublas cusolver cusparse cufft openmp lapack)
+
+# Every component this installation has is found, requested or not.
+foreach(_imce_component IN LISTS _imce_layers _imce_providers)
+  set(${CMAKE_FIND_PACKAGE_NAME}_${_imce_component}_FOUND TRUE)
+endforeach()
+
+set(_imce_missing "")
+set(_imce_unknown "")
+foreach(_imce_component IN LISTS ${CMAKE_FIND_PACKAGE_NAME}_FIND_COMPONENTS)
+  if(_imce_component IN_LIST _imce_layers
+     OR _imce_component IN_LIST _imce_providers)
+    continue()
+  elseif(_imce_component IN_LIST _imce_known)
+    set(${CMAKE_FIND_PACKAGE_NAME}_${_imce_component}_FOUND FALSE)
+    # The value, not the name: if(<name>) of a name ending in -NOTFOUND
+    # is false whatever the variable holds.
+    set(_imce_required
+        "${${CMAKE_FIND_PACKAGE_NAME}_FIND_REQUIRED_${_imce_component}}")
+    if(_imce_required)
+      list(APPEND _imce_missing "${_imce_component}")
+    endif()
+  else()
+    set(${CMAKE_FIND_PACKAGE_NAME}_${_imce_component}_FOUND FALSE)
+    # The value, not the name: if(<name>) of a name ending in -NOTFOUND
+    # is false whatever the variable holds.
+    set(_imce_required
+        "${${CMAKE_FIND_PACKAGE_NAME}_FIND_REQUIRED_${_imce_component}}")
+    if(_imce_required)
+      list(APPEND _imce_unknown "${_imce_component}")
+    endif()
+  endif()
+endforeach()
+# Lengths, not truth values: a component may be named OFF or x-NOTFOUND.
+list(LENGTH _imce_unknown _imce_unknown_count)
+list(LENGTH _imce_missing _imce_missing_count)
+if(_imce_unknown_count GREATER 0 OR _imce_missing_count GREATER 0)
+  set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE "")
+  if(_imce_unknown_count GREATER 0)
+    list(JOIN _imce_unknown ", " _imce_list)
+    string(APPEND ${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+      "IMCE has no component ${_imce_list}. ")
+  endif()
+  if(_imce_missing_count GREATER 0)
+    list(JOIN _imce_missing ", " _imce_list)
+    string(APPEND ${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+      "IMCE was built without the component ${_imce_list}. ")
+  endif()
+  set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
+  unset(_imce_list)
+  unset(_imce_required)
+  unset(_imce_unknown_count)
+  unset(_imce_missing_count)
+  unset(_imce_component)
+  unset(_imce_missing)
+  unset(_imce_unknown)
+  return()
+endif()
+unset(_imce_component)
+unset(_imce_required)
+unset(_imce_missing)
+unset(_imce_unknown)
+unset(_imce_unknown_count)
+unset(_imce_missing_count)
+
+include(CMakeFindDependencyMacro)
+if("openmp" IN_LIST _imce_providers)
+  find_dependency(OpenMP COMPONENTS CXX)
+endif()
+foreach(_imce_cuda IN ITEMS cuda cublas cusolver cusparse cufft)
+  if(_imce_cuda IN_LIST _imce_providers)
+    find_dependency(CUDAToolkit)
+    break()
+  endif()
+endforeach()
+unset(_imce_cuda)
+if("lapack" IN_LIST _imce_providers)
+  find_dependency(LAPACK)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/IMCETargets.cmake")
+check_required_components(${CMAKE_FIND_PACKAGE_NAME})

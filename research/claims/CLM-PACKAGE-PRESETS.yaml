@@ -1,0 +1,143 @@
+kind: Claim
+id: CLM-PACKAGE-PRESETS
+context: CTX-F-PACKAGE
+acceptance: A2
+statement: 'Presets. cmake/package/presets.json (presets version 6) defines configure,
+  build and
+
+  test presets:
+
+
+  | Preset | Inherits | Adds |
+
+  |---|---|---|
+
+  | imce-asan | clang-debug | -fsanitize=address -fno-omit-frame-pointer (compile),
+  -fsanitize=address (executable and shared link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
+  |
+
+  | imce-ubsan | clang-debug | -fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer,
+  -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |
+
+  | imce-tsan | clang-debug | -fsanitize=thread; TSAN_OPTIONS=halt_on_error=1 |
+
+  | imce-lsan | clang-debug | -fsanitize=leak; LSAN_OPTIONS=exitcode=23 |
+
+  | imce-coverage | gcc-debug | -fprofile-arcs -ftest-coverage (compile), -fprofile-arcs
+  (link) |
+
+  | imce-openmp | gcc-release | IMCE_WITH_OPENMP=ON |
+
+  | imce-cuda | cuda-gcc-release | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE
+  and IMCE_WITH_CUFFT ON |
+
+
+  Each build preset names its configure preset, and each test preset its configure
+  preset,
+
+  inherits per-configuration (labels once and docs left out) and sets the environment
+  in
+
+  the table. The flags are ones the flag allowlist of imce.build.layering accepts.
+  The file
+
+  includes the root CMakePresets.json, whose presets it inherits. It is reached
+  today
+
+  through a CMakeUserPresets.json in the source directory containing {"version":
+  6,
+
+  "include": ["cmake/package/presets.json"]} (the file name is ignored by Git);
+  the
+
+  include from the root CMakePresets.json is owed to the M1 layer-end change, which
+
+  must then remove the include of the root file from presets.json (an include cycle).
+
+  imce.package.presets first compares the file with this table, written into the
+  test:
+
+  version 6, that include, seven presets of each kind in this order, each configure
+
+  preset''s inherits and cache variables exactly, each build preset exactly (name
+  and
+
+  configure preset), and each test preset''s configure preset, inherits and environment
+
+  exactly. It then makes a view of the repository (a directory of symbolic links
+  to its
+
+  top-level entries) with that CMakeUserPresets.json, below <build>/cmake/tests/fixtures/package,
+
+  checks that cmake --list-presets lists the seven presets of each kind (configure,
+  build,
+
+  test), and configures each preset but imce-cuda with BUILD_TESTING=OFF, checking
+  every
+
+  cache variable of the table in the configured cache. imce-cuda is written, compared
+  and
+
+  listed, not configured, built or run (the test hosts have no CUDA toolchain the
+  presets
+
+  accept); that run is owed to the M1 layer-end round. Building the tree and running
+  its
+
+  tests under the sanitizer, coverage and OpenMP presets is not claimed here.
+
+
+  Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
+
+  461 strong global symbols (types T, D, B and R of nm --format=posix, mangled),
+  written
+
+  on 2027-01-01 from installations of this node''s content (a regression snapshot,
+  not an
+
+  independent reference). In cpu-debug and cpu-release with g++-15 and
+
+  clang++-21 on the remote test host, on the installation of imce.package.install:
+
+  imce.package.headers passes when every baseline header is installed and every
+  installed
+
+  header compiles alone (one translation unit per header including only it, C++20,
+
+  -Wall -Wextra -Werror, against IMCE::engine of the installation); imce.package.symbols
+
+  passes when the four archives define every baseline symbol (strong, global, defined);
+
+  both list what was added since the baseline and do not refuse it. imce.package.headers_refused
+
+  and imce.package.symbols_refused show each check failing, naming the entry, when
+  the
+
+  baseline holds one entry the installation lacks (imce/foundation/no_such_header.h,
+
+  _ZN4imce13NoSuchSymbolEv). The baselines detect removals, not signature changes
+  of
+
+  inline or template code, and bind to those compilers and the default options.
+
+
+  The claim is what these tests show in the environment of the recorded runs.'
+status: verified
+inputs:
+- cmake/package
+- tests/package
+evidence:
+- EVD-PACKAGE-DEBUG-GCC-1
+- EVD-PACKAGE-DEBUG-CLANG-1
+- EVD-PACKAGE-RELEASE-GCC-1
+- EVD-PACKAGE-RELEASE-CLANG-1
+- EVD-PACKAGE-REVIEW-7
+- EVD-PACKAGE-REVIEW-8
+input_hashes:
+  claim: c7404a3272f2e3a9b83125fb0f9cf0e369d4ff2ce1a9ca87781562ece0145959
+  cmake: 303fd38d9864d18080acaa78dd5812e13d0a4b753d3e18c5011b97258f46c78b
+  cmake/package: 5dc920581657130be9193e117d9314ef8f4d8c3efbc84ad1b08663b568f44f0f
+  research/interfaces/package.json: cb55d096d8065072455fb6ef653d9b097eab04d70d5302837f1b688d1f34fd42
+  tests/package: 895cd06ff171105e26a17b48089f3864920bf081d1c9edcd80e3288d8fbc46a1
+sealed_at: '2027-01-01T02:31:31+00:00'
+sealed_commit: 3ead2a7e9398152f24cdb3d7da6914812581ffb1
