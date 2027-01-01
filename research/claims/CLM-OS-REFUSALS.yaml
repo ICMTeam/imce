@@ -115,7 +115,10 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   version, and a history whose side branches simplification prunes is outside the claim; that
   every glued node of this repository whose claims declare the file or whose recorded results
   or reviews name it keeps an accepting review of its subject and no stale claim, with the
-  records it had before; that validate refuses a provider entry naming no context or an unknown
+  records it had before (a node reopened for re-verification is judged again at its glue; the
+  four nodes of the decision name the file and each glued one is examined; on a fixture, two
+  glued nodes naming the file are examined and keep their records, a changed entry of one
+  is found as its stale claim, and a reopened one is not examined); that validate refuses a provider entry naming no context or an unknown
   one (a whole ID is read, not a known prefix), a file that is not an object with a providers
   list, and a file that is or lies behind a symbolic link, whatever its target; and that docs/OS.md
   and the review prompt make a counterexample relying on an intermediate overflow or underflow
@@ -213,7 +216,15 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   does not make it eligible; that the wrapper''s directory and the remote root, printed by
   the wrapper and by failing queries, appear in none of the logs of a successful and three
   refused runs; and that a device run without a wrapper setting or with a malformed one is
-  refused before anything starts. Indirect or non-normal spellings are refused, not supported.
+  refused before anything starts. That a toolkit run (remote run --toolkit) runs the command
+  through the same wrapper with CUDA_VISIBLE_DEVICES set and empty (also when the caller''s
+  environment sets it to a GPU), makes no query of the GPUs (it runs with every GPU busy),
+  checks the host and device pins inside the wrapper (an nvcc pin the tool there does not
+  print is a runner failure that does not run the command) and writes the header line "device:
+  none, toolkit only (CUDA_VISIBLE_DEVICES is empty)"; that it is refused before anything
+  starts without a wrapper setting or together with --device; and that evidence add --type
+  device refuses its log while the same log is accepted as a test result and a device run''s
+  log as device evidence. Indirect or non-normal spellings are refused, not supported.
   The claim is what these tests show; it is not a proof that no other state escapes the checks.'
 status: verified
 inputs:

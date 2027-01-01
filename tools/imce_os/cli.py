@@ -325,7 +325,7 @@ def cmd_remote(args: argparse.Namespace) -> int:
         raise StateError("remote run needs --cmd, --log and --tested")
     return remote.run(Path(args.root).resolve(), args.cmd, args.log, args.tested or [],
                       begin=args.begin, echo=not args.quiet, device=args.device,
-                      configure=args.configure_env or [])
+                      configure=args.configure_env or [], toolkit=args.toolkit)
 
 
 def cmd_log(args: argparse.Namespace) -> int:
@@ -446,6 +446,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--quiet", action="store_true", help="do not echo the output")
     p.add_argument("--device", action="store_true",
                    help="run through the host's GPU wrapper on an idle GPU")
+    p.add_argument("--toolkit", action="store_true",
+                   help="run through the host's GPU wrapper with the pinned toolkit and "
+                        "no GPU visible (CUDA_VISIBLE_DEVICES empty); never device evidence")
     p.add_argument("--configure-env", action="append", metavar="NAME=VALUE",
                    help="export CFLAGS, CXXFLAGS, CUDAFLAGS or LDFLAGS for a --fresh "
                         "configure (repeat)")

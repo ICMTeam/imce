@@ -56,7 +56,8 @@ host-specific is committed:
                        default ``~/.cache/imce/dependencies`` there)
     IMCE_DEPENDENCY_CACHE  the local cache copied from (default
                        ``~/.cache/imce/dependencies``)
-    IMCE_REMOTE_DEVICE_WRAPPER  the host's GPU wrapper (``--device`` only)
+    IMCE_REMOTE_DEVICE_WRAPPER  the host's GPU wrapper (``--device`` and
+                       ``--toolkit`` only)
     IMCE_REMOTE_GPU    restricts device runs to this GPU index (which must
                        still be idle)
 
@@ -119,6 +120,19 @@ query or any other outcome is a runner failure (exit 255) before the
 command. ``CUDA_VISIBLE_DEVICES`` is set to the GPU and the header names
 its index, name and driver. The host name, date and system of the header
 describe the host and are read outside the wrapper.
+
+``--toolkit`` (M1 layer-end change, 2027-01-01) runs the command, the
+toolchain probes of the header and the pin checks (``host`` and
+``device`` entries, as for ``--device``) through the same GPU wrapper,
+with ``CUDA_VISIBLE_DEVICES`` set to the empty string: no GPU is sampled
+or selected and none is made visible to the command, so it needs no idle
+GPU. The runner does not inspect the command; what it guarantees is that
+no CUDA device is visible to it (a CUDA program started there finds no
+device), not that no test ran. The header line ``device: none, toolkit
+only (CUDA_VISIBLE_DEVICES is empty)`` names the mode, and ``evidence
+add --type device`` refuses a source whose header carries it: a toolkit
+run is never device evidence. ``--toolkit`` and ``--device`` exclude each
+other.
 
 In the local log the remote root is written ``<remote>``, so record
 excerpts carry no remote path.
@@ -295,6 +309,8 @@ def pins(root: Path, commit: str, device: bool) -> list[tuple[str, list[str], st
 
 
 SAMPLES = 3  # GPU samples of a device run, one second apart
+# The header line of a --toolkit run; evidence add --type device refuses it.
+TOOLKIT_HEADER = "device: none, toolkit only (CUDA_VISIBLE_DEVICES is empty)"
 IDLE_MIB = 512  # the most memory in use with which a GPU counts as idle
 _SAMPLE_ROW = re.compile(r"^([0-9]{1,3}), ([0-9]{1,3}), ([0-9]{1,7})$")
 _IDENTITY = re.compile(r"^([0-9]{1,3}), ([^ ,][^,]*), ([0-9]+(?:\.[0-9]+)+)$")
@@ -446,7 +462,8 @@ def configure_env(assignments: list[str]) -> list[tuple[str, str]]:
 
 def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[str],
                 digest: str, token: str, pinned: list[tuple[str, list[str], str]] = (),
-                envs: list[tuple[str, str]] = (), device: bool = False) -> str:
+                envs: list[tuple[str, str]] = (), device: bool = False,
+                toolkit: bool = False) -> str:
     """The script the host runs under its lock: check out ``commit`` clean,
     install the staged archives, write the header, compare the digest, run
     ``command``, compare the digest again, close with the token line."""
@@ -516,6 +533,12 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
             "fail \"$ident\"",
             "export CUDA_VISIBLE_DEVICES=$gpu",
         ]
+    elif toolkit:
+        wrap = q(conf["IMCE_REMOTE_DEVICE_WRAPPER"]) + " "
+        lines += [
+            f"[ -x {wrap.strip()} ] || fail 'no GPU wrapper on the host'",
+            "export CUDA_VISIBLE_DEVICES=",
+        ]
     for name, value in envs:
         lines.append(f"export {name}={q(value)}")
     lines += [
@@ -531,13 +554,15 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
     ]
     if device:
         lines.append("echo \"device: GPU $ident\"")
+    elif toolkit:
+        lines.append(f"echo {q(TOOLKIT_HEADER)}")
     else:
         lines.append("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=index,"
                      "name,driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'")
     for name, value in envs:
         lines.append(f"echo {q(f'configure environment: {name}={value}')}")
     pd = f"{r}/probe/{token}"
-    if pinned and not device:
+    if pinned and not device:  # a device run made the directory for its queries
         lines.append(f"rm -rf {q(pd)} && mkdir -p {q(pd)} || fail 'no directory for the queries'")
     for n, (tool, probe, line) in enumerate(pinned, 1):
         # The capture runs where the command runs and only writes files;
@@ -575,18 +600,21 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
 
 def run(root: Path, command: str, log: str, tested: list[str], begin: str | None = None,
         env: dict[str, str] | None = None, echo: bool = True, device: bool = False,
-        configure: list[str] | None = None) -> int:
+        configure: list[str] | None = None, toolkit: bool = False) -> int:
     """Runs ``command`` on the test host at HEAD; returns its exit status,
     or 255 when the runner failed before, around or after it."""
     if not isinstance(command, str) or not command.strip():
         raise StateError("--cmd: the command to run")
+    if device and toolkit:
+        raise StateError("--device and --toolkit exclude each other")
     conf = settings(root, env)
-    if device and not conf.get("IMCE_REMOTE_DEVICE_WRAPPER"):
-        raise StateError("--device: set IMCE_REMOTE_DEVICE_WRAPPER (the host's GPU wrapper) in "
-                         f"the environment or {CONFIG_FILE}")
+    for flag, on in (("--device", device), ("--toolkit", toolkit)):
+        if on and not conf.get("IMCE_REMOTE_DEVICE_WRAPPER"):
+            raise StateError(f"{flag}: set IMCE_REMOTE_DEVICE_WRAPPER (the host's GPU wrapper) "
+                             f"in the environment or {CONFIG_FILE}")
     envs = configure_env(list(configure or []))
     commit = check_clean(root, tested)
-    pinned = pins(root, commit, device)
+    pinned = pins(root, commit, device or toolkit)
     digest = ops.inputs_digest(model.load(root), tested)
     if begin is not None and begin != digest:
         raise StateError(f"--begin {begin}: the tested inputs now digest to {digest}; take "
@@ -649,7 +677,7 @@ def run(root: Path, command: str, log: str, tested: list[str], begin: str | None
             proc = subprocess.Popen(
                 [*ssh, host, "bash -c " + q(_run_script(conf, commit, command, tested,
                                                         digest, token, pinned, envs,
-                                                        device))],
+                                                        device, toolkit))],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
         except OSError as error:
             return failure("the run could not start", str(error))

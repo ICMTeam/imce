@@ -450,7 +450,7 @@ they are, and nothing is re-taken. Commit records before the next remote
 run, because the host computes the digest from `HEAD`. Settings come from
 the environment or the untracked `.imce/remote.env` (`IMCE_REMOTE_HOST`,
 `IMCE_REMOTE_ROOT`, `IMCE_REMOTE_PATH`, `IMCE_REMOTE_JOBS`, and for device
-runs `IMCE_REMOTE_DEVICE_WRAPPER`). Nothing host-specific is committed, and
+and toolkit runs `IMCE_REMOTE_DEVICE_WRAPPER`). Nothing host-specific is committed, and
 the log writes the remote root as `<remote>`. Before the command the
 runner runs each tool pinned in `cmake/toolchain.json` at that commit
 (`host`, and `device` for a device run) with its pinned probe arguments,
@@ -473,7 +473,14 @@ host's GPU wrapper, takes three samples of every GPU (each kept in a file
 and checked byte for byte) and runs on the
 lowest-numbered GPU idle in all three (utilisation 0, at most 512 MiB in
 use; restricted to `IMCE_REMOTE_GPU` when set), and fails when none is: it
-never shares a busy GPU. The header names the GPU and its driver. A claim
+never shares a busy GPU. The header names the GPU and its driver.
+`remote run --toolkit` runs the command, the probes and the pin checks
+(`host` and `device`) through the same wrapper with `CUDA_VISIBLE_DEVICES`
+set to the empty string and no GPU sampled, so a CUDA configure and build
+needs no idle GPU; the runner does not inspect the command, and what it
+guarantees is that no CUDA device is visible to it. Its header says
+`device: none, toolkit only`, and `evidence add --type device` refuses
+such a log: a toolkit run is never device evidence. A claim
 taken this way names the environment of its evidence (for example "on the
 remote test host", and for device evidence the recorded GPU).
 

@@ -115,10 +115,10 @@ class RemoteCase(FixtureCase):
 
     def run_remote(self, command: str, log: str | None = None, tested=("core",),
                    env: dict | None = None, begin: str | None = None, device: bool = False,
-                   configure: list[str] | None = None) -> int:
+                   configure: list[str] | None = None, toolkit: bool = False) -> int:
         return remote.run(self.fx.root, command, log or self.LOG, list(tested), begin=begin,
                           env=self.env if env is None else env, echo=False, device=device,
-                          configure=configure)
+                          configure=configure, toolkit=toolkit)
 
     def output(self, log: str | None = None) -> str:
         return (self.fx.root / (log or self.LOG)).read_text()
@@ -885,8 +885,8 @@ class GpuSelection(unittest.TestCase):
             self.assertIn("no single row of index, name and driver", str(caught.exception))
 
 
-class Device(RemoteCase):
-    """--device: wrapper, GPU selection on the host, device pins."""
+class WrapperCase(RemoteCase):
+    """The host's GPU wrapper, fake GPUs and tools inside and outside it."""
 
     SECRET = "host-secret-dir-5b1c"  # a recognisable host path component
 
@@ -944,6 +944,10 @@ class Device(RemoteCase):
         mark = self.base / f"ran-{len(list(self.base.glob('ran-*')))}"
         cmd = f'touch {mark} && echo "in=$IMCE_IN_WRAPPER gpu=$CUDA_VISIBLE_DEVICES"'
         return self.run_remote(cmd, env=env or self.denv, device=True, log=log), mark
+
+
+class Device(WrapperCase):
+    """--device: wrapper, GPU selection on the host, device pins."""
 
     def test_runs_in_the_wrapper_on_the_chosen_gpu(self) -> None:
         rc, mark = self.device_run()
@@ -1104,6 +1108,75 @@ class Device(RemoteCase):
             self.assertIn(key, str(caught.exception))
             self.assertEqual(self.ssh_calls(), "")
         self.assertFalse((self.fx.root / self.LOG).exists())
+
+
+class Toolkit(WrapperCase):
+    """--toolkit: the GPU wrapper and the device pins, no GPU visible."""
+
+    def toolkit_run(self, env: dict | None = None, log: str | None = None) -> tuple[int, Path]:
+        mark = self.base / f"ran-{len(list(self.base.glob('ran-*')))}"
+        cmd = (f'touch {mark} && echo "in=$IMCE_IN_WRAPPER '
+               'gpu=${CUDA_VISIBLE_DEVICES-unset}."')
+        return self.run_remote(cmd, env=env or self.denv, toolkit=True, log=log), mark
+
+    def test_runs_in_the_wrapper_with_no_gpu_visible_and_no_gpu_sampled(self) -> None:
+        # Every GPU busy, and a GPU set in the caller's environment: the
+        # command still runs, in the wrapper, with CUDA_VISIBLE_DEVICES set
+        # and empty, and no query of the GPUs is made.
+        self.samples([rows((0, 100, 30000), (1, 100, 30000))] * 3)
+        with mock.patch.dict(os.environ, {"CUDA_VISIBLE_DEVICES": "0"}):
+            rc, mark = self.toolkit_run()
+        self.assertEqual(rc, 0, self.output())
+        header, _, out = self.output().partition("== command output")
+        self.assertIn("in=1 gpu=.\n", out)
+        self.assertTrue(mark.exists())
+        self.assertFalse(self.count.exists())  # no utilisation query
+        self.assertNotIn("nvidia-smi", self.wraplog.read_text())
+        self.assertIn(remote.TOOLKIT_HEADER + "\n", header)
+        self.assertNotIn("device: GPU", header)
+        self.assertIn("pinned: imce-fake-nvcc: Cuda compilation tools, release 12.9, V12.9.86",
+                      header)
+        self.assertIn("pinned: imce-fake-cc: 15.2.0", header)
+        self.assertIn("nvcc: Cuda compilation tools, release 12.9, V12.9.86 (inside)", header)
+        self.assertNotIn("outside", header)
+
+    def test_device_pins_are_checked_inside_the_wrapper(self) -> None:
+        self.tool("imce-fake-nvcc", "Cuda compilation tools, release 13.3, V13.3.73",
+                  self.inside)
+        rc, mark = self.toolkit_run()
+        self.assertEqual(rc, RUNNER_FAILURE)
+        self.assertIn("imce-fake-nvcc on the host does not print the pinned line", self.output())
+        self.assertNotIn("== command output", self.output())
+        self.assertFalse(mark.exists())
+
+    def test_refused_without_a_wrapper_or_together_with_device(self) -> None:
+        with self.assertRaises(StateError) as caught:
+            self.run_remote("true", toolkit=True)
+        self.assertIn("--toolkit: set IMCE_REMOTE_DEVICE_WRAPPER", str(caught.exception))
+        with self.assertRaises(StateError) as caught:
+            self.run_remote("true", toolkit=True, device=True, env=self.denv)
+        self.assertIn("--device and --toolkit exclude each other", str(caught.exception))
+        self.assertEqual(self.ssh_calls(), "")
+        self.assertFalse((self.fx.root / self.LOG).exists())
+
+    def test_a_toolkit_log_is_not_device_evidence(self) -> None:
+        begin = ops.inputs_digest(self.fx.state(), ["core"])
+        rc, _ = self.toolkit_run()
+        self.assertEqual(rc, 0, self.output())
+        with self.assertRaises(StateError) as caught:
+            ops.add_evidence(self.fx.state(), "EVD-CORE-TOOLKIT", "device", "claude", "pass",
+                             "true", [self.LOG], ["core"], ["CLM-CORE"], begin=begin)
+        self.assertIn("is not device evidence", str(caught.exception))
+        self.assertNotIn("EVD-CORE-TOOLKIT", self.fx.state().evidence)
+        # The same log is a test result, and a device run's log is device
+        # evidence.
+        ops.add_evidence(self.fx.state(), "EVD-CORE-TOOLKIT", "test", "claude", "pass",
+                         "true", [self.LOG], ["core"], ["CLM-CORE"], begin=begin)
+        rc, _ = self.device_run(log=self.LOG2)
+        self.assertEqual(rc, 0, self.output(self.LOG2))
+        ops.add_evidence(self.fx.state(), "EVD-CORE-DEVICE", "device", "claude", "pass",
+                         "true", [self.LOG2], ["core"], ["CLM-CORE"], begin=begin)
+        self.assertEqual(self.fx.state().evidence["EVD-CORE-DEVICE"]["type"], "device")
 
 
 class Record(RemoteCase):

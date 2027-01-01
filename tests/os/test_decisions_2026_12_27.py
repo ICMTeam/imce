@@ -369,34 +369,95 @@ class EarlierSubjectFormula(FixtureCase):
         self.assertTrue(ops.context_health(self.fx.state(), "CTX-CORE"))
 
 
+def glued_naming_the_record(root: Path) -> tuple[set[str], list[str], list[str]]:
+    """The nodes of the repository at ``root`` whose claims declare
+    docs/dependencies.json or whose recorded results or reviews name it
+    (the only nodes whose answers the per-node rule can move: every new
+    path of the tool is about that file), those of them that are glued
+    (examined), and the problems found: an examined node must keep an
+    accepting review of its subject and no stale claim, with the records
+    it had before. A node reopened for re-verification (not glued) is not
+    examined; its records are judged again when it is glued."""
+    state = model.load(root)
+    nodes = {v.get("context") for v in state.claims.values()
+             if DEPS in (v.get("inputs") or [])}
+    for evd in state.evidence.values():
+        if DEPS in (evd.get("tested_inputs") or {}):
+            nodes |= {(state.claims.get(c) or {}).get("context")
+                      for c in evd.get("supports") or []}
+    nodes.discard(None)
+    stale = ops.stale_claims(state)
+    examined: list[str] = []
+    problems: list[str] = []
+    for ctx_id in sorted(nodes):
+        lifecycle = root / f"research/lifecycle/{ctx_id}.yaml"
+        if not lifecycle.is_file() or \
+                model.safe_load(lifecycle.read_text()).get("status") != "glued":
+            continue
+        examined.append(ctx_id)
+        problems += [f"{ctx_id}: {b}" for b in ops.glue_blockers(state, ctx_id)
+                     if "review" in b and "not active or review" not in b]
+        problems += [f"{ctx_id}: stale {c}" for c in stale
+                     if state.claims[c].get("context") == ctx_id]
+    return nodes, examined, problems
+
+
 class RepositoryCompatibility(unittest.TestCase):
     def test_glued_nodes_naming_the_record_keep_their_records(self) -> None:
         """Every glued node of this repository whose claims declare
         docs/dependencies.json or whose recorded results or reviews name it
-        (the only nodes whose answers the change can move: every new path of
-        the tool is about that file) keeps an accepting review of its
-        subject and no stale claim, with the records it had before."""
-        state = model.load(ROOT)
-        nodes = {v.get("context") for v in state.claims.values()
-                 if DEPS in (v.get("inputs") or [])}
-        for evd in state.evidence.values():
-            if DEPS in (evd.get("tested_inputs") or {}):
-                nodes |= {(state.claims.get(c) or {}).get("context")
-                          for c in evd.get("supports") or []}
-        stale = ops.stale_claims(state)
-        examined = []
-        for ctx_id in sorted(n for n in nodes if n):
-            lifecycle = ROOT / f"research/lifecycle/{ctx_id}.yaml"
-            if not lifecycle.is_file() or \
-                    model.safe_load(lifecycle.read_text()).get("status") != "glued":
-                continue
-            examined.append(ctx_id)
-            self.assertEqual([b for b in ops.glue_blockers(state, ctx_id)
-                              if "review" in b and "not active or review" not in b], [], ctx_id)
-            self.assertEqual([c for c in stale if state.claims[c].get("context") == ctx_id],
-                             [], ctx_id)
+        keeps an accepting review of its subject and no stale claim, with
+        the records it had before. The four nodes the decision was about
+        name the record, and each of them that is glued is examined; one
+        reopened by a layer-end change is judged again at its glue (the
+        property is then checked on whichever of them are glued, and the
+        non-vacuous case by the fixture test below)."""
+        nodes, examined, problems = glued_naming_the_record(ROOT)
+        self.assertEqual(problems, [])
         for expected in ("CTX-DEPS", "CTX-F-BLAS23", "CTX-F-FACTOR", "CTX-F-LINALG"):
-            self.assertIn(expected, examined)
+            self.assertIn(expected, nodes)
+            lifecycle = model.safe_load(
+                (ROOT / f"research/lifecycle/{expected}.yaml").read_text())
+            if lifecycle.get("status") == "glued":
+                self.assertIn(expected, examined)
+
+
+class GluedNodesKeepTheirRecords(FixtureCase):
+    """The repository check above on a fixture: CTX-CORE and CTX-TIME are
+    glued and their results name the record."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        project = self.fx.root / "research/project.yaml"
+        project.write_text(project.read_text().replace(
+            "shared_paths: [NOTICE, .github/workflows]",
+            f"shared_paths: [NOTICE, .github/workflows, {DEPS}]"))
+        write(self.fx.root, DEPS, record([CORE_LIB, TIME_LIB]))
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex",
+                        tested=["core", DEPS])
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex",
+                        tested=["time", DEPS])
+        ops.glue(self.fx.state(), "CTX-TIME")
+
+    def test_glued_nodes_are_examined_and_keep_their_records(self) -> None:
+        nodes, examined, problems = glued_naming_the_record(self.fx.root)
+        self.assertEqual((nodes, examined, problems),
+                         ({"CTX-CORE", "CTX-TIME"}, ["CTX-CORE", "CTX-TIME"], []))
+
+    def test_a_glued_node_that_lost_its_records_is_found(self) -> None:
+        write(self.fx.root, DEPS, record([CORE_LIB, dict(TIME_LIB, version="2.1")]))
+        _, examined, problems = glued_naming_the_record(self.fx.root)
+        self.assertEqual(examined, ["CTX-CORE", "CTX-TIME"])
+        self.assertIn("CTX-TIME: stale CLM-TIME", problems)
+        self.assertFalse([p for p in problems if p.startswith("CTX-CORE")])
+
+    def test_a_reopened_node_is_not_examined(self) -> None:
+        ops.set_status(self.fx.state(), "CTX-TIME", "active", implementer="claude")
+        write(self.fx.root, DEPS, record([CORE_LIB, dict(TIME_LIB, version="2.1")]))
+        nodes, examined, problems = glued_naming_the_record(self.fx.root)
+        self.assertEqual((nodes, examined, problems),
+                         ({"CTX-CORE", "CTX-TIME"}, ["CTX-CORE"], []))
 
 
 class IntermediateOverflow(unittest.TestCase):

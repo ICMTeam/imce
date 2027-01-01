@@ -814,6 +814,12 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
                 raise StateError(f"{rel}: raw output is tracked by Git; remove it from the "
                                  "index (git rm --cached), raw output never enters the "
                                  "repository")
+            if kind == "device":
+                from .remote import TOOLKIT_HEADER  # remote imports ops
+                header = data.split(b"\n== command output\n", 1)[0]
+                if TOOLKIT_HEADER.encode("ascii") in header.split(b"\n"):
+                    raise StateError(f"{rel}: a --toolkit run (no GPU visible to the command) "
+                                     "is not device evidence")
             entries.append({"path": rel, "sha256": digest, "size": len(data),
                             "excerpt": model.output_excerpt(data, state.root)})
             continue
