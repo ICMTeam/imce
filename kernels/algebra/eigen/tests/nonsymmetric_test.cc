@@ -16,8 +16,10 @@
 #include <vector>
 
 #include "eigen_test_support.h"
+#include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/kernels/algebra/eigen.h"
+#include "imce/kernels/algebra/krylov.h"
 
 namespace imce::internal_eigen_test {
 namespace {
@@ -116,6 +118,45 @@ TYPED_TEST(Nonsymmetric, ArnoldiFindsRealValuesAndConjugatePairs) {
     EXPECT_TRUE(CheckAll<T>(s.a, nullptr, run.out, wanted, c.which, c.sigma,
                             TauR<T>(), 0.0, s.kappa));
     EXPECT_TRUE(CheckConjugates<T>(run.out));
+  }
+}
+
+// The default inner tolerance (1e-4 in float, 1e-12 in double) on the
+// shift-and-invert case above: double converges to the three wanted pairs;
+// in float the default sits at the residual floor of A - 0.7 I, so the call
+// either converges to the wanted pairs or ends with kInnerSolve naming an
+// inner outcome other than converged (with fused multiply-adds an inner
+// GMRES stagnates there). It never returns OK with a pair that is not
+// wanted or does not meet its criterion.
+TYPED_TEST(Nonsymmetric, DefaultInnerToleranceConvergesOrReportsTheInnerSolve) {
+  using T = TypeParam;
+  const index_t n = 32;
+  const Similarity s(n);
+  const Dense<T> op(s.a);
+  EigenOptions<T> o;
+  o.method = EigenMethod::kArnoldi;
+  o.problem = EigenProblem::kNonsymmetric;
+  o.which = EigenWhich::kNearestShift;
+  o.shift = 0.7;
+  o.count = 3;
+  o.relative_tolerance = TauR<T>();
+  EXPECT_EQ(o.inner_tolerance, (std::same_as<T, float> ? 1e-4 : 1e-12));
+  const Call<T> run = Solve<T>(op.op, o, true);
+  EXPECT_GT(run.report.inner_solves, 0);
+  if (!std::same_as<T, float> || run.status.ok()) {
+    ExpectConverged(run, 3);
+    const std::vector<Cx> wanted = Wanted(s.spectrum, EigenWhich::kNearestShift,
+                                          static_cast<long double>(0.7), 3);
+    EXPECT_TRUE(CheckAll<T>(s.a, nullptr, run.out, wanted,
+                            EigenWhich::kNearestShift, 0.7, TauR<T>(), 0.0,
+                            s.kappa));
+    EXPECT_TRUE(CheckConjugates<T>(run.out));
+  } else {
+    EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(run.status.message(), "an inner solve failed");
+    EXPECT_EQ(run.report.outcome, EigenOutcome::kInnerSolve);
+    EXPECT_NE(run.report.inner_outcome, KrylovOutcome::kConverged);
+    EXPECT_NE(run.report.inner_outcome, KrylovOutcome::kNotRun);
   }
 }
 

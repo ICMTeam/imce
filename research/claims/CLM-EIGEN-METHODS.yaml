@@ -92,7 +92,12 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   the latter ending inside a conjugate pair), largest real (3), smallest real (2)
   and nearest 0.7 (3; inner tolerance 1e-3 in float, where the default 1e-4 is at
   the residual floor and an inner GMRES stagnates with fused multiply-adds), each
-  conjugate pair returned as exact conjugates (value and vector); power iteration
+  conjugate pair returned as exact conjugates (value and vector); with the default
+  inner tolerance (1e-4 float, 1e-12 double) nearest 0.7 (3) converges to the wanted
+  pairs in double, and in float either converges to them or ends with kNumerical,
+  kInnerSolve and an inner outcome other than converged, never OK with a pair that
+  is not wanted or misses its criterion (the float default is a known limit, not
+  reachable for every operator, stated in eigen.h); power iteration
   finds 7 (imaginary part 0) and inverse iteration with sigma = -5.5 finds -6; with
   B = diag(b) and A = B S D S^-1 (eigenvalues those of D), Arnoldi by largest magnitude,
   largest real and nearest 3 (3 pairs each), power iteration (7) and inverse iteration

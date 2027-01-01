@@ -369,7 +369,12 @@ struct EigenOptions {
   const LinearOperator<T>* preconditioner = nullptr;
   /// The start vector, or null; not owned.
   const ReadOnlyArrayView<T, 1>* start = nullptr;
-  /// The relative tolerance of the inner solves.
+  /// The relative tolerance of the inner solves. The float default 1e-4
+  /// is not reachable for every operator: it can lie at the residual
+  /// floor of @f$A - \sigma B@f$ in float rounding. An inner solve that
+  /// does not meet it fails as described under "Inner solves" (the call
+  /// ends with EigenOutcome::kInnerSolve); pairs are never reported as
+  /// converged from it.
   double inner_tolerance = std::same_as<T, float> ? 1e-4 : 1e-12;
   /// The most iterations of an inner solve.
   std::int64_t inner_max_iterations = 10000;
