@@ -1,0 +1,104 @@
+kind: Evidence
+id: EVD-OS-TESTS-156
+type: test
+by: claude
+verdict: pass
+commit: 640e0c4abba415d67438e1cd5fbea27ec723ac98
+command: python3 -m unittest discover -s tests/os -v
+recorded_at: '2027-01-01T13:55:25+00:00'
+sources:
+- path: .imce-evidence/CTX-OS/evd-os-tests-156-01012149
+  sha256: 253940423d8530e79e279059bdb558e178baead784fbb00ed58cc199eacc31ef
+  size: 68821
+  excerpt: 'test_a_stale_claim_does_not_count (test_repair.P7IntegrationResultsAreFresh.test_a_stale_claim_does_not_count)
+    ... ok
+
+    test_results_are_not_part_of_the_review_subject (test_repair.P7ReviewsJudgeContent.test_results_are_not_part_of_the_review_subject)
+    ... ok
+
+    test_the_prompt_comes_from_the_template (test_repair.P7ReviewsJudgeContent.test_the_prompt_comes_from_the_template)
+    ... ok
+
+    test_c_loader_reads_the_research_files_like_the_python_loader (test_repair.P8FastBookkeeping.test_c_loader_reads_the_research_files_like_the_python_loader)
+    ... ok
+
+    test_cached_hashes_equal_fresh_hashes (test_repair.P8FastBookkeeping.test_cached_hashes_equal_fresh_hashes)
+    ... ok
+
+    test_status_validate_and_next_under_a_minute_on_the_repository (test_repair.P8FastBookkeeping.test_status_validate_and_next_under_a_minute_on_the_repository)
+    ... ok
+
+    test_status_write_under_a_minute_in_a_checkout_of_head (test_repair.P8FastBookkeeping.test_status_write_under_a_minute_in_a_checkout_of_head)
+    ... ok
+
+    test_writes_inside_a_run_invalidate_the_cache (test_repair.P8FastBookkeeping.test_writes_inside_a_run_invalidate_the_cache)
+    ... ok
+
+    test_events_go_to_one_file_per_node_and_gate (test_repair.P9NoBookkeepingConflicts.test_events_go_to_one_file_per_node_and_gate)
+    ... ok
+
+    test_the_status_page_is_regenerated_on_main (test_repair.P9NoBookkeepingConflicts.test_the_status_page_is_regenerated_on_main)
+    ... ok
+
+    test_a_report_is_never_overwritten (test_review.ReviewTests.test_a_report_is_never_overwritten)
+    ... ok
+
+    test_a_report_without_a_complete_event_is_not_trusted (test_review.ReviewTests.test_a_report_without_a_complete_event_is_not_trusted)
+    ... ok
+
+    test_each_deadline_stops_an_attempt_that_is_retried (test_review.ReviewTests.test_each_deadline_stops_an_attempt_that_is_retried)
+    ... ok
+
+    test_every_attempt_stalling_fails (test_review.ReviewTests.test_every_attempt_stalling_fails)
+    ... ok
+
+    test_report_is_finished_for_recording (test_review.ReviewTests.test_report_is_finished_for_recording)
+    ... ok
+
+    test_reports_the_recorder_refuses_are_refused (test_review.ReviewTests.test_reports_the_recorder_refuses_are_refused)
+    ... ok
+
+    Ran 468 tests in 357.095s
+
+    OK
+
+    == imce-os remote 5fdfd3fc237d9ae94f9f708c0661d41c exit 0
+
+    == imce-os remote: exit status 0, inputs digest da91d8980880afd1bcf2372f5302346d95b994668b9a1bd1851b4b14f6151a63
+    on the host before and after'
+tested_inputs:
+  .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
+  .claude/skills/imce-dev: 6487ade5403459249f151d17c1e784f02060cc4d1c5fd27c51a9c29db1436f83
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+  .gitignore: 9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  docs/OS.md: 5633cf66dc40871d69c0fed0a3ca8f5bb44b996a800787edd2b280629dcea9f3
+  docs/PLAN.md: bbb519769c20b35a1c190c3d30c2db6b9ebe953707ffaed96d0cd903b3e4a93e
+  docs/architecture/README.md: d2b07ded1ce8e5cde1dd14dc11ca8e7e03aa55b9978844046ebcd8feb1b048fb
+  docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
+  docs/architecture/modules.csv: 00061c2de27b106cf68eeb618c9f4ce6bdd2ee9d9dda6ff949f868d197ef438c
+  docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
+  docs/dependencies.json: 8d3a052d6989a427fc5fff03bff07e0fe9b14db257673f179a8c1df042241c16
+  docs/environment/gpu-host.md: 2421e52df149365ab9890ae87095fb4936bf4c9608b92182d2a4d6f4a8637ed6
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+  docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
+  docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
+  tests/os: b1fd5139f2cebd7157f5bc7af2e970e0be6b6e7d0744549b9a5ac6c938bf1116
+  tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: c4f59f9290965d533c7dde16e09b534e58afb54e7ba034f33d4004b9ff901559
+supports:
+- CLM-OS-REFUSALS
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-REFUSALS: 29566a11b0fc9966ec9d798f1ddcaa269c5256f432e9bbd7dde7155f18e4f36a
+  CLM-OS-VALID: 231633f0313fc6db5f926bd6699373fcf9b41423a92d637c3d8409cc9af4bfc7
+input_exports: {}
+subject: dfc34a4eed05686dd7772c2af1d5ce692279fa70c4422b4b31d483a1d7e3428b
