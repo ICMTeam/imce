@@ -1,0 +1,72 @@
+kind: Evidence
+id: EVD-PACKAGE-CPU-DEBUG-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: f326326713e57686a4408e73469fec7fc1563204
+command: 'export CXX=g++-15 && TIMEFORMAT=''IMCE CPU total elapsed: %3R seconds''
+  && time { cmake --preset cpu-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake
+  --build --preset cpu-debug --parallel 32 && ctest --preset cpu-debug -j 16; }'
+recorded_at: '2027-01-01T21:24:08+00:00'
+sources:
+- path: .imce-evidence/CTX-F-PACKAGE/evd-package-cpu-debug-gcc-1-01020508
+  sha256: 1b5ddb1c8d0dfd3d6add07837175d56795b7ec2054695c3bffae130b83eb13ed
+  size: 115631
+  excerpt: '613/615 Test #289: imce.kernels.estimate.spacetime.reference ......................................   Passed  275.20
+    sec
+
+    614/615 Test #235: imce.kernels.algebra.krylov.existing_cg ........................................   Passed  888.95
+    sec
+
+    615/615 Test #429: imce.build.tidy ................................................................   Passed    8.83
+    sec
+
+    100% tests passed out of 615
+
+    Label Time Summary:
+
+    architecture    = 171.60 sec*proc (30 tests)
+
+    build           = 285.36 sec*proc (148 tests)
+
+    capabilities    =   7.21 sec*proc (3 tests)
+
+    docs            =   7.22 sec*proc (58 tests)
+
+    engine          = 228.63 sec*proc (40 tests)
+
+    foundation      = 117.96 sec*proc (163 tests)
+
+    kernels         = 2082.24 sec*proc (167 tests)
+
+    once            = 212.37 sec*proc (65 tests)
+
+    package         =  70.38 sec*proc (12 tests)
+
+    policy          = 285.36 sec*proc (148 tests)
+
+    solvers         =  28.90 sec*proc (16 tests)
+
+    Total Test time (real) = 897.82 sec
+
+    IMCE CPU total elapsed: 905.432 seconds
+
+    == imce-os remote ec6389b61105680d6bad10927bd33931 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 2d17c423add8554c0c39801b936546fe09f12ce7d4b729d6ed552a3d3283f0c7
+    on the host before and after'
+tested_inputs:
+  cmake/package: 2089507955781773eaf9aa358fba98637511f19ae938f3e5ad595111d47d93ef
+  research/interfaces/package.json: 1163817b5830353baa131c274471b9e6ef767a7e8c31d5eb91e5046eb75c1b52
+  tests/package: 8c244696d297c6f3e022049e71b939d161432325322260240ae6fe5aaf988724
+supports:
+- CLM-PACKAGE-INSTALL
+- CLM-PACKAGE-PRESETS
+claim_specs:
+  CLM-PACKAGE-INSTALL: d3afeb695658e81db47754f21162a0f0fdc9eebf8fa8179b950e0eba0cc8b561
+  CLM-PACKAGE-PRESETS: d5222036e368e93ae8a576efd6c87968c47af7579c6a8835b33e9c4baa026e38
+config: gcc-15
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+  CTX-ARCH-TESTS: fc091fda246b73c2e83302a26c2cbf3f7d92c63b659a5b6ba479c5763c20c2fa
+subject: f9ff30b8c7656d7095cca0c861e2c0262ffbd9f3def7eaaded788dcb37cce474
