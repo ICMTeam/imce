@@ -57,4 +57,9 @@ status: proposed
 inputs:
 - cmake/package
 - tests/package
-evidence: []
+evidence:
+- EVD-PACKAGE-DEBUG-GCC-1
+- EVD-PACKAGE-DEBUG-CLANG-1
+- EVD-PACKAGE-RELEASE-GCC-1
+- EVD-PACKAGE-RELEASE-CLANG-1
+- EVD-PACKAGE-REVIEW-7
