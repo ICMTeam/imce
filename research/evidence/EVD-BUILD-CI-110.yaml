@@ -1,0 +1,267 @@
+kind: Evidence
+id: EVD-BUILD-CI-110
+type: test
+by: ci
+verdict: pass
+commit: fac61dcbec508a2a39df7cdec82f80deaa0fa6a9
+command: gh workflow run build.yml --ref ctx/repair-2027-01-01-m1-layer-end && gh
+  run watch 53151748799 --exit-status (jobs cpu gcc-debug, gcc-release, clang-debug,
+  clang-release and once, at ee9ac86)
+recorded_at: '2027-01-01T16:03:49+00:00'
+sources:
+- path: .imce-evidence/CTX-BUILD/ci-build-53151748799-cpugcc-debug.log
+  sha256: f3d28744c5816e288aca414bcf41076b112ec755ed97d3a18cc47e3ef8f7875e
+  size: 212973
+  excerpt: '2027-01-01T14:47:26.1263127Z 485/492 Test #609: imce.package.fftw ..............................................................   Passed    0.49
+    sec
+
+    2027-01-01T14:48:03.3668896Z 486/492 Test #610: imce.package.headers ...........................................................   Passed   37.24
+    sec
+
+    2027-01-01T14:48:03.8256599Z 487/492 Test #611: imce.package.symbols ...........................................................   Passed    0.46
+    sec
+
+    2027-01-01T14:48:13.0683710Z 488/492 Test #612: imce.package.presets ...........................................................   Passed    9.24
+    sec
+
+    2027-01-01T14:48:15.1945992Z 489/492 Test #613: imce.package.suppressions ......................................................   Passed    2.12
+    sec
+
+    2027-01-01T14:48:15.2042954Z 490/492 Test #614: imce.package.headers_refused
+    ...................................................   Passed    0.01 sec
+
+    2027-01-01T14:48:15.6176223Z 491/492 Test #615: imce.package.symbols_refused
+    ...................................................   Passed    0.41 sec
+
+    2027-01-01T14:51:19.1183093Z 492/492 Test #235: imce.kernels.algebra.krylov.existing_cg
+    ........................................   Passed  1067.07 sec
+
+    2027-01-01T14:51:19.1196689Z 100% tests passed out of 492
+
+    2027-01-01T14:51:19.1199397Z Label Time Summary:
+
+    2027-01-01T14:51:19.1199819Z architecture    = 488.55 sec*proc (30 tests)
+
+    2027-01-01T14:51:19.1200175Z build           =  63.34 sec*proc (83 tests)
+
+    2027-01-01T14:51:19.1200514Z capabilities    =  16.85 sec*proc (3 tests)
+
+    2027-01-01T14:51:19.1200846Z engine          = 200.29 sec*proc (32 tests)
+
+    2027-01-01T14:51:19.1201177Z foundation      = 227.33 sec*proc (143 tests)
+
+    2027-01-01T14:51:19.1201516Z kernels         = 2660.06 sec*proc (140 tests)
+
+    2027-01-01T14:51:19.1201849Z package         = 162.64 sec*proc (12 tests)
+
+    2027-01-01T14:51:19.1202173Z policy          =  63.34 sec*proc (83 tests)
+
+    2027-01-01T14:51:19.1202488Z solvers         =  35.24 sec*proc (13 tests)
+
+    2027-01-01T14:51:19.1202839Z Total Test time (real) = 1158.05 sec'
+- path: .imce-evidence/CTX-BUILD/ci-build-53151748799-cpugcc-release.log
+  sha256: 3adcba2cf475500db80848eb7aed747227b82283ab0f41e6fcfaffc99f41d787
+  size: 213000
+  excerpt: '2027-01-01T14:40:25.3657062Z 485/492 Test #608: imce.package.components
+    ........................................................   Passed    3.23 sec
+
+    2027-01-01T14:40:25.7322901Z 486/492 Test #609: imce.package.fftw ..............................................................   Passed    0.37
+    sec
+
+    2027-01-01T14:40:47.9469789Z 487/492 Test #610: imce.package.headers ...........................................................   Passed   22.21
+    sec
+
+    2027-01-01T14:40:48.1048341Z 488/492 Test #611: imce.package.symbols ...........................................................   Passed    0.16
+    sec
+
+    2027-01-01T14:40:54.3112532Z 489/492 Test #612: imce.package.presets ...........................................................   Passed    6.21
+    sec
+
+    2027-01-01T14:40:55.5105583Z 490/492 Test #613: imce.package.suppressions ......................................................   Passed    1.20
+    sec
+
+    2027-01-01T14:40:55.5197581Z 491/492 Test #614: imce.package.headers_refused
+    ...................................................   Passed    0.01 sec
+
+    2027-01-01T14:40:55.6727631Z 492/492 Test #615: imce.package.symbols_refused
+    ...................................................   Passed    0.15 sec
+
+    2027-01-01T14:40:55.6738689Z 100% tests passed out of 492
+
+    2027-01-01T14:40:55.6739507Z Label Time Summary:
+
+    2027-01-01T14:40:55.6739744Z architecture    = 737.72 sec*proc (30 tests)
+
+    2027-01-01T14:40:55.6739921Z build           =  49.87 sec*proc (83 tests)
+
+    2027-01-01T14:40:55.6740080Z capabilities    =  23.38 sec*proc (3 tests)
+
+    2027-01-01T14:40:55.6740240Z engine          =  43.37 sec*proc (32 tests)
+
+    2027-01-01T14:40:55.6740399Z foundation      = 146.33 sec*proc (143 tests)
+
+    2027-01-01T14:40:55.6740555Z kernels         = 301.21 sec*proc (140 tests)
+
+    2027-01-01T14:40:55.6740834Z package         = 151.99 sec*proc (12 tests)
+
+    2027-01-01T14:40:55.6741006Z policy          =  49.87 sec*proc (83 tests)
+
+    2027-01-01T14:40:55.6741165Z solvers         =  16.76 sec*proc (13 tests)
+
+    2027-01-01T14:40:55.6741318Z Total Test time (real) = 435.38 sec'
+- path: .imce-evidence/CTX-BUILD/ci-build-53151748799-cpuclang-debug.log
+  sha256: 4f9ae1282ffe04c3f29b145dfe819aaf36cf415215438a54fc9ec0428d24daa1
+  size: 213002
+  excerpt: '2027-01-01T14:47:51.5737513Z 485/492 Test #609: imce.package.fftw ..............................................................   Passed    0.60
+    sec
+
+    2027-01-01T14:48:43.7815378Z 486/492 Test #610: imce.package.headers ...........................................................   Passed   52.21
+    sec
+
+    2027-01-01T14:48:43.9623413Z 487/492 Test #611: imce.package.symbols ...........................................................   Passed    0.18
+    sec
+
+    2027-01-01T14:48:49.5749483Z 488/492 Test #612: imce.package.presets ...........................................................   Passed    5.61
+    sec
+
+    2027-01-01T14:48:50.5117955Z 489/492 Test #613: imce.package.suppressions ......................................................   Passed    0.94
+    sec
+
+    2027-01-01T14:48:50.5214279Z 490/492 Test #614: imce.package.headers_refused
+    ...................................................   Passed    0.01 sec
+
+    2027-01-01T14:48:50.7084626Z 491/492 Test #615: imce.package.symbols_refused
+    ...................................................   Passed    0.19 sec
+
+    2027-01-01T14:51:31.7615043Z 492/492 Test #235: imce.kernels.algebra.krylov.existing_cg
+    ........................................   Passed  1093.62 sec
+
+    2027-01-01T14:51:31.7628743Z 100% tests passed out of 492
+
+    2027-01-01T14:51:31.7629443Z Label Time Summary:
+
+    2027-01-01T14:51:31.7629797Z architecture    = 548.00 sec*proc (30 tests)
+
+    2027-01-01T14:51:31.7630234Z build           =  80.20 sec*proc (83 tests)
+
+    2027-01-01T14:51:31.7630585Z capabilities    =  15.55 sec*proc (3 tests)
+
+    2027-01-01T14:51:31.7631067Z engine          = 190.73 sec*proc (32 tests)
+
+    2027-01-01T14:51:31.7631417Z foundation      = 264.59 sec*proc (143 tests)
+
+    2027-01-01T14:51:31.7631776Z kernels         = 2720.84 sec*proc (140 tests)
+
+    2027-01-01T14:51:31.7632127Z package         = 183.57 sec*proc (12 tests)
+
+    2027-01-01T14:51:31.7632456Z policy          =  80.20 sec*proc (83 tests)
+
+    2027-01-01T14:51:31.7632795Z solvers         =  32.35 sec*proc (13 tests)
+
+    2027-01-01T14:51:31.7633111Z Total Test time (real) = 1197.81 sec'
+- path: .imce-evidence/CTX-BUILD/ci-build-53151748799-cpuclang-release.log
+  sha256: 87edf97839e0376e2b0460e6039efe7072e0eb1912179d6753d9bfb3251eb78e
+  size: 213153
+  excerpt: '2027-01-01T14:39:10.5791628Z 485/492 Test #608: imce.package.components
+    ........................................................   Passed    4.39 sec
+
+    2027-01-01T14:39:10.9576766Z 486/492 Test #609: imce.package.fftw ..............................................................   Passed    0.38
+    sec
+
+    2027-01-01T14:39:41.8767766Z 487/492 Test #610: imce.package.headers ...........................................................   Passed   30.92
+    sec
+
+    2027-01-01T14:39:41.9657616Z 488/492 Test #611: imce.package.symbols ...........................................................   Passed    0.09
+    sec
+
+    2027-01-01T14:39:46.7880322Z 489/492 Test #612: imce.package.presets ...........................................................   Passed    4.82
+    sec
+
+    2027-01-01T14:39:47.5218951Z 490/492 Test #613: imce.package.suppressions ......................................................   Passed    0.73
+    sec
+
+    2027-01-01T14:39:47.5307675Z 491/492 Test #614: imce.package.headers_refused
+    ...................................................   Passed    0.01 sec
+
+    2027-01-01T14:39:47.5724870Z 492/492 Test #615: imce.package.symbols_refused
+    ...................................................   Passed    0.04 sec
+
+    2027-01-01T14:39:47.5739761Z 100% tests passed out of 492
+
+    2027-01-01T14:39:47.5741023Z Label Time Summary:
+
+    2027-01-01T14:39:47.5741261Z architecture    = 602.06 sec*proc (30 tests)
+
+    2027-01-01T14:39:47.5741548Z build           =  52.49 sec*proc (83 tests)
+
+    2027-01-01T14:39:47.5741769Z capabilities    =  24.25 sec*proc (3 tests)
+
+    2027-01-01T14:39:47.5742055Z engine          =  50.34 sec*proc (32 tests)
+
+    2027-01-01T14:39:47.5742345Z foundation      = 173.49 sec*proc (143 tests)
+
+    2027-01-01T14:39:47.5742607Z kernels         = 290.55 sec*proc (140 tests)
+
+    2027-01-01T14:39:47.5742866Z package         = 155.24 sec*proc (12 tests)
+
+    2027-01-01T14:39:47.5743063Z policy          =  52.49 sec*proc (83 tests)
+
+    2027-01-01T14:39:47.5743262Z solvers         =  17.78 sec*proc (13 tests)
+
+    2027-01-01T14:39:47.5743456Z Total Test time (real) = 412.02 sec'
+- path: .imce-evidence/CTX-BUILD/ci-build-53151748799-once.log
+  sha256: bde847483db1a9c1fb1a188aa01c1bb67e101ceec517dcc33915e1321401effd
+  size: 123788
+  excerpt: "2027-01-01T14:31:58.9271400Z 119/123 Test #573: imce.build.cuda.configure_user_override_same\
+    \ .................   Passed    0.44 sec\n2027-01-01T14:31:58.9313333Z 120/123\
+    \ Test #572: imce.build.cuda.configure_user_override ......................\
+    \   Passed    0.45 sec\n2027-01-01T14:31:59.9868843Z 121/123 Test #575: imce.build.presets_resolved\
+    \ ..................................   Passed    1.43 sec\n2027-01-01T14:32:14.4909252Z\
+    \ 122/123 Test #437: imce.build.tidy.jobs .........................................\
+    \   Passed   23.35 sec\n2027-01-01T15:51:15.6537264Z 123/123 Test #429: imce.build.tidy\
+    \ ..............................................   Passed  4741.16 sec\n2027-01-01T15:51:15.6545123Z\
+    \ 100% tests passed out of 123\n2027-01-01T15:51:15.6545489Z Label Time Summary:\n\
+    2027-01-01T15:51:15.6545827Z build         = 19024.71 sec*proc (65 tests)\n\
+    2027-01-01T15:51:15.6546236Z docs          =   4.87 sec*proc (58 tests)\n2027-01-01T15:51:15.6546569Z\
+    \ engine        =   0.44 sec*proc (8 tests)\n2027-01-01T15:51:15.6546909Z foundation\
+    \    =   1.74 sec*proc (20 tests)\n2027-01-01T15:51:15.6547242Z kernels    \
+    \   =   2.50 sec*proc (27 tests)\n2027-01-01T15:51:15.6547576Z once        \
+    \  = 19024.71 sec*proc (65 tests)\n2027-01-01T15:51:15.6547826Z policy     \
+    \   = 19024.71 sec*proc (65 tests)\n2027-01-01T15:51:15.6548055Z solvers   \
+    \    =   0.19 sec*proc (3 tests)\n2027-01-01T15:51:15.6548294Z Total Test time\
+    \ (real) = 4768.89 sec\n2027-01-01T15:51:15.6548531Z The following tests did\
+    \ not run:\n2027-01-01T15:51:15.6549021Z \t570 - imce.build.cuda.configure_other_major_undetermined\
+    \ (Skipped)\n2027-01-01T15:51:15.6609862Z   path: build/gcc-debug/imce_tidy_cache/pass\n\
+    2027-01-01T15:51:16.1618019Z (node:9659) [DEP0169] DeprecationWarning: `url.parse()`\
+    \ behavior is not standardized and prone to errors that have security implications.\
+    \ Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vul"
+tested_inputs:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
+  CMakeLists.txt: 6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9
+  CMakePresets.json: 4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  cmake: 1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/cuda: 63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c
+  cmake/presets: 9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8
+  cmake/tests: 52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research/interfaces/build.json: 4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+supports:
+- CLM-BUILD-CHECKS
+- CLM-BUILD-FAST
+claim_specs:
+  CLM-BUILD-CHECKS: babb792213bab48f054d37bd887379373b28bc78e01761a587410eb6fa3515b4
+  CLM-BUILD-FAST: 761d44afb4fa7b7c4811fcc8a85e7bfbd5f71bfbedd7c737f9357621904d8b0b
+config: cpu-matrix
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: 9db247d1749c29293405760c2b94bc4dc1f40d9fc38d8e5b318e2949c714702f
