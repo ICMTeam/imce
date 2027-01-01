@@ -6,5 +6,6 @@
 # loaded locale for the life of the process). LeakSanitizer suppresses every
 # leak whose allocation stack has a frame matching the substring (function,
 # module or source file name), whatever allocated it. imce.package.suppressions
-# fails if this file holds any other entry.
+# fails unless this file is exactly these bytes (a copy is written in
+# tests/package/package_test.cmake).
 leak:newlocale

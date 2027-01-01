@@ -591,7 +591,7 @@ elseif(STEP STREQUAL "presets")
                  "6 configured")
 
 # The leak suppressions of the sanitizer test presets (lsan.supp): the file
-# holds only the entry of the C library's locale code, stated here; and, run
+# is exactly the bytes written here; and, run
 # in the test environment of the presets imce-lsan and imce-asan (the
 # presets.json values, ${sourceDir} replaced by the repository), a fixture
 # built with the sanitizer that leaks a block allocated in main is still
@@ -599,38 +599,26 @@ elseif(STEP STREQUAL "presets")
 # block leaked under a frame the entry names is suppressed and listed under
 # "Suppressions used".
 elseif(STEP STREQUAL "suppressions")
-  # The entries of a suppression file, read as text (never as a CMake list,
-  # whose brackets and semicolons would join or split lines): every
-  # physical line but the empty ones and those starting with #, each
-  # followed by a newline.
-  function(suppression_entries _out _text)
-    string(REPLACE "\r" "<CR>" _text "${_text}")
-    set(_text "\n${_text}\n")
-    string(REGEX REPLACE "\n#[^\n]*" "\n" _text "${_text}")
-    string(REGEX REPLACE "\n\n+" "\n" _text "${_text}")
-    string(REGEX REPLACE "^\n" "" _text "${_text}")
-    set(${_out} "${_text}" PARENT_SCOPE)
-  endfunction()
-  set(_only "leak:newlocale\n")
-  # Controls: a second entry is seen, also between comments carrying
-  # brackets or a semicolon.
-  set(_control_1 "leak:newlocale\nleak:ParseJson\n")
-  set(_control_2
-      "leak:newlocale\n# Additional suppressions [\nleak:ParseJson\n# ]\n")
-  set(_control_3
-      "# a [ bracket\nleak:newlocale\n# and \; a semicolon ]\nleak:ParseJson\n")
-  foreach(_i RANGE 1 3)
-    suppression_entries(_control_entries "${_control_${_i}}")
-    if(_control_entries STREQUAL _only)
-      message(FATAL_ERROR "package_test: the entry check misses a second "
-                          "entry in control ${_i}: ${_control_${_i}}")
-    endif()
-  endforeach()
-  file(READ "${SOURCE}/cmake/package/lsan.supp" _supp)
-  suppression_entries(_entries "${_supp}")
-  if(NOT _entries STREQUAL _only)
-    message(FATAL_ERROR "package_test: lsan.supp entries are '${_entries}', "
-                        "expected only leak:newlocale")
+  # lsan.supp must be exactly these bytes (compared as hexadecimal, so any
+  # added line, comment or whitespace fails; nothing is parsed).
+  set(_expected [==[
+# SPDX-License-Identifier: Apache-2.0
+# LeakSanitizer suppressions of the sanitizer test presets imce-asan and
+# imce-lsan (cmake/package/presets.json, CTX-F-PACKAGE A2), added for the
+# locale tests of foundation.io, foundation.io.config and
+# foundation.metering.profile (glibc's newlocale() keeps the name list of a
+# loaded locale for the life of the process). LeakSanitizer suppresses every
+# leak whose allocation stack has a frame matching the substring (function,
+# module or source file name), whatever allocated it. imce.package.suppressions
+# fails unless this file is exactly these bytes (a copy is written in
+# tests/package/package_test.cmake).
+leak:newlocale
+]==])
+  string(HEX "${_expected}" _want)
+  file(READ "${SOURCE}/cmake/package/lsan.supp" _got HEX)
+  if(NOT _got STREQUAL _want)
+    message(FATAL_ERROR "package_test: cmake/package/lsan.supp differs from "
+                        "the content written in this test")
   endif()
   file(READ "${SOURCE}/cmake/package/presets.json" _json)
   string(JSON _n LENGTH "${_json}" testPresets)
