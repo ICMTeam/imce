@@ -28,3 +28,4 @@
 {"commit": "f326326713e57686a4408e73469fec7fc1563204", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-CPU-DEBUG-GCC-1 test by claude", "time": "2027-01-01T21:24:08+00:00"}
 {"commit": "57d8cb7a7ce02aec5212dde56f9892e5b57ef2dd", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-CPU-DEBUG-CLANG-1 test by claude", "time": "2027-01-01T21:37:28+00:00"}
 {"commit": "e24ac98f477fb441d872526ddf46d2044c2c686a", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-CPU-RELEASE-GCC-1 test by claude", "time": "2027-01-01T22:07:08+00:00"}
+{"commit": "bf2ff188e499d25df217277d7e84a46e47acb8c5", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-CPU-RELEASE-CLANG-1 test by claude", "time": "2027-01-01T22:09:39+00:00"}
