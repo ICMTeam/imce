@@ -236,6 +236,91 @@ elseif(STEP STREQUAL "subdirectory")
   same_list("files of the subdirectory install" "${_installed}" "${_sub}")
   message(STATUS "package_test subdirectory: ${RUN_OUTPUT}")
 
+# A build with the CUDA runtime and the four CUDA providers on (registered
+# only in a CUDA build tree, which passes its CUDA host compiler and
+# architectures): installed into a clean prefix, its imported targets name
+# the CUDA toolkit targets, find_package reports the five CUDA components
+# present (and hdf5, not built, refused by name), and a find_package consumer
+# of a relocated copy builds, links the CUDA libraries and runs. The consumer
+# is a host program: no GPU computation is made or claimed.
+elseif(STEP STREQUAL "cuda_install")
+  foreach(_v IN ITEMS CUDA_HOST CUDA_ARCH)
+    if(NOT DEFINED ${_v} OR "${${_v}}" STREQUAL "")
+      message(FATAL_ERROR "package_test: ${_v} is not set")
+    endif()
+  endforeach()
+  set(_tree "${WORK}/tree-cuda")
+  set(_cuda_prefix "${WORK}/prefix-cuda")
+  set(_moved "${WORK}/prefix-cuda-moved")
+  file(REMOVE_RECURSE "${_tree}" "${_cuda_prefix}" "${_moved}"
+       "${WORK}/consumer-cuda" "${WORK}/components-cuda")
+  run("configure with CUDA" "${CMAKE_COMMAND}" -S "${SOURCE}" -B "${_tree}"
+      ${_common} -DBUILD_TESTING=OFF -DIMCE_RUNTIME_CUDA=ON
+      -DIMCE_WITH_CUBLAS=ON -DIMCE_WITH_CUSOLVER=ON -DIMCE_WITH_CUSPARSE=ON
+      -DIMCE_WITH_CUFFT=ON "-DCMAKE_CUDA_HOST_COMPILER=${CUDA_HOST}"
+      "-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCH}")
+  run("build with CUDA" "${CMAKE_COMMAND}" --build "${_tree}")
+  run("install with CUDA" "${CMAKE_COMMAND}" --install "${_tree}"
+      --prefix "${_cuda_prefix}")
+  # The exported layers name the CUDA toolkit targets of the providers.
+  file(GLOB _target_files "${_cuda_prefix}/lib/cmake/IMCE/IMCETargets*.cmake")
+  set(_targets "")
+  foreach(_file IN LISTS _target_files)
+    file(READ "${_file}" _text)
+    string(APPEND _targets "${_text}")
+  endforeach()
+  foreach(_target IN ITEMS CUDA::cudart CUDA::cublas CUDA::cusolver
+                           CUDA::cusparse CUDA::cufft)
+    string(FIND "${_targets}" "${_target}" _at)
+    if(_at EQUAL -1)
+      message(FATAL_ERROR "package_test: the CUDA installation does not name "
+                          "${_target}")
+    endif()
+  endforeach()
+  file(COPY "${_cuda_prefix}/" DESTINATION "${_moved}")
+  # find_package reports the five CUDA components present, the others absent.
+  run("find_package of the CUDA components" "${CMAKE_COMMAND}"
+      -S "${SOURCE}/tests/package/components" -B "${WORK}/components-cuda"
+      -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}" "-DCMAKE_CXX_COMPILER=${CXX}"
+      "-DCMAKE_PREFIX_PATH=${_moved}"
+      "-DREQUEST=REQUIRED,COMPONENTS,engine,cuda,cublas,cusolver,cusparse,cufft")
+  string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${RUN_OUTPUT}")
+  set(_want "IMCE_FOUND=1 foundation=1 kernels=1 solvers=1 engine=1 cuda=1 cublas=1 cusolver=1 cusparse=1 cufft=1 openmp=0 lapack=0 hdf5=0")
+  if(NOT _flat MATCHES "${_want}")
+    message(FATAL_ERROR "package_test: the CUDA installation reported:\n"
+                        "${RUN_OUTPUT}")
+  endif()
+  # A provider this build lacks is still refused by name.
+  file(REMOVE_RECURSE "${WORK}/components-cuda")
+  expect_failure("find_package of hdf5 from the CUDA installation"
+    "IMCE was built without the component hdf5\\."
+    "${CMAKE_COMMAND}" -S "${SOURCE}/tests/package/components"
+    -B "${WORK}/components-cuda" -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}"
+    "-DCMAKE_CXX_COMPILER=${CXX}" "-DCMAKE_PREFIX_PATH=${_moved}"
+    "-DREQUEST=REQUIRED,COMPONENTS,cuda,hdf5")
+  run("configure the CUDA consumer" "${CMAKE_COMMAND}"
+      -S "${SOURCE}/tests/package/consumer" -B "${WORK}/consumer-cuda" -G Ninja
+      "-DCMAKE_MAKE_PROGRAM=${MAKE}" "-DCMAKE_CXX_COMPILER=${CXX}"
+      "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}" -DIMCE_CONSUMER_MODE=find_package
+      "-DCMAKE_PREFIX_PATH=${_moved}")
+  file(STRINGS "${WORK}/consumer-cuda/CMakeCache.txt" _dir REGEX "^IMCE_DIR:")
+  if(NOT _dir STREQUAL "IMCE_DIR:PATH=${_moved}/lib/cmake/IMCE")
+    message(FATAL_ERROR "package_test: the CUDA consumer found ${_dir}")
+  endif()
+  run("build the CUDA consumer" "${CMAKE_COMMAND}" --build
+      "${WORK}/consumer-cuda" -v)
+  foreach(_library IN ITEMS cudart cublas cusolver cusparse cufft)
+    if(NOT RUN_OUTPUT MATCHES "lib${_library}[._]")
+      message(FATAL_ERROR "package_test: the CUDA consumer's link does not "
+                          "name lib${_library}:\n${RUN_OUTPUT}")
+    endif()
+  endforeach()
+  run("run the CUDA consumer" "${WORK}/consumer-cuda/imce_package_consumer")
+  if(NOT RUN_OUTPUT STREQUAL "imce consumer: ok\n")
+    message(FATAL_ERROR "package_test: the CUDA consumer wrote ${RUN_OUTPUT}")
+  endif()
+  message(STATUS "package_test cuda_install: five CUDA components, ${RUN_OUTPUT}")
+
 # A build with the FFTW provider configures with a status line that names
 # the reason, and has no install rule of IMCE but one that fails with the
 # reason: the tree is not built, the install still refuses and copies

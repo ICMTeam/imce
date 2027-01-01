@@ -15,6 +15,10 @@
 #   imce.package.subdirectory     an add_subdirectory consumer builds and
 #                                 runs and installs the same files (A1)
 #   imce.package.components       find_package requests, refusals by name (A1)
+#   imce.package.cuda_install     in a CUDA build tree only: an installation
+#                                 with the CUDA runtime and the four CUDA
+#                                 providers, its five components found, hdf5
+#                                 refused, a consumer linking them runs (A1)
 #   imce.package.fftw             a build with the FFTW provider configures
 #                                 with a status line; its install fails with
 #                                 the reason and copies nothing
@@ -68,6 +72,17 @@ foreach(_case IN ITEMS
             "-DCOMMAND=${_command}|-DSTEP=${_name}|-DEXTRA=${_extra}|-P|${_script}"
             -P "${PROJECT_SOURCE_DIR}/cmake/ImceExpect.cmake")
 endforeach()
+
+# In a CUDA build tree: an installation with the CUDA runtime and the four
+# CUDA providers, its components and a consumer that links them (A1).
+if(IMCE_RUNTIME_CUDA)
+  add_test(NAME imce.package.cuda_install
+    COMMAND ${_step} "-DCUDA_HOST=${CMAKE_CUDA_HOST_COMPILER}"
+            "-DCUDA_ARCH=${CMAKE_CUDA_ARCHITECTURES}" -DSTEP=cuda_install
+            -P "${_script}")
+  set_tests_properties(imce.package.cuda_install PROPERTIES
+    LABELS package RESOURCE_LOCK imce_package TIMEOUT 1800)
+endif()
 
 set(_needs_prefix old_route find_package subdirectory components headers symbols
     headers_refused symbols_refused)
