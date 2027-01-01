@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-FACTOR-REVIEW-10
+type: review
+by: codex
+verdict: fail
+commit: 3b2dd4225844603f68385aa3cf4f950f481eadfd
+command: 'imce-os review CTX-F-FACTOR: M1 layer-end device wording review at cf98ac2'
+recorded_at: '2027-01-01T22:16:53+00:00'
+sources:
+- path: research/evidence/files/CTX-F-FACTOR/review-cf98ac2.md
+  sha256: c0d9e6a0ad664971503c4bc425d58671431ab69bd78ebce53aae9407a961336e
+tested_inputs:
+  foundation/linalg/factor: eea3e2e5c1589453b000ba6c4ab8ad8a38618dbbfc8216141cee6aac3216abe7
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+  docs/dependencies.json: 8cccab6fe9d5646d95085e47607f2b83d2ba65f8777f882a2a664173c58f70ac
+supports:
+- CLM-FACTOR-CUSPARSE
+- CLM-FACTOR-PROVIDERS
+- CLM-FACTOR-ROUTINES
+claim_specs:
+  CLM-FACTOR-CUSPARSE: a5e593665bc3d78e4ad45cde618df5787d46b123221fb6f083ba63500074eb36
+  CLM-FACTOR-PROVIDERS: 33f6cf26ae3321833e7a7fa9fcc5d319a4e13b9baaa8297098846c580f3f5dcb
+  CLM-FACTOR-ROUTINES: ad61d4053a303653d9c2bb0f589759df9e858889faec5932f22b9d0200823efc
+input_exports:
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: d8d40015f3c0ab00ee533d5c49031af1a4b1f0d61bf941a04c890aca9821bf58
