@@ -87,4 +87,13 @@ inputs:
 - cmake/presets
 - cmake/toolchain.json
 - cmake/tests
+retired_failures:
+- failure: EVD-BUILD-CUDA-DEBUG-1
+  successor: EVD-BUILD-CUDA-DEBUG-2
+  reason: The command now removes the preset tree first; EVD-BUILD-CUDA-DEBUG-1
+    was recorded fail by a wrong pass pattern on an exit-0 full build.
+- failure: EVD-BUILD-CUDA-RELEASE-1
+  successor: EVD-BUILD-CUDA-RELEASE-2
+  reason: The command now removes the preset tree first; EVD-BUILD-CUDA-RELEASE-1
+    was recorded fail by a wrong pass pattern on an exit-0 full build.
 evidence: []
