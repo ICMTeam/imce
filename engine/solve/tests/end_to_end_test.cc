@@ -8,8 +8,10 @@
 // with ReplayRunRecord() (engine.record), which must report every group
 // identical.
 #include <chrono>
+#include <cinttypes>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -28,6 +30,19 @@
 #include "imce/foundation/io/json.h"
 #include "imce/foundation/metering/clock.h"
 #include "solve_test_util.h"
+
+// AddressSanitizer keeps freed blocks in its quarantine, which raises the
+// process's peak resident set; see ExpectStoredAndReplayable().
+#ifdef __SANITIZE_ADDRESS__
+#define IMCE_SOLVE_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define IMCE_SOLVE_ASAN 1
+#endif
+#endif
+#ifndef IMCE_SOLVE_ASAN
+#define IMCE_SOLVE_ASAN 0
+#endif
 
 namespace imce {
 namespace {
@@ -79,10 +94,16 @@ class Scratch {
 // the file's bytes are the record's text, it reads back as the same
 // document, and the replay is identical in every group, its result equal to
 // Solve()'s in every field (strategy, steps, verdict and cost but peak
-// memory).
+// memory). Under AddressSanitizer, for a specification that sets a memory
+// budget (`memory_budget`), the replay's identity and result are not
+// checked, and the test prints that for the file: the budget is assessed
+// against the process's peak resident set, which the sanitizer's
+// quarantine raises past the budget between the run and its replay.
 void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
                                const SolveOutcome& outcome,
-                               const std::filesystem::path& file) {
+                               const std::filesystem::path& file,
+                               std::optional<double> memory_budget = {},
+                               std::string_view name = {}) {
   ASSERT_TRUE(outcome.record.has_value());
   ASSERT_TRUE(outcome.result.has_value());
   ASSERT_FALSE(outcome.record_text.empty());
@@ -94,11 +115,40 @@ void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
   EXPECT_TRUE(read->Equals(Get(outcome.record)));
   Result<ReplayReport> replay = ReplayRunRecord(cards, *read);
   ASSERT_TRUE(replay.ok()) << replay.status().message();
+  if (IMCE_SOLVE_ASAN && memory_budget.has_value()) {
+    std::printf(
+        "AddressSanitizer: replay identity of a memory-budgeted run is not "
+        "checked (%s: peak memory is the process high-water mark, which its "
+        "quarantine raises: %" PRIu64 " B in the run, %" PRIu64
+        " B in the replay, against the budget %.0f B)\n",
+        std::string(name).c_str(),
+        Get(outcome.result).charges.peak_memory.bytes(),
+        Get(replay->result).charges.peak_memory.bytes(), *memory_budget);
+    return;
+  }
   EXPECT_TRUE(replay->identical());
   for (const std::string& difference : replay->differences) {
     ADD_FAILURE() << "differs: " << difference;
   }
   ExpectSameResult(Get(replay->result), Get(outcome.result));
+}
+
+// The memory budget a specification sets (budget.memory_bytes), if any.
+std::optional<double> MemoryBudget(std::string_view text) {
+  const Result<Json> spec = ParseJson(text);
+  if (!spec.ok()) {
+    return std::nullopt;
+  }
+  const Result<const Json*> budget = spec->Find("budget");
+  if (!budget.ok()) {
+    return std::nullopt;
+  }
+  const Result<const Json*> bytes = (*budget)->Find("memory_bytes");
+  if (!bytes.ok()) {
+    return std::nullopt;
+  }
+  const Result<double> value = (*bytes)->AsNumber();
+  return value.ok() ? std::optional<double>(*value) : std::nullopt;
 }
 
 // The RunOde() events of a stream of kRun events.
@@ -191,7 +241,10 @@ TEST(EndToEnd, EverySpecificationFileToAReplayableRecord) {
       }
       ExpectStoredAndReplayable(
           cards, *outcome,
-          scratch.path() / ("record-" + std::to_string(index++) + ".json"));
+          scratch.path() / ("record-" + std::to_string(index++) + ".json"),
+          MemoryBudget(text),
+          file.filename().string() +
+              (work_clock ? " (work clock)" : " (steady clock)"));
     }
   }
 }
