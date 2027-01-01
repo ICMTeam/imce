@@ -160,6 +160,11 @@ Callers not migrated at the M1 layer end, with what is owed:
   migration, at the layer end of its owner (M3);
 - kernels/multiscale effective.h keeps UniformMesh: CTX-K-HOMOG replaces
   the 1D effective coefficient at M4.
+- solvers/elliptic periodic_diffusion.h keeps UniformMesh: its tests
+  compare the solver bit for bit with the scheme of kernels.space on a
+  UniformMesh and count reference decisions that a last-bit change of a
+  cell centre can move; owed: the switch with those tests restated, at
+  the layer end of its owner (M5).
 
 ## 4. Gates
 
