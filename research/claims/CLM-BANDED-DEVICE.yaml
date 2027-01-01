@@ -7,7 +7,9 @@ statement: 'The solves of foundation/linalg/banded run in the space of their vec
   and SolveCyclicTridiagonal as one sequential work item, and SolveTridiagonalBatched
   as one work item per system, so that on the device the systems of a batch are
   solved concurrently. In the CUDA builds of the cuda-gcc-debug and cuda-gcc-release
-  presets (CUDA 13.3, host compiler g++-15, sm_86) on the RTX 3060, each test target
+  presets (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified
+  in the runner''s log header of the cited device runs, sm_86) on the GPU those runs record; in each build, the build and the tests without the gpu label are covered by its toolkit
+  run (no GPU) and the gpu-labelled tests by its device run on the GPU the record names, each test target
   of the module is built from tests/cuda/<name>_test.cu, which includes the same
   <name>_test.cc, compiled by nvcc and registered as imce.foundation.linalg.banded.<name>.cuda
   (both labelled gpu); there every InSpace case of CLM-BANDED-SOLVES passes on device
