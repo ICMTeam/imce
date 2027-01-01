@@ -57,8 +57,13 @@ statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and do
   the numeric domain of docs/OS.md; outside it no claim is made. The tests pass
   in the CPU builds (g++-15 and clang++-21, debug and release, and g++-15 release
   with -march=x86-64-v3, where the compiler contracts to fused multiply-add) and
-  the CUDA builds (debug and release), where device operands are refused (kUnavailable
-  without cuSOLVER).'
+  in the CUDA builds cuda-gcc-debug and cuda-gcc-release configured with the four CUDA
+  providers on (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json,
+  sm_86; the gpu-labelled tests in their device runs on the GPU the records name, the
+  build and the tests carrying none of the once, docs and gpu labels in their toolkit
+  runs), where the supported device operations run through cuSOLVER and the unsupported
+  ones are refused with kUnsupported; the refusal of device operands with kUnavailable
+  in builds without cuSOLVER is checked by the CPU builds.'
 status: verified
 inputs:
 - foundation/linalg/factor
