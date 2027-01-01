@@ -58,13 +58,13 @@ inputs:
 - benchmarks/references/extended
 - research/interfaces/ref-E.json
 evidence:
-- EVD-REFE-CHECK-4
-- EVD-REFE-MUTATION-4
-- EVD-REFE-DIGEST-4
-- EVD-REFE-REVIEW-4
+- EVD-REFE-CHECK-5
+- EVD-REFE-MUTATION-5
+- EVD-REFE-DIGEST-5
+- EVD-REFE-REVIEW-5
 input_hashes:
-  claim: ddb46674ff18c661eaea16498fa107bf1d1a4eb554eb417441fda6b5e09a00fa
+  claim: 2b097a2b0cfbec63061f0a886da433a9038f2db5b8de683b352e69520ca48413
   benchmarks/references/extended: e1e6cdf4a82b6881781f2a39672910273e9b23cc732bc29ec423ee464726c84a
   research/interfaces/ref-E.json: 5258554cd880d429ba2902809e5a198ee9d56fb596a8ce407b31baa6c643e7d9
-sealed_at: '2026-12-26T13:34:43+00:00'
-sealed_commit: a9b4267144372473983ed0ee0a7e7549c47d7989
+sealed_at: '2027-01-01T14:18:02+00:00'
+sealed_commit: 7e446d4a6eb4ba931fab90b4e93c8fdda42cdc07
