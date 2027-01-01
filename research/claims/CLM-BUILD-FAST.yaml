@@ -2,13 +2,14 @@ kind: Claim
 id: CLM-BUILD-FAST
 context: CTX-BUILD
 acceptance: A5
-statement: 'On the 16-core development machine each of the presets gcc-debug, gcc-release,
-  clang-debug and clang-release configured, built and ran its per-configuration
-  tests (ctest --preset P -j 16) in at most 15 minutes, and ctest --preset once
-  -j 16 on the gcc-debug tree, configured with IMCE_TIDY_JOBS=4 in the environment,
-  took at most 15 minutes with the clang-tidy cache of a recorded run on the same
-  content (the recorded runs give the times, that of the run with an empty cache
-  included). imce.build.tidy runs one clang-tidy process per file through Ninja,
+statement: 'The recorded rounds on the test host give the time of each of the presets
+  gcc-debug, gcc-release, clang-debug and clang-release configured, built and tested
+  (ctest --preset P -j 16), and of ctest --preset once on the gcc-debug tree with
+  the clang-tidy cache emptied first and then warm (the same command without the
+  removal); in the cited records the warm once run is shorter than the one with the
+  emptied cache. No wall-time bound is stated: the earlier 15-minute bound was stated
+  for the 16-core development machine, which no longer runs test rounds (user rule
+  of 2026-12-27), and a bound on a shared host is not a property of the code. imce.build.tidy runs one clang-tidy process per file through Ninja,
   at most IMCE_TIDY_JOBS at once (the default of a new cache entry is the environment
   variable IMCE_TIDY_JOBS when it is set, else the logical cores; a value that is
   not a whole number from 1 to 9999, in the environment or the cache, stops the

@@ -48,14 +48,15 @@ statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-rele
   its determination, and the configuration fails before CMake tests the compiler without the
   IMCE diagnostic; the test requires CMake''s messages for both steps as the pinned CMake
   (host.cmake in cmake/toolchain.json, 4.4.4) prints them ("The CUDA compiler identification
-  is NVIDIA 13.3.73", then "Failed to extract nvcc implicit link line"). Under another CMake
-  it is skipped, printing "message text of the pinned CMake <pin> is what this case recognises;
-  running <version>" (SKIP_REGULAR_EXPRESSION, listed as skipped by ctest): it runs, and is
-  evidence, only in the recorded rounds on the test host; in CI (CMake 4.5.1 in the last recorded
-  CI run) it is skipped. The other cases do not depend on CMake''s message text and run under
-  both versions; CMake 4.5.1''s CMakeCUDAInformation.cmake includes CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA
-  at the same place as 4.4.4''s (read from its sources), which the first CI run of the M1
-  layer end confirms. imce.build.cuda.configure_user_override and _user_override_same show
+  is NVIDIA 13.3.73", then "Failed to extract nvcc implicit link line"). Under any CMake
+  other than the pin it is skipped by construction, printing "message text of the pinned
+  CMake <pin> is what this case recognises; running <version>" (SKIP_REGULAR_EXPRESSION,
+  listed as skipped by ctest): it runs, and is evidence, only in the recorded rounds on
+  the test host. The other cases do not depend on CMake''s message text. In EVD-BUILD-CI-110
+  the once job, the only CI job that selects these cases, ran the CMake version its log
+  states (4.5.2); there the undetermined case was skipped with that reason, and
+  configure_other_major, configure_older_major, configure_pinned_major, both override
+  cases and imce.build.cuda.flags passed. imce.build.cuda.configure_user_override and _user_override_same show
   a user''s CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, naming another file or ImceCudaCheck.cmake
   itself, refused by name before the identification. imce.build.cuda.flags shows the CUDA
   flags set to the include alone, to the include followed by CUDAFLAGS, and to the include
