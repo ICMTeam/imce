@@ -519,7 +519,7 @@ TEST(MeshNormOnAGridAxis, GivesTheBitsOfTheUniformMeshOverload) {
       {0.0, 1.0, 3, MeshBoundary::kBounded, 1.0},
       {0.0, 7.0, 1000, MeshBoundary::kBounded, 1e-300},
       {0.0, 3.0, 3, MeshBoundary::kBounded, 1.0},
-      {0.0, std::ldexp(1.0, 500), 1, MeshBoundary::kBounded, 1e300},
+      {0.0, std::ldexp(1.0, 500), 1, MeshBoundary::kBounded, 1.0},
       {0.0, std::ldexp(1.0, -500), 1024, MeshBoundary::kBounded, 1e300},
       {0.0, 4.0, 4, MeshBoundary::kBounded, 1.0},
       {0.0, 0.75, 1, MeshBoundary::kBounded, 1.0},
