@@ -589,12 +589,26 @@ TEST(MeshNormOnAGridAxis, RefusesAndChargesNothing) {
   std::vector<double> x = {1.0, 2.0};
   std::vector<double> three = {1.0, 2.0, 3.0};
   double value = -7.0;
+  // Nonzero counters, and counters one value short of the limit: every
+  // refusal leaves the value and all four counters of both as they were,
+  // checked after each call.
   ObserveWork work;
+  work.values_read = 1;
+  work.samples = 2;
+  work.calls = 3;
+  work.failed_calls = 4;
+  const ObserveWork before = work;
+  ObserveWork full;
+  full.values_read = kMaxCount - 1;
+  const ObserveWork full_before = full;
   const GridAxis empty;
   const auto expect = [&](const Status& status, ErrorCode code,
                           std::string_view message) {
     EXPECT_EQ(status.code(), code) << message;
     EXPECT_EQ(status.message(), message);
+    EXPECT_EQ(value, -7.0) << message;
+    ExpectSameWork(work, before);
+    ExpectSameWork(full, full_before);
   };
   expect(MeshNorm(bad, *axis, Vector(x), value, work),
          ErrorCode::kInvalidArgument, "the kind names no norm");
@@ -615,13 +629,6 @@ TEST(MeshNormOnAGridAxis, RefusesAndChargesNothing) {
          ErrorCode::kMemoryAccess, "the values must be in host memory");
   expect(MeshIntegral(*axis, Vector(x, MemorySpace::kDevice), value, work),
          ErrorCode::kMemoryAccess, "the values must be in host memory");
-  EXPECT_EQ(value, -7.0);
-  EXPECT_EQ(work.values_read, 0U);
-  EXPECT_EQ(work.samples, 0U);
-  EXPECT_EQ(work.calls, 0U);
-  EXPECT_EQ(work.failed_calls, 0U);
-  ObserveWork full;
-  full.values_read = kMaxCount - 1;
   expect(MeshNorm(NormKind::kTwo, *axis, Vector(x), value, full),
          ErrorCode::kOverflow, "the work counts would overflow");
   expect(MeshIntegral(*axis, Vector(x), value, full), ErrorCode::kOverflow,
@@ -645,6 +652,7 @@ TEST(MeshNormOnAGridAxis, ANonFiniteValueFailsAndIsCharged) {
                 ErrorCode::kNumerical);
       EXPECT_EQ(value, -7.0);
       EXPECT_EQ(work.values_read, 3U);
+      EXPECT_EQ(work.samples, 0U);
       EXPECT_EQ(work.failed_calls, 1U);
       EXPECT_EQ(work.calls, 0U);
     }
@@ -654,6 +662,7 @@ TEST(MeshNormOnAGridAxis, ANonFiniteValueFailsAndIsCharged) {
               ErrorCode::kNumerical);
     EXPECT_EQ(value, -7.0);
     EXPECT_EQ(work.values_read, 3U);
+    EXPECT_EQ(work.samples, 0U);
     EXPECT_EQ(work.failed_calls, 1U);
     EXPECT_EQ(work.calls, 0U);
   }
