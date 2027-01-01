@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-ARRAY-REVIEW-13
+type: review
+by: codex
+verdict: fail
+commit: 570034a2822b837c457fd88acaa859f05a19e57a
+command: 'imce-os review CTX-F-ARRAY: M1 layer-end device wording review at 9c58a6a'
+recorded_at: '2027-01-01T22:16:43+00:00'
+sources:
+- path: research/evidence/files/CTX-F-ARRAY/review-9c58a6a.md
+  sha256: 254dfc26100799f06a2ec695d020868e635383651fe62ecf4ddfbf2c64383b81
+tested_inputs:
+  foundation: cf2baf25c2b832be980e9ee6c116bc491843a1af54ced1f24746b6d7500ca2d0
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+supports:
+- CLM-ARRAY-INTERFACE
+- CLM-ARRAY-REFUSALS
+- CLM-ARRAY-SPACES
+claim_specs:
+  CLM-ARRAY-INTERFACE: 25b723767a0d1b17e147922ffb0e68bda0c0b091c8ebf0a57651d2adcad7ecbc
+  CLM-ARRAY-REFUSALS: eb67db00418a9930760d910cf938b8252410ef3421d3c5815c6a1cc09337d1fd
+  CLM-ARRAY-SPACES: 3e2ba680f65684573f56f64b9b0c79fb670b6299ee16c6e98bd5cb30418c54ae
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+subject: c6cf4fbc84c0192805fc9be2de0c46eef3d3579d70b5247d6da6517dc3eab5eb
