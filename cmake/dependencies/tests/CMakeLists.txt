@@ -63,9 +63,19 @@ foreach(_upper IN ITEMS GOOGLETEST NLOHMANN_JSON)
   endif()
 endforeach()
 # The compiler CMake configured, which the test compares with the one the
-# preprocessor reports (family and major version; under nvcc, the host
-# compiler, which these builds set to CMAKE_CXX_COMPILER).
-string(REGEX MATCH "^[0-9]+" _cxx_major "${CMAKE_CXX_COMPILER_VERSION}")
+# preprocessor reports (family and major version). Under nvcc the
+# preprocessor reports the CUDA host compiler (g++-14 with g++-15 as the C++
+# compiler, ADR 0002), which CMake identifies on its own.
+set(_cxx_id "${CMAKE_CXX_COMPILER_ID}")
+set(_cxx_version "${CMAKE_CXX_COMPILER_VERSION}")
+if(IMCE_DEPENDENCIES_CUDA)
+  set(_cxx_id "${CMAKE_CUDA_HOST_COMPILER_ID}")
+  set(_cxx_version "${CMAKE_CUDA_HOST_COMPILER_VERSION}")
+  if(NOT _cxx_id OR NOT _cxx_version)
+    message(FATAL_ERROR "CMake did not identify the CUDA host compiler")
+  endif()
+endif()
+string(REGEX MATCH "^[0-9]+" _cxx_major "${_cxx_version}")
 # The version GoogleTest's own source declares.
 FetchContent_GetProperties(GoogleTest SOURCE_DIR _gtest_source)
 file(STRINGS "${_gtest_source}/CMakeLists.txt" _line
@@ -84,7 +94,7 @@ target_compile_definitions(imce_dependencies_consumer PRIVATE
   "IMCE_PINNED_GOOGLETEST=\"${_pinned_GOOGLETEST}\""
   "IMCE_PINNED_NLOHMANN_JSON=\"${_pinned_NLOHMANN_JSON}\""
   "IMCE_SOURCE_GOOGLETEST=\"${_gtest_source_version}\""
-  "IMCE_EXPECT_CXX_ID=\"${CMAKE_CXX_COMPILER_ID}\""
+  "IMCE_EXPECT_CXX_ID=\"${_cxx_id}\""
   "IMCE_EXPECT_CXX_MAJOR=${_cxx_major}")
 target_compile_options(imce_dependencies_consumer PRIVATE
   $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wpedantic -Werror>)

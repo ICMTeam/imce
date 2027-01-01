@@ -13,8 +13,9 @@ statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake
   test, each starting from an empty cache, ctest passes: imce.dependencies.consumer shows
   that the nlohmann_json header and GoogleTest''s fetched source declare the pinned versions
   3.12.0 and 1.18.0, read from the checked-in docs/dependencies.json, that the preprocessor
-  reports the configured compiler''s family and major version (under nvcc, of the host compiler),
-  and that nvcc compiled the test file exactly in the CUDA build; imce.dependencies.cache
+  reports the configured compiler''s family and major version (under nvcc, those of the CUDA
+  host compiler as CMake identified it, CMAKE_CUDA_HOST_COMPILER_ID and _VERSION, not of the
+  C++ compiler), and that nvcc compiled the test file exactly in the CUDA build; imce.dependencies.cache
   shows that an offline configure with every proxy variable pointing at a closed port takes
   each library, by name, from the cache and downloads nothing (also when only the environment
   names the cache), and that an empty offline cache, a tampered cached archive, a FETCHCONTENT_SOURCE_DIR_GOOGLETEST
