@@ -119,12 +119,6 @@ DataFile Sample() {
   return file;
 }
 
-std::vector<std::byte> ImceBytes(const DataFile& file) {
-  Result<std::vector<std::byte>> bytes = EncodeDataFile(file);
-  EXPECT_TRUE(bytes.ok()) << bytes.status().message();
-  return bytes.ok() ? *bytes : std::vector<std::byte>{};
-}
-
 TEST(Hdf5DataFiles, WithoutTheProviderEveryFunctionIsUnavailable) {
   if (Hdf5DataFilesAvailable()) {
     GTEST_SKIP() << "built with IMCE_WITH_HDF5";
@@ -154,6 +148,13 @@ TEST(Hdf5DataFiles, WithoutTheProviderEveryFunctionIsUnavailable) {
 }
 
 #ifdef IMCE_WITH_HDF5
+
+// The IMCE container bytes of `file`, the parity oracle.
+std::vector<std::byte> ImceBytes(const DataFile& file) {
+  Result<std::vector<std::byte>> bytes = EncodeDataFile(file);
+  EXPECT_TRUE(bytes.ok()) << bytes.status().message();
+  return bytes.ok() ? *bytes : std::vector<std::byte>{};
+}
 
 // --- Files built with the HDF5 C library, independent of the provider. ---
 
@@ -450,13 +451,17 @@ TEST(Hdf5DataFiles, TheLayoutIsLayoutOne) {
         H5Dread(d.id, imag.id, H5S_ALL, H5S_ALL, H5P_DEFAULT, parts.data()), 0);
     EXPECT_EQ(parts, (std::array<double, 3>{2.0, 4.0, 0.25}));
   }
-  // No modification times are stored.
-  {
-    const Id d(H5Dopen2(root.id, "f64", H5P_DEFAULT), H5Dclose);
-    const Id p(H5Dget_create_plist(d.id), H5Pclose);
-    hbool_t track = true;
-    EXPECT_GE(H5Pget_obj_track_times(p.id, &track), 0);
-    EXPECT_FALSE(track);
+  // No modification times are stored: times of 0 for the root and every
+  // dataset.
+  for (const char* name : {".", "u8", "c128", "empty"}) {
+    H5O_info2_t info;
+    ASSERT_GE(
+        H5Oget_info_by_name3(root.id, name, &info, H5O_INFO_TIME, H5P_DEFAULT),
+        0);
+    EXPECT_EQ(info.atime, 0) << name;
+    EXPECT_EQ(info.mtime, 0) << name;
+    EXPECT_EQ(info.ctime, 0) << name;
+    EXPECT_EQ(info.btime, 0) << name;
   }
 }
 
@@ -672,12 +677,12 @@ TEST(Hdf5DataFiles, DecoderRefusesEachDefectByName) {
   ExpectRefused(Build([](hid_t root) {
                   Header(root);
                   UnwrittenDataset(root, "v",
-                                   {hsize_t{1} << 31, hsize_t{1} << 32});
+                                   {hsize_t{1} << 31, (hsize_t{1} << 31) + 1});
                 }),
                 "element count overflows");
   ExpectRefused(Build([](hid_t root) {
                   Header(root);
-                  UnwrittenDataset(root, "v", {hsize_t{1} << 60},
+                  UnwrittenDataset(root, "v", {(hsize_t{1} << 59) + 1},
                                    H5T_IEEE_F64LE, 6);
                 }),
                 "element count overflows");

@@ -281,7 +281,8 @@ Result<std::vector<std::byte>> Encode(const DataFile& file) {
   if (!fapl.ok() || !fcpl.ok() ||
       H5Pset_fapl_core(fapl.get(), std::size_t{1} << 16, false) < 0 ||
       H5Pset_link_creation_order(fcpl.get(), kOrder) < 0 ||
-      H5Pset_attr_creation_order(fcpl.get(), kOrder) < 0) {
+      H5Pset_attr_creation_order(fcpl.get(), kOrder) < 0 ||
+      H5Pset_obj_track_times(fcpl.get(), false) < 0) {
     return Failed("HDF5: creating file properties failed");
   }
   std::vector<std::byte> image;
