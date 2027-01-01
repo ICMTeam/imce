@@ -2,140 +2,129 @@ kind: Claim
 id: CLM-KRYLOV-METHODS
 context: CTX-K-KRYLOV
 acceptance: A1
-statement: 'kernels/algebra/krylov provides SolveKrylov (krylov.h) for a square
-  LinearOperator<T>, T float or double, with PCG, MINRES, SYMMLQ, GMRES(m) (modified
-  Gram-Schmidt Arnoldi, restart m in 1 to 4096), flexible GMRES(m), BiCGSTAB, BiCGSTAB(l)
-  (l in 1 to 16), CGS and TFQMR; left and right preconditioners (LinearOperator
-  objects applying M ~ A^-1): the non-symmetric methods run on M_L A M_R y = M_L
-  r_0, x = x_0 + M_R y, flexible GMRES keeping z_j = M_R v_j so M_R may change between
-  applications, and PCG, MINRES and SYMMLQ take one symmetric positive definite
-  preconditioner on either side (both refused). The stopping criterion is a norm
-  of the true residual b - A x, recomputed with Apply after every cycle: by default
-  (KrylovOptions::residual_norm = kEuclidean) the Euclidean norm, converged exactly
-  when ||b - A x||_2 <= theta = max(tau_a, tau_r ||b||_2); with the explicit option
-  kScaled (host memory only) the same Euclidean norm evaluated as m sqrt(sum_j (r_j
-  / m)^2), m = max_j |r_j|, in index order, the formula and order of Residual in
-  kernels/time/semidiscrete imex.h, for both ||r||, ||b|| and theta; with the relative
-  tolerance tau_r and the absolute tolerance tau_a; a cycle ends when the method''s
-  own residual measure (stated per method in krylov.h) has fallen by theta / ||r_0||_2,
-  at a breakdown, at the iteration limit or at a GMRES restart. Otherwise it returns
-  kNumerical with KrylovReport::outcome kIterationLimit, kBreakdown (with KrylovReport::breakdown
-  kNotPositiveDefinite, kPreconditionerNotPositiveDefinite, kBiorthogonality, kPivot,
-  kStabilisation, kSingular or kNotFinite, each the exact test on the computed value
-  that krylov.h states) or kStagnation (a cycle that did not make the true residual
-  smaller), x holding the last iterate (the start plus the corrections of the cycles)
-  and residual_norm the norm of its true residual as Apply evaluates it. The tests
-  show, in host memory for float and double: (imce.kernels.algebra.krylov.methods)
-  on n = 64 systems with b = A x* exact, SPD A = tridiag(-1, 2, -1) + diag(i mod
-  7), indefinite A = tridiag(-1, 2, -1) - 1.5 I (MINRES, SYMMLQ) and non-symmetric
-  A = tridiag(-1.5, 2, -0.5) + diag(i mod 7), from x = 0 and from x_i = 0.5 (1 +
-  i mod 3): every symmetric method with no, a left and a right Jacobi preconditioner,
-  every non-symmetric method with no, left, right and both preconditioners on the
-  SPD and non-symmetric matrices, with four criteria (tau_r = 1e-10 double or 1e-4
-  float alone; tau_a = 1e-9 double or 1e-3 float alone; tau_r as before with tau_a
-  = tau_r ||b||_2 / 8 and with tau_a = 8 tau_r ||b||_2), each converged, its reported
-  threshold within (n + 2) 2^-52 relative of theta computed by the test in long
-  double from the tolerances and b, a residual R, evaluated by the test in long
-  double, of at most theta (1 + n 2^-52) + 5 u S (that theta, u = 2^-53 or 2^-24,
-  S = || |A| |x| + |b| ||_2) and an error ||x - x*||_2 <= bound R (1 + 2^-40) with
-  the closed-form bound of ||A^-1||_2 (1 / lambda_min for the symmetric matrices,
-  a field-of-values bound for the non-symmetric one); BiCGSTAB(l) for l = 1, 2,
-  4; GMRES(5) taking at least two cycles; flexible GMRES with a preconditioner that
-  changes at every application; a left preconditioner diag(2^-8, 1, ...) on which
-  GMRES(64) needs a second cycle in fewer than 64 iterations (its first cycle ended
-  at its target, not a restart) and converges on the true residual; report counts
-  of operator and preconditioner applications equal to those counting operators
-  observe, each given preconditioner applied; a fixed right preconditioner that
-  changes the outcome (BiCGSTAB, BiCGSTAB(l), CGS and TFQMR solve [[0, 1], [1, 0]]
-  x = (1, 0) with M_R = [[1, 1], [1, 2]], where they break down at the first pivot
-  without it, and GMRES(1) and flexible GMRES(1) solve [[0, 1], [-1, 0]] x = (1,
-  0) in one iteration with M_R = A^-1, where they stagnate without it, x = (0, 1)
-  to the residual bound and ||x - x*||_2 <= R (1 + 2^-40)); an empty system and
-  an exact start converging with no cycle and no iteration; with kScaled, PCG on
-  the SPD matrix and GMRES, BiCGSTAB and TFQMR on the non-symmetric one converged
-  with the same threshold, residual and error checks and the reported residual_norm
-  within (n + 2) 2^-52 R + 5 u S of R. (imce.kernels.algebra.krylov.breakdown) every
-  outcome and every breakdown kind by name, each with its returned x equal to an
-  independently derived iterate and its residual R (long double) above theta for
-  a failure and within theta''s bound for convergence: hand-built cases ending at
-  x = 0; max_iterations 1 on A = diag(1, 3), b = (1, 1) (kIterationLimit after one
-  cycle) with every method''s one-iteration iterate derived by hand: PCG (1/2, 1/2)
-  and CGS (3/4, 1/4) exactly, MINRES, GMRES, flexible GMRES and TFQMR (2/5, 2/5),
-  SYMMLQ (1/5, 3/5), BiCGSTAB and BiCGSTAB(1) (7/10, 3/10) within 1e-5 relative;
-  small integer systems found and checked by tests/references/breakdown_cases.py
-  (imce.kernels.algebra.krylov.breakdown_cases, 12 cases, standard library only,
-  no IMCE code), which in exact rational arithmetic verifies that the vectors and
-  coefficients of BiCGSTAB, BiCGSTAB(2) and CGS up to the breakdown, and those of
-  TFQMR that decide its breakdowns (u, v, w, A u, rho, sigma, alpha, beta), each
-  with every product and every partial sum (in any order) of the inner products,
-  the products M_L (A x) and the vector updates that form it, are dyadic with numerator
-  and denominator below 2^20; it does not cover, and these are not exact, the Euclidean
-  norms of the start and of the recursive residuals and the cycle targets they give
-  (which decide no breakdown in these cases) and TFQMR''s quasi-minimal-residual
-  part, computed in 50-digit decimal arithmetic; and that the iterate equals the
-  one the test expects (exactly, and for TFQMR within 1e-40), the test requiring
-  x equal to it exactly for BiCGSTAB, BiCGSTAB(l) and CGS and within 1e-5 relative
-  (2-norm) for TFQMR; a BiCGSTAB breakdown after which the true residual, of squared
-  norm 1/8 at the iterate (-1/8, 0, -1/2), meets theta = 3/8 (converged) and not
-  theta = 1/4 (kBiorthogonality); a breakdown at the start of a second cycle (A
-  = I, b = (1, 1), M_L = diag(1, 0)) after exactly two cycles, returning the first
-  cycle''s iterate (1, 0) for GMRES, flexible GMRES, BiCGSTAB, CGS and TFQMR, and
-  BiCGSTAB(2)''s first-cycle pivot (one cycle) with the same iterate; operators
-  writing NaN (kNotFinite) with x left at 0 and residual_norm not finite; max_iterations
-  1 and 0 (kIterationLimit, x = 0 for 0); and GMRES(1) and flexible GMRES(1) on
-  a rotation (kStagnation, x = 0). Each failure returns kNumerical and its residual_norm
-  equals the recomputed residual of x to 1e-5 relative where finite. (imce.kernels.algebra.krylov.refusals)
-  each refusal, with the report, x (bit patterns; for vectors labelled as device
-  memory, b and x through the host storage behind them) and every operator untouched:
-  a method or residual norm outside its enumerators, tolerances negative or outside
-  the numeric domain (NaN, infinities, 2^501, 2^-501, the smallest subnormal, -2^-500,
-  -1), a negative max_iterations, restart 0, -1, 4097, l 0, -1, 17, two preconditioners
-  for a symmetric method (kInvalidArgument), operators not square and vectors or
-  preconditioners of other extents (kShape), vectors or preconditioners in another
-  space and kScaled with an operator outside host memory (kMemoryAccess), x overlapping
-  b or memory a dense operator or preconditioner reads, and (for double) an x inside
-  the report (kInvalidArgument); the edges 0, -0, 2^-500, 2^500, max_iterations
-  0, restart 1 and 4096, l 1 and 16 accepted, the limits written as numbers and
-  the constants kMaxKrylovRestart = 4096 and kMaxBicgstabL = 16 checked. (imce.kernels.algebra.krylov.existing_cg)
-  agreement, for the option kScaled only, with the existing CG of kernels/time/semidiscrete
-  (internal_kernels_time_imex::SolveIterative in imex.h, called and not changed)
-  on that code''s inputs. PCG runs with residual_norm = kScaled, tau_a = tau, tau_r
-  = 0 and no preconditioner on a CallbackOperator using the existing code''s own
-  Multiply, from the same start. Agreement on a system (I + c A) x = b means: both
-  succeed; the existing code''s residual evaluator Residual accepts the PCG solution
-  (its value at most tau) and returns exactly PCG''s reported residual_norm; each
-  residual R (long double, exact matrix) is at most tau (1 + n 2^-52) + 5 u S; and
-  ||x_new - x_old||_2 <= (R_new + R_old)(1 + 2^-40), which ||(I + cA)^-1||_2 <=
-  1 makes the consequence of both residuals. The two solutions are not bit-equal
-  on the benchmark inputs: PCG accumulates each cycle''s correction before adding
-  it to x, so it rounds differently, and only that bound is claimed between them.
-  The systems: every stage solve, 4608 in all, of the integrations of the existing
-  benchmark C test (N = 512, eps = 1/4 and 1/16, delta = 1/10 and 1/100, IMEX Euler
-  with 256 and ARS(2,2,2) with 64 steps, the implicit splitting at that test''s
-  budget tolerance tau and 1000 tau and the explicit reaction at tau), taken from
-  a step-by-step replay of those integrations with the existing step formulas whose
-  final states and CG iteration counts equal those of c_test::Integrate bit for
-  bit (compiled with -ffp-contract=off); the input of the existing test IteratesWhenTheRoundedNormDisagrees
-  (A = 0, c = 1, b = (3, 3), tau = sqrt(18)), where both iterate once and return
-  (3, 3) bit for bit, PCG reporting an initial residual norm above tau and residual_norm
-  0; and, with the default kEuclidean and only the two residual bounds and the difference
-  bound checked, 48 further systems with the benchmark C stage matrices (N = 512
-  and 4096, c = 1/256 and (1 - 1/sqrt 2)/64) and b = x_0 = the initial state, at
-  tau = 1e-6 and 1e-10 (N = 512) or 1e-8 (N = 4096). The public header compiles
-  with exceptions disabled (imce.kernels.algebra.krylov.no_exceptions) and Doxygen
-  reports no warning for it (imce.kernels.algebra.krylov.docs). These pass in the
-  full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on
-  the remote test host, which include the repository''s clang-format, clang-tidy
-  and SPDX checks. Nothing is claimed about iteration counts, complex scalars (not
-  supported), or where an intermediate overflows or underflows (docs/OS.md, Numeric
-  domain); the tests are what these cases show, not a proof that no other input
-  is mishandled. Note for the per-layer migration of kernels/time/semidiscrete onto
-  this solver (not a claim): its tests compare CG results exactly in imex_test.cc
-  ImexResiduals.ComputedByHand, ImexResiduals.EarlierMaximumByHand and ImexResiduals.IteratesWhenTheRoundedNormDisagrees
-  (states, recorded residuals and iteration counts) and ImexFailures.StateRestored
-  (iteration count 1), and c_algebra_test.cc compares stage and iteration counts;
-  the migration must check these, and any other bit-for-bit recorded result, and
-  may need the existing update order as an option then.'
+statement: 'kernels/algebra/krylov provides SolveKrylov (krylov.h) for a square LinearOperator<T>,
+  T float or double, with PCG, MINRES, SYMMLQ, GMRES(m) (modified Gram-Schmidt Arnoldi, restart
+  m in 1 to 4096), flexible GMRES(m), BiCGSTAB, BiCGSTAB(l) (l in 1 to 16), CGS and TFQMR;
+  left and right preconditioners (LinearOperator objects applying M ~ A^-1): the non-symmetric
+  methods run on M_L A M_R y = M_L r_0, x = x_0 + M_R y, flexible GMRES keeping z_j = M_R
+  v_j so M_R may change between applications, and PCG, MINRES and SYMMLQ take one symmetric
+  positive definite preconditioner on either side (both refused). The stopping criterion is
+  a norm of the true residual b - A x, recomputed with Apply after every cycle: by default
+  (KrylovOptions::residual_norm = kEuclidean) the Euclidean norm, converged exactly when ||b
+  - A x||_2 <= theta = max(tau_a, tau_r ||b||_2); with the explicit option kScaled (host memory
+  only) the same Euclidean norm evaluated as m sqrt(sum_j (r_j / m)^2), m = max_j |r_j|, in
+  index order, the formula and order of Residual in kernels/time/semidiscrete imex.h, for
+  both ||r||, ||b|| and theta; with the relative tolerance tau_r and the absolute tolerance
+  tau_a; a cycle ends when the method''s own residual measure (stated per method in krylov.h)
+  has fallen by theta / ||r_0||_2, at a breakdown, at the iteration limit or at a GMRES restart.
+  Otherwise it returns kNumerical with KrylovReport::outcome kIterationLimit, kBreakdown (with
+  KrylovReport::breakdown kNotPositiveDefinite, kPreconditionerNotPositiveDefinite, kBiorthogonality,
+  kPivot, kStabilisation, kSingular or kNotFinite, each the exact test on the computed value
+  that krylov.h states) or kStagnation (a cycle that did not make the true residual smaller),
+  x holding the last iterate (the start plus the corrections of the cycles) and residual_norm
+  the norm of its true residual as Apply evaluates it. The tests show, in host memory for
+  float and double: (imce.kernels.algebra.krylov.methods) on n = 64 systems with b = A x*
+  exact, SPD A = tridiag(-1, 2, -1) + diag(i mod 7), indefinite A = tridiag(-1, 2, -1) - 1.5
+  I (MINRES, SYMMLQ) and non-symmetric A = tridiag(-1.5, 2, -0.5) + diag(i mod 7), from x
+  = 0 and from x_i = 0.5 (1 + i mod 3): every symmetric method with no, a left and a right
+  Jacobi preconditioner, every non-symmetric method with no, left, right and both preconditioners
+  on the SPD and non-symmetric matrices, with four criteria (tau_r = 1e-10 double or 1e-4
+  float alone; tau_a = 1e-9 double or 1e-3 float alone; tau_r as before with tau_a = tau_r
+  ||b||_2 / 8 and with tau_a = 8 tau_r ||b||_2), each converged, its reported threshold within
+  (n + 2) 2^-52 relative of theta computed by the test in long double from the tolerances
+  and b, a residual R, evaluated by the test in long double, of at most theta (1 + n 2^-52)
+  + 5 u S (that theta, u = 2^-53 or 2^-24, S = || |A| |x| + |b| ||_2) and an error ||x - x*||_2
+  <= bound R (1 + 2^-40) with the closed-form bound of ||A^-1||_2 (1 / lambda_min for the
+  symmetric matrices, a field-of-values bound for the non-symmetric one); BiCGSTAB(l) for
+  l = 1, 2, 4; GMRES(5) taking at least two cycles; flexible GMRES with a preconditioner that
+  changes at every application; a left preconditioner diag(2^-8, 1, ...) on which GMRES(64)
+  needs a second cycle in fewer than 64 iterations (its first cycle ended at its target, not
+  a restart) and converges on the true residual; report counts of operator and preconditioner
+  applications equal to those counting operators observe, each given preconditioner applied;
+  a fixed right preconditioner that changes the outcome (BiCGSTAB, BiCGSTAB(l), CGS and TFQMR
+  solve [[0, 1], [1, 0]] x = (1, 0) with M_R = [[1, 1], [1, 2]], where they break down at
+  the first pivot without it, and GMRES(1) and flexible GMRES(1) solve [[0, 1], [-1, 0]] x
+  = (1, 0) in one iteration with M_R = A^-1, where they stagnate without it, x = (0, 1) to
+  the residual bound and ||x - x*||_2 <= R (1 + 2^-40)); an empty system and an exact start
+  converging with no cycle and no iteration; with kScaled, PCG on the SPD matrix and GMRES,
+  BiCGSTAB and TFQMR on the non-symmetric one converged with the same threshold, residual
+  and error checks and the reported residual_norm within (n + 2) 2^-52 R + 5 u S of R. (imce.kernels.algebra.krylov.breakdown)
+  every outcome and every breakdown kind by name, each with its returned x equal to an independently
+  derived iterate and its residual R (long double) above theta for a failure and within theta''s
+  bound for convergence: hand-built cases ending at x = 0; max_iterations 1 on A = diag(1,
+  3), b = (1, 1) (kIterationLimit after one cycle) with every method''s one-iteration iterate
+  derived by hand: PCG (1/2, 1/2) and CGS (3/4, 1/4) exactly, MINRES, GMRES, flexible GMRES
+  and TFQMR (2/5, 2/5), SYMMLQ (1/5, 3/5), BiCGSTAB and BiCGSTAB(1) (7/10, 3/10) within 1e-5
+  relative; small integer systems found and checked by tests/references/breakdown_cases.py
+  (imce.kernels.algebra.krylov.breakdown_cases, 12 cases, standard library only, no IMCE code),
+  which in exact rational arithmetic verifies that the vectors and coefficients of BiCGSTAB,
+  BiCGSTAB(2) and CGS up to the breakdown, and those of TFQMR that decide its breakdowns (u,
+  v, w, A u, rho, sigma, alpha, beta), each with every product and every partial sum (in any
+  order) of the inner products, the products M_L (A x) and the vector updates that form it,
+  are dyadic with numerator and denominator below 2^20; it does not cover, and these are not
+  exact, the Euclidean norms of the start and of the recursive residuals and the cycle targets
+  they give (which decide no breakdown in these cases) and TFQMR''s quasi-minimal-residual
+  part, computed in 50-digit decimal arithmetic; and that the iterate equals the one the test
+  expects (exactly, and for TFQMR within 1e-40), the test requiring x equal to it exactly
+  for BiCGSTAB, BiCGSTAB(l) and CGS and within 1e-5 relative (2-norm) for TFQMR; a BiCGSTAB
+  breakdown after which the true residual, of squared norm 1/8 at the iterate (-1/8, 0, -1/2),
+  meets theta = 3/8 (converged) and not theta = 1/4 (kBiorthogonality); a breakdown at the
+  start of a second cycle (A = I, b = (1, 1), M_L = diag(1, 0)) after exactly two cycles,
+  returning the first cycle''s iterate (1, 0) for GMRES, flexible GMRES, BiCGSTAB, CGS and
+  TFQMR, and BiCGSTAB(2)''s first-cycle pivot (one cycle) with the same iterate; operators
+  writing NaN (kNotFinite) with x left at 0 and residual_norm not finite; max_iterations 1
+  and 0 (kIterationLimit, x = 0 for 0); and GMRES(1) and flexible GMRES(1) on a rotation (kStagnation,
+  x = 0). Each failure returns kNumerical and its residual_norm equals the recomputed residual
+  of x to 1e-5 relative where finite. (imce.kernels.algebra.krylov.refusals) each refusal,
+  with the report, x (bit patterns; for vectors labelled as device memory, b and x through
+  the host storage behind them) and every operator untouched: a method or residual norm outside
+  its enumerators, tolerances negative or outside the numeric domain (NaN, infinities, 2^501,
+  2^-501, the smallest subnormal, -2^-500, -1), a negative max_iterations, restart 0, -1,
+  4097, l 0, -1, 17, two preconditioners for a symmetric method (kInvalidArgument), operators
+  not square and vectors or preconditioners of other extents (kShape), vectors or preconditioners
+  in another space and kScaled with an operator outside host memory (kMemoryAccess), x overlapping
+  b or memory a dense operator or preconditioner reads, and (for double) an x inside the report
+  (kInvalidArgument); the edges 0, -0, 2^-500, 2^500, max_iterations 0, restart 1 and 4096,
+  l 1 and 16 accepted, the limits written as numbers and the constants kMaxKrylovRestart =
+  4096 and kMaxBicgstabL = 16 checked. (imce.kernels.algebra.krylov.existing_cg) agreement,
+  for the option kScaled only, with the existing CG of kernels/time/semidiscrete (internal_kernels_time_imex::SolveIterative
+  in imex.h, called and not changed) on that code''s inputs. PCG runs with residual_norm =
+  kScaled, tau_a = tau, tau_r = 0 and no preconditioner on a CallbackOperator using the existing
+  code''s own Multiply, from the same start. Agreement on a system (I + c A) x = b means:
+  both succeed; the existing code''s residual evaluator Residual accepts the PCG solution
+  (its value at most tau) and returns exactly PCG''s reported residual_norm; each residual
+  R (long double, exact matrix) is at most tau (1 + n 2^-52) + 5 u S; and ||x_new - x_old||_2
+  <= (R_new + R_old)(1 + 2^-40), which ||(I + cA)^-1||_2 <= 1 makes the consequence of both
+  residuals. The two solutions are not bit-equal on the benchmark inputs: PCG accumulates
+  each cycle''s correction before adding it to x, so it rounds differently, and only that
+  bound is claimed between them. The systems: every stage solve, 4608 in all, of the integrations
+  of the existing benchmark C test (N = 512, eps = 1/4 and 1/16, delta = 1/10 and 1/100, IMEX
+  Euler with 256 and ARS(2,2,2) with 64 steps, the implicit splitting at that test''s budget
+  tolerance tau and 1000 tau and the explicit reaction at tau), taken from a step-by-step
+  replay of those integrations with the existing step formulas whose final states and CG iteration
+  counts equal those of c_test::Integrate bit for bit (compiled with -ffp-contract=off); the
+  input of the existing test IteratesWhenTheRoundedNormDisagrees (A = 0, c = 1, b = (3, 3),
+  tau = sqrt(18)), where both iterate once and return (3, 3) bit for bit, PCG reporting an
+  initial residual norm above tau and residual_norm 0; and, with the default kEuclidean and
+  only the two residual bounds and the difference bound checked, 48 further systems with the
+  benchmark C stage matrices (N = 512 and 4096, c = 1/256 and (1 - 1/sqrt 2)/64) and b = x_0
+  = the initial state, at tau = 1e-6 and 1e-10 (N = 512) or 1e-8 (N = 4096). The public header
+  compiles with exceptions disabled (imce.kernels.algebra.krylov.no_exceptions) and Doxygen
+  reports no warning for it (imce.kernels.algebra.krylov.docs). These pass in the full build
+  and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on the remote test host,
+  which include the repository''s clang-format, clang-tidy and SPDX checks. Nothing is claimed
+  about iteration counts, complex scalars (not supported), or where an intermediate overflows
+  or underflows (docs/OS.md, Numeric domain); the tests are what these cases show, not a proof
+  that no other input is mishandled. Note for the per-layer migration of kernels/time/semidiscrete
+  onto this solver (not a claim): its tests compare CG results exactly in imex_test.cc ImexResiduals.ComputedByHand,
+  ImexResiduals.EarlierMaximumByHand and ImexResiduals.IteratesWhenTheRoundedNormDisagrees
+  (states, recorded residuals and iteration counts) and ImexFailures.StateRestored (iteration
+  count 1), and c_algebra_test.cc compares stage and iteration counts; the migration must
+  check these, and any other bit-for-bit recorded result, and may need the existing update
+  order as an option then. M1 layer end (docs/PLAN.md section 3.4): the IMEX stage solve is
+  not migrated, because SolveKrylov() allocates its work vectors on every call and has no
+  caller-provided workspace entry, while a stage solve works in the preallocated stage vectors;
+  owed: such an entry, then the migration, at the layer end of its owner (M3).'
 status: verified
 inputs:
 - kernels/algebra/krylov
