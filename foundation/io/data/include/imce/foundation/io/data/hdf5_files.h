@@ -40,10 +40,12 @@
  * that does not match the dataset's type, a rank above 8, an extent above
  * 2^62, an element count (or that times the element size) above 2^62, a
  * dataset that is not contiguous or whose stored size differs from its
- * element count times the element size (so the decoded data is no larger
- * than the file), text longer than 65535 bytes or with a byte outside
- * 0x20 to 0x7E, and names the DataFile model refuses. HDF5's own failures
- * are ErrorCode::kProvider (provider "hdf5").
+ * element count times the element size, datasets whose element bytes
+ * together exceed the file's size (so the decoded data is no larger than
+ * the file), a dataset linked twice (two root links to one object), text longer
+ * than 65535 bytes or with a byte outside 0x20 to 0x7E, and names the DataFile
+ * model refuses. HDF5's own failures are ErrorCode::kProvider (provider
+ * "hdf5").
  *
  * @note Not thread-safe: the serial HDF5 library is not (HDF5's own
  *   thread-safe build is not assumed). The functions turn off HDF5's
@@ -76,7 +78,7 @@ namespace imce {
  * @param[in] file The contents.
  * @return The bytes; the refusals of EncodeDataFile() for contents the
  *   DataFile model refuses; ErrorCode::kUnsupported "HDF5 file: dataset
- *   name . or .. " for a dataset named `.` or `..` (HDF5 path
+ *   name . or .." for a dataset named `.` or `..` (HDF5 path
  *   components); ErrorCode::kProvider when HDF5 fails; kAllocation;
  *   kUnavailable without the provider.
  * @ingroup imce_foundation

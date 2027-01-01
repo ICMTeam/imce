@@ -430,7 +430,12 @@ Result<DataAttribute> ReadAttribute(hid_t root, const std::string& name) {
   return Refused("an attribute type outside layout 1");
 }
 
-Result<Dataset> ReadDataset(hid_t root, const std::string& name) {
+// `budget` is what the datasets read so far left of the file's size: the
+// decoded payloads together are no larger than the file. `seen` holds the
+// objects read so far: a dataset linked twice is refused.
+Result<Dataset> ReadDataset(hid_t root, const std::string& name,
+                            std::uint64_t& budget,
+                            std::vector<H5O_token_t>& seen) {
   H5L_info2_t link;
   if (H5Lget_info2(root, name.c_str(), &link, H5P_DEFAULT) < 0) {
     return Failed("HDF5: reading a link failed");
@@ -524,6 +529,20 @@ Result<Dataset> ReadDataset(hid_t root, const std::string& name) {
   if (H5Dget_storage_size(dataset.get()) != bytes) {
     return Refused("stored size differs from the element count");
   }
+  if (bytes > budget) {
+    return Refused("the datasets are larger than the file");
+  }
+  budget -= bytes;
+  for (const H5O_token_t& token : seen) {
+    int order = 0;
+    if (H5Otoken_cmp(root, &token, &info.token, &order) < 0) {
+      return Failed("HDF5: reading an object failed");
+    }
+    if (order == 0) {
+      return Refused("a dataset is linked twice");
+    }
+  }
+  seen.push_back(info.token);
   d.bytes.resize(static_cast<std::size_t>(bytes));
   if (bytes != 0 && H5Dread(dataset.get(), expected.get(), H5S_ALL, H5S_ALL,
                             H5P_DEFAULT, d.bytes.data()) < 0) {
@@ -610,12 +629,14 @@ Result<DataFile> Decode(std::span<const std::byte> bytes) {
   if (H5Gget_info(root.get(), &group) < 0) {
     return Failed("HDF5: reading the root group failed");
   }
+  std::uint64_t budget = bytes.size();
+  std::vector<H5O_token_t> seen;
   for (hsize_t i = 0; i < group.nlinks; ++i) {
     Result<std::string> name = NameByIndex(root.get(), i, true);
     if (!name.ok()) {
       return name.status();
     }
-    Result<Dataset> d = ReadDataset(root.get(), *name);
+    Result<Dataset> d = ReadDataset(root.get(), *name, budget, seen);
     if (!d.ok()) {
       return d.status();
     }

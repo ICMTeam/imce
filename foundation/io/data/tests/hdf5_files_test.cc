@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-// Tests of hdf5_files.h. Without the provider every function but
-// Hdf5DataFilesAvailable() is kUnavailable. With it: parity with the IMCE
-// container (a DataFile of every element type, rank and attribute type
-// written as HDF5 and read back encodes to the same IMCE bytes as the
-// original), layout 1 read back through the HDF5 C library itself (not the
-// decoder under test), and each refusal of the decoder on a file built
-// with the HDF5 C library.
+// Tests of hdf5_files.h. Without the provider (selected by the build
+// option) every function but Hdf5DataFilesAvailable() is kUnavailable. With it:
+// parity with the IMCE container (a DataFile of every element type, rank and
+// attribute type written as HDF5 and read back encodes to the same IMCE bytes
+// as the original), layout 1 read back through the HDF5 C library itself (not
+// the decoder under test), and each refusal of the decoder on a file built with
+// the HDF5 C library.
 #include "imce/foundation/io/data/hdf5_files.h"
 
 #include <gtest/gtest.h>
@@ -15,13 +15,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <functional>
 #include <limits>
 #include <span>
 #include <string>
 #include <string_view>
-#include <tuple>
-#include <utility>
 #include <vector>
 
 #include "data_test_support.h"
@@ -32,6 +29,10 @@
 
 #ifdef IMCE_WITH_HDF5
 #include <hdf5.h>
+
+#include <functional>
+#include <tuple>
+#include <utility>
 #endif
 
 namespace imce {
@@ -119,10 +120,10 @@ DataFile Sample() {
   return file;
 }
 
+#ifndef IMCE_WITH_HDF5
+// Selected by the build option, not by the function under test.
 TEST(Hdf5DataFiles, WithoutTheProviderEveryFunctionIsUnavailable) {
-  if (Hdf5DataFilesAvailable()) {
-    GTEST_SKIP() << "built with IMCE_WITH_HDF5";
-  }
+  EXPECT_FALSE(Hdf5DataFilesAvailable());
   const std::string_view message =
       "data file: HDF5 is not built in (IMCE_WITH_HDF5)";
   const DataFile file = Sample();
@@ -146,8 +147,11 @@ TEST(Hdf5DataFiles, WithoutTheProviderEveryFunctionIsUnavailable) {
   EXPECT_EQ(read.status().code(), ErrorCode::kUnavailable);
   EXPECT_EQ(read.status().message(), message);
 }
+#else
 
-#ifdef IMCE_WITH_HDF5
+TEST(Hdf5DataFiles, WithTheProviderItIsAvailable) {
+  EXPECT_TRUE(Hdf5DataFilesAvailable());
+}
 
 // The IMCE container bytes of `file`, the parity oracle.
 std::vector<std::byte> ImceBytes(const DataFile& file) {
@@ -293,10 +297,17 @@ TEST(Hdf5DataFiles, EveryContentRoundTripsToTheSameImceBytes) {
   const Result<DataFile> small = ReadHdf5DataFile(path, 8);
   ASSERT_FALSE(small.ok());
   EXPECT_EQ(small.status().code(), ErrorCode::kOverflow);
-  // Each kind, and a file without attributes or datasets.
+  // Each kind, with the sample's contents and without attributes or
+  // datasets.
   for (const DataFileKind kind :
-       {DataFileKind::kArray, DataFileKind::kCheckpoint,
-        DataFileKind::kCollection}) {
+       {DataFileKind::kArray, DataFileKind::kSparseMatrix,
+        DataFileKind::kCheckpoint, DataFileKind::kCollection}) {
+    DataFile full = Sample();
+    full.kind = kind;
+    const Result<DataFile> same = DecodeHdf5DataFile(FileOf(full));
+    ASSERT_TRUE(same.ok()) << same.status().message();
+    EXPECT_EQ(same->kind, kind);
+    EXPECT_EQ(ImceBytes(*same), ImceBytes(full));
     DataFile bare;
     bare.kind = kind;
     const Result<DataFile> back = DecodeHdf5DataFile(FileOf(bare));
@@ -391,10 +402,24 @@ TEST(Hdf5DataFiles, TheLayoutIsLayoutOne) {
     EXPECT_GE(H5Sget_simple_extent_dims(s.id, dims.data(), nullptr), 0);
     return std::pair<bool, std::vector<hsize_t>>{false, dims};
   };
-  EXPECT_EQ(dims_of(root.id, "i64").first, true);
-  EXPECT_EQ(dims_of(root.id, "i32").second, (std::vector<hsize_t>{3, 2}));
-  EXPECT_EQ(dims_of(root.id, "u64").second, (std::vector<hsize_t>{1, 2, 1}));
-  EXPECT_EQ(dims_of(root.id, "empty").second, (std::vector<hsize_t>{0, 3}));
+  // Every dataset: contiguous, with the file dims (the extents of
+  // Sample() reversed); i64 is the scalar.
+  const std::array<std::pair<const char*, std::vector<hsize_t>>, 9> dims = {{
+      {"u8", {3}},
+      {"i32", {3, 2}},
+      {"i64", {}},
+      {"u64", {1, 2, 1}},
+      {"f32", {2, 2}},
+      {"empty", {0, 3}},
+      {"f64", {2}},
+      {"c64", {2}},
+      {"c128", {3}},
+  }};
+  for (const auto& [name, expected] : dims) {
+    const std::pair<bool, std::vector<hsize_t>> got = dims_of(root.id, name);
+    EXPECT_EQ(got.first, std::string_view(name) == "i64") << name;
+    EXPECT_EQ(got.second, expected) << name;
+  }
   const std::array<std::pair<const char*, hid_t>, 7> types = {{
       {"u8", H5T_STD_U8LE},
       {"i32", H5T_STD_I32LE},
@@ -453,7 +478,8 @@ TEST(Hdf5DataFiles, TheLayoutIsLayoutOne) {
   }
   // No modification times are stored: times of 0 for the root and every
   // dataset.
-  for (const char* name : {".", "u8", "c128", "empty"}) {
+  for (const char* name :
+       {".", "u8", "i32", "i64", "u64", "f32", "empty", "f64", "c64", "c128"}) {
     H5O_info2_t info;
     ASSERT_GE(
         H5Oget_info_by_name3(root.id, name, &info, H5O_INFO_TIME, H5P_DEFAULT),
@@ -693,6 +719,34 @@ TEST(Hdf5DataFiles, DecoderRefusesEachDefectByName) {
                     },
                     true, true),
                 "text longer than 65535 bytes");
+  // Two root links to one dataset: a small one is refused as linked twice;
+  // a 1 MiB one, read twice, would exceed the file.
+  ExpectRefused(
+      Build([](hid_t root) {
+        Header(root);
+        Float64Dataset(root, "v");
+        ASSERT_GE(
+            H5Lcreate_hard(root, "v", root, "w", H5P_DEFAULT, H5P_DEFAULT), 0);
+      }),
+      "a dataset is linked twice");
+  ExpectRefused(
+      Build([](hid_t root) {
+        Header(root);
+        const std::array<hsize_t, 1> mib = {hsize_t{1} << 20};
+        const Id space(H5Screate_simple(1, mib.data(), nullptr), H5Sclose);
+        const Id d(H5Dcreate2(root, "v", H5T_STD_U8LE, space.id, H5P_DEFAULT,
+                              H5P_DEFAULT, H5P_DEFAULT),
+                   H5Dclose);
+        ASSERT_GE(d.id, 0);
+        const std::vector<std::uint8_t> zeros(std::size_t{1} << 20);
+        ASSERT_GE(H5Dwrite(d.id, H5T_NATIVE_UINT8, H5S_ALL, H5S_ALL,
+                           H5P_DEFAULT, zeros.data()),
+                  0);
+        Int64Attribute(d.id, "imce:type", 1);
+        ASSERT_GE(
+            H5Lcreate_hard(root, "v", root, "w", H5P_DEFAULT, H5P_DEFAULT), 0);
+      }),
+      "the datasets are larger than the file");
   // Names and text the DataFile model refuses.
   ExpectRefused(Build([](hid_t root) {
                   Header(root);
@@ -710,15 +764,20 @@ TEST(Hdf5DataFiles, EncoderRefusesWhatTheModelRefusesAndDotNames) {
   ASSERT_TRUE(Hdf5DataFilesAvailable());
   DataFile bad = Sample();
   bad.attributes[0].name = "a b";
-  const Result<std::vector<std::byte>> model = EncodeDataFile(bad);
-  ASSERT_FALSE(model.ok());
   const Result<std::vector<std::byte>> refused = EncodeHdf5DataFile(bad);
   ASSERT_FALSE(refused.ok());
+  EXPECT_EQ(refused.status().code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(refused.status().message(), "data file: invalid name");
+  // And the same refusal as the IMCE container's.
+  const Result<std::vector<std::byte>> model = EncodeDataFile(bad);
+  ASSERT_FALSE(model.ok());
   EXPECT_EQ(refused.status().code(), model.status().code());
   EXPECT_EQ(refused.status().message(), model.status().message());
   const TemporaryDirectory directory;
   const std::filesystem::path path = directory.path() / "f.h5";
-  EXPECT_EQ(WriteHdf5DataFile(path, bad).code(), model.status().code());
+  const Status written = WriteHdf5DataFile(path, bad);
+  EXPECT_EQ(written.code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(written.message(), "data file: invalid name");
   EXPECT_FALSE(std::filesystem::exists(path));
   for (const char* name : {".", ".."}) {
     DataFile dot = Sample();

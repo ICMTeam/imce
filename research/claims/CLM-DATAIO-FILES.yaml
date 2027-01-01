@@ -31,62 +31,63 @@ statement: 'foundation/io/data writes and reads these files on the host. Every w
   the zero stands; only products of nonzero extents can overflow. HDF5 files (hdf5_files.h)
   are the optional HDF5 provider of ADR 0016: IMCE_WITH_HDF5 (default OFF) finds the serial
   HDF5 C library 1.14 or later with FindHDF5 and links it privately; without it every HDF5
-  function but Hdf5DataFilesAvailable() returns kUnavailable with its message, tested; the
-  IMCE formats are always built. With it, a DataFile of every element type, rank 0 to 3, a
-  zero extent, every attribute type (a NaN payload and -0.0 included) and each kind, written
-  with EncodeHdf5DataFile() or WriteHdf5DataFile() and read back with DecodeHdf5DataFile()
-  or ReadHdf5DataFile(), encodes with EncodeDataFile() to the same bytes as the original (parity
-  with the IMCE container); the encoding is the same bytes when repeated; the file, read through
-  the HDF5 C library and not the decoder, has layout 1 as hdf5_files.h states it (creation
-  order of attributes and datasets, imce:format, imce:kind and imce:type, reversed dims, scalar
-  dataspace at rank 0, contiguous storage, little-endian types, the compound r and i of complex
-  types, null-padded ASCII text, no modification times); a file of layout 1 built with the
-  HDF5 C library decodes; each refusal of DecodeHdf5DataFile() listed in hdf5_files.h has
-  a test on a file built with the HDF5 C library and is returned with its code and message,
-  and EncodeHdf5DataFile() returns the refusals of EncodeDataFile() and kUnsupported for the
-  dataset names . and ... The HDF5 results hold for the recorded runs with IMCE_WITH_HDF5=ON
-  (HDF5 1.14 of the test host), not for other HDF5 builds; the HDF5 provider is evidenced
-  by the recorded rounds'' HDF5 configuration on the test host, not by CI, whose jobs build
-  with the default options (HDF5 OFF) and do not install the library. Every refusal named
-  in the tables and lists of the headers (container.h DecodeDataFile() and EncodeDataFile(),
-  MakeDataset(), DatasetValues(), data_files.h, append_stream.h, csv.h, matrix_market.h, vtk.h)
-  is returned with its code and message and has a test case that changes one field of an otherwise
-  valid input (for an element count or byte size above 2^62 the payload cannot be that large,
-  so those cases change the extents only), against byte images built field by field by the
-  tests (with foundation.io''s SHA-256) or texts written by hand; exceptions: failures reported
-  by the operating system (kIo, and the kInvalidState of OpenAppendStream() when the file''s
-  size changes between its check and its opening) are tested only where named below (EFBIG
-  from the file-size limit, ENOENT, EEXIST, a directory at the path, EFBIG in a header write),
-  so the failures of fstat, of opening for writing, of close, of the cut-back, of the removal
-  and of the directory flush after the rename have no test; nor have the kAllocation refusals
-  and the kOverflow refusal of an encoded file longer than SIZE_MAX bytes, which the tests
-  cannot construct. The tests show, with expected bytes written by hand from the layouts and
-  the published formats: a 149-byte data file written out by hand (its trailer computed by
-  Python''s hashlib) decodes to its contents, and the encoder and the writer produce it byte
-  for byte, the same bytes on every call; the payload of one element of each type matches
-  its IEC 559 or two''s complement bytes; every element type round-trips through a file bit
-  for bit, including both zeros, both infinities, quiet and signalling NaNs with payloads,
-  subnormal numbers and the integer extremes, and real attributes keep NaN payloads and the
-  sign of zero; flipping any one bit of the 149-byte file is detected; array and CSR files
-  round-trip and refuse other kinds and layouts by name; a stream reads back its frames across
-  reopenings, every cut inside its frames is refused as a truncated frame, and an append stopped
-  by the file-size limit (EFBIG) leaves the earlier frames and the stream usable, a frame
-  refused by the encoder writes nothing and the stream stays usable, a stream that did not
-  see another stream''s frame is refused and cuts nothing, and a header write stopped by the
-  file-size limit leaves no file; the stream layouts are compared with images built field
-  by field by the tests, and frames read back are compared field by field with the values
-  written; an atomic write stopped by the file-size limit, onto a directory or into a missing
-  directory leaves the earlier file and no temporary file, invalid paths create nothing, a
-  symbolic link at the path is replaced and its target kept, and the new file has mode 0644
-  under umask 022; CSV, Matrix Market and VTK writers produce texts written by hand (VTK with
-  fields of 1 to 4 components) (shortest round-trip numbers by std::to_chars, the fixed form
-  for 123456789012345680 and 1e+21 forms as std::to_chars chooses); 200000 finite doubles
-  of random bit patterns (fixed seed) and 6 chosen values (the smallest and the largest positive
-  subnormal, the smallest positive normal, the largest finite and its negative, and -0) round-trip
-  through CSV bit for bit, each also read back by the C library''s strtod; Matrix Market reads
-  the example of its format description and refuses a stated number of entries the text cannot
-  hold before reserving memory; CSV writes and reads as in the C locale in the de_DE and ps_AF
-  locales (built by foundation.io''s fixture). Numbers in text are read and written independently
+  function but Hdf5DataFilesAvailable() returns kUnavailable with its message, tested by a
+  case the build option selects (not the function under test); the IMCE formats are always
+  built. With it, a DataFile of every element type, rank 0 to 3, a zero extent, every attribute
+  type (a NaN payload and -0.0 included) and each kind, written with EncodeHdf5DataFile()
+  or WriteHdf5DataFile() and read back with DecodeHdf5DataFile() or ReadHdf5DataFile(), encodes
+  with EncodeDataFile() to the same bytes as the original (parity with the IMCE container);
+  the encoding is the same bytes when repeated; the file, read through the HDF5 C library
+  and not the decoder, has layout 1 as hdf5_files.h states it (creation order of attributes
+  and datasets, imce:format, imce:kind and imce:type, reversed dims, scalar dataspace at rank
+  0, contiguous storage, little-endian types, the compound r and i of complex types, null-padded
+  ASCII text, no modification times); a file of layout 1 built with the HDF5 C library decodes;
+  each refusal of DecodeHdf5DataFile() listed in hdf5_files.h has a test on a file built with
+  the HDF5 C library and is returned with its code and message, and EncodeHdf5DataFile() returns
+  the refusals of EncodeDataFile() and kUnsupported for the dataset names . and ... The HDF5
+  results hold for the recorded runs with IMCE_WITH_HDF5=ON (HDF5 1.14 of the test host),
+  not for other HDF5 builds; the HDF5 provider is evidenced by the recorded rounds'' HDF5
+  configuration on the test host, not by CI, whose jobs build with the default options (HDF5
+  OFF) and do not install the library. Every refusal named in the tables and lists of the
+  headers (container.h DecodeDataFile() and EncodeDataFile(), MakeDataset(), DatasetValues(),
+  data_files.h, append_stream.h, csv.h, matrix_market.h, vtk.h) is returned with its code
+  and message and has a test case that changes one field of an otherwise valid input (for
+  an element count or byte size above 2^62 the payload cannot be that large, so those cases
+  change the extents only), against byte images built field by field by the tests (with foundation.io''s
+  SHA-256) or texts written by hand; exceptions: failures reported by the operating system
+  (kIo, and the kInvalidState of OpenAppendStream() when the file''s size changes between
+  its check and its opening) are tested only where named below (EFBIG from the file-size limit,
+  ENOENT, EEXIST, a directory at the path, EFBIG in a header write), so the failures of fstat,
+  of opening for writing, of close, of the cut-back, of the removal and of the directory flush
+  after the rename have no test; nor have the kAllocation refusals and the kOverflow refusal
+  of an encoded file longer than SIZE_MAX bytes, which the tests cannot construct. The tests
+  show, with expected bytes written by hand from the layouts and the published formats: a
+  149-byte data file written out by hand (its trailer computed by Python''s hashlib) decodes
+  to its contents, and the encoder and the writer produce it byte for byte, the same bytes
+  on every call; the payload of one element of each type matches its IEC 559 or two''s complement
+  bytes; every element type round-trips through a file bit for bit, including both zeros,
+  both infinities, quiet and signalling NaNs with payloads, subnormal numbers and the integer
+  extremes, and real attributes keep NaN payloads and the sign of zero; flipping any one bit
+  of the 149-byte file is detected; array and CSR files round-trip and refuse other kinds
+  and layouts by name; a stream reads back its frames across reopenings, every cut inside
+  its frames is refused as a truncated frame, and an append stopped by the file-size limit
+  (EFBIG) leaves the earlier frames and the stream usable, a frame refused by the encoder
+  writes nothing and the stream stays usable, a stream that did not see another stream''s
+  frame is refused and cuts nothing, and a header write stopped by the file-size limit leaves
+  no file; the stream layouts are compared with images built field by field by the tests,
+  and frames read back are compared field by field with the values written; an atomic write
+  stopped by the file-size limit, onto a directory or into a missing directory leaves the
+  earlier file and no temporary file, invalid paths create nothing, a symbolic link at the
+  path is replaced and its target kept, and the new file has mode 0644 under umask 022; CSV,
+  Matrix Market and VTK writers produce texts written by hand (VTK with fields of 1 to 4 components)
+  (shortest round-trip numbers by std::to_chars, the fixed form for 123456789012345680 and
+  1e+21 forms as std::to_chars chooses); 200000 finite doubles of random bit patterns (fixed
+  seed) and 6 chosen values (the smallest and the largest positive subnormal, the smallest
+  positive normal, the largest finite and its negative, and -0) round-trip through CSV bit
+  for bit, each also read back by the C library''s strtod; Matrix Market reads the example
+  of its format description and refuses a stated number of entries the text cannot hold before
+  reserving memory; CSV writes and reads as in the C locale in the de_DE and ps_AF locales
+  (built by foundation.io''s fixture). Numbers in text are read and written independently
   of the locale, and a finite double reads back bit for bit under the default rounding mode,
   by the round-trip guarantee of std::to_chars and std::from_chars. The public headers compile
   with exceptions disabled (imce.foundation.io.data.no_exceptions) and Doxygen reports no
