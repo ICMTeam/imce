@@ -5,9 +5,13 @@
 # preset files were split (the baseline was written from the preset files
 # of the commit before the split, with the package presets reached through
 # a CMakeUserPresets.json include as they were then), except the one change
-# the amendment of ADR 0002 of 2027-01-01 makes: CMAKE_CUDA_HOST_COMPILER of
+# two changes of the M1 layer-end change: CMAKE_CUDA_HOST_COMPILER of
 # cuda-gcc-debug, cuda-gcc-release and imce-cuda is g++-14, not g++-15 (the
-# baseline was edited for exactly these three lines).
+# amendment of ADR 0002 of 2027-01-01), and the sanitizer presets imce-asan,
+# imce-ubsan, imce-tsan and imce-lsan build optimised (CTX-F-PACKAGE, lead
+# decision): CMAKE_BUILD_TYPE Release, not Debug, and CMAKE_CXX_FLAGS ending
+# in -fno-omit-frame-pointer -g (the baseline was edited for exactly these
+# three and these eight lines).
 #
 #   cmake -DSOURCE=<repository> -DWORK=<dir> -DBASELINE=<file> [-DWRITE=ON]
 #         [-DUSER_INCLUDE=<preset file>] -P ImcePresetsResolved.cmake

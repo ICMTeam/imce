@@ -533,7 +533,8 @@ imce_add_expect_test(NAME imce.build.cuda.flags EXPECT pass ONCE
 # in cmake/presets/base.json, the package presets included by the root):
 # every configure preset resolves to the generator, binary directory and
 # cache variables it resolved to before the split, but for the CUDA host
-# compiler of the amendment of ADR 0002 (cmake/tests/presets-resolved.txt).
+# compiler of the amendment of ADR 0002 and the optimised sanitizer presets
+# of CTX-F-PACKAGE (cmake/tests/presets-resolved.txt).
 imce_add_expect_test(NAME imce.build.presets_resolved EXPECT pass ONCE
   REGEX "presets resolved as before: 15 presets" COMMAND
   "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}"

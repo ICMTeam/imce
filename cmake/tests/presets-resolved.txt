@@ -1,9 +1,9 @@
 == imce-asan
 generator=Ninja
 binary=<source>/build/imce-asan
-CMAKE_BUILD_TYPE=Debug
+CMAKE_BUILD_TYPE=Release
 CMAKE_CXX_COMPILER=clang++-21
-CMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer
+CMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer -g
 CMAKE_EXE_LINKER_FLAGS=-fsanitize=address
 CMAKE_EXPORT_COMPILE_COMMANDS=ON
 CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
@@ -15,9 +15,9 @@ IMCE_WARNINGS_AS_ERRORS=ON
 == imce-ubsan
 generator=Ninja
 binary=<source>/build/imce-ubsan
-CMAKE_BUILD_TYPE=Debug
+CMAKE_BUILD_TYPE=Release
 CMAKE_CXX_COMPILER=clang++-21
-CMAKE_CXX_FLAGS=-fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer
+CMAKE_CXX_FLAGS=-fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer -g
 CMAKE_EXE_LINKER_FLAGS=-fsanitize=undefined
 CMAKE_EXPORT_COMPILE_COMMANDS=ON
 CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
@@ -29,9 +29,9 @@ IMCE_WARNINGS_AS_ERRORS=ON
 == imce-tsan
 generator=Ninja
 binary=<source>/build/imce-tsan
-CMAKE_BUILD_TYPE=Debug
+CMAKE_BUILD_TYPE=Release
 CMAKE_CXX_COMPILER=clang++-21
-CMAKE_CXX_FLAGS=-fsanitize=thread
+CMAKE_CXX_FLAGS=-fsanitize=thread -fno-omit-frame-pointer -g
 CMAKE_EXE_LINKER_FLAGS=-fsanitize=thread
 CMAKE_EXPORT_COMPILE_COMMANDS=ON
 CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
@@ -43,9 +43,9 @@ IMCE_WARNINGS_AS_ERRORS=ON
 == imce-lsan
 generator=Ninja
 binary=<source>/build/imce-lsan
-CMAKE_BUILD_TYPE=Debug
+CMAKE_BUILD_TYPE=Release
 CMAKE_CXX_COMPILER=clang++-21
-CMAKE_CXX_FLAGS=-fsanitize=leak
+CMAKE_CXX_FLAGS=-fsanitize=leak -fno-omit-frame-pointer -g
 CMAKE_EXE_LINKER_FLAGS=-fsanitize=leak
 CMAKE_EXPORT_COMPILE_COMMANDS=ON
 CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
