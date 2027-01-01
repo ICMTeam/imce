@@ -16,9 +16,8 @@
 #                         undocumented enumerator
 #
 # The two Doxygen tests are registered when Doxygen is found. Configure with
-# -DIMCE_REQUIRE_DOXYGEN=ON to make a missing Doxygen an error. CI does not
-# install Doxygen yet: that is a change of .github/workflows/build.yml,
-# which CTX-BUILD's results name.
+# -DIMCE_REQUIRE_DOXYGEN=ON to make a missing Doxygen an error (the presets
+# do; CI installs Doxygen and runs these tests in its once job).
 imce_add_module()
 
 if(NOT BUILD_TESTING)
