@@ -38,7 +38,7 @@
   },
   "presets": {
     "file": "cmake/package/presets.json",
-    "route": "a CMakeUserPresets.json in the source directory with {\"version\": 6, \"include\": [\"cmake/package/presets.json\"]}; the include from the root CMakePresets.json is owed to the M1 layer-end change",
+    "route": "the root CMakePresets.json includes cmake/presets/base.json and cmake/package/presets.json (M1 layer end), so cmake --preset <name> reaches them from the source directory; no CMakeUserPresets.json is needed",
     "configure_build_test": ["imce-asan", "imce-ubsan", "imce-tsan", "imce-lsan", "imce-coverage", "imce-openmp", "imce-cuda"]
   },
   "baselines": {

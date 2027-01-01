@@ -392,8 +392,8 @@ elseif(STEP STREQUAL "symbols")
 # the repository (a directory of links to its top-level entries, without a
 # CMakeUserPresets.json) so nothing is written into the repository; the
 # presets are listed per kind and each is configured
-# except imce-cuda (written, not run: the test hosts have no CUDA toolchain
-# the presets accept), and every cache variable of the preset is checked.
+# except imce-cuda (written, not run: a CUDA configure belongs to the
+# device round), and every cache variable of the preset is checked.
 elseif(STEP STREQUAL "presets")
   # name|inherited configure presets|cache variables|test environment, the
   # lists separated by "!"

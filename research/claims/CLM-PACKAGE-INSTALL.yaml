@@ -40,9 +40,10 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
   does not decide.
 
 
-  The tests imce.package.* below pass on the remote test host in cpu-debug
-
-  and cpu-release with g++-15 and clang++-21. Each nested project they configure uses
+  The tests imce.package.* below are to pass on the remote test host in cpu-debug and cpu-release
+  with g++-15 and clang++-21: the results for this content are owed to the M1 layer-end round
+  (the cited test records, 11 package tests, cover the content before the change and are kept
+  as history). Each nested project they configure uses
 
   the outer tree''s compiler, build type and Ninja, with default IMCE options; all files
 
@@ -85,18 +86,18 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
   directory out of the top-level one, so the consumer''s own cmake --install does not install
   IMCE) |
 
-  | components | 22 find_package(IMCE ...) requests, each in a fresh project of the same build
+  | components | 23 find_package(IMCE ...) requests, each in a fresh project of the same build
   type, with the printed IMCE_FOUND and IMCE_<component>_FOUND of the four layers and the
-  seven providers, or the error: no components and all four layers found with every layer
+  eight providers, or the error: no components and all four layers found with every layer
   found and every provider not found; one layer, version 0.1 and 0.1.0 EXACT found; OPTIONAL_COMPONENTS
-  with all seven providers found with each provider not found; COMPONENTS engine bogus not
+  with all eight providers found with each provider not found; COMPONENTS engine bogus not
   found with "IMCE has no component bogus."; COMPONENTS cuda not found with "IMCE was built
   without the component cuda."; REQUIRED with bogus, with OFF and with x-NOTFOUND each fails
-  with "IMCE has no component <name>."; REQUIRED with all seven providers fails with "IMCE
-  was built without the component cuda, cublas, cusolver, cusparse, cufft, openmp, lapack.";
-  REQUIRED engine with each provider alone fails naming it; REQUIRED with x and openmp fails
-  naming both, the unknown one first; versions 0.2 and 1.0 fail as incompatible with 0.1.0
-  (SameMinorVersion) |
+  with "IMCE has no component <name>."; REQUIRED with all eight providers fails with "IMCE
+  was built without the component cuda, cublas, cusolver, cusparse, cufft, openmp, lapack,
+  hdf5."; REQUIRED engine with each of the eight providers alone fails naming it (8 requests;
+  the other 15 are fixed); REQUIRED with x and openmp fails naming both, the unknown one first;
+  versions 0.2 and 1.0 fail as incompatible with 0.1.0 (SameMinorVersion) |
 
   | fftw | a plain configure with IMCE_WITH_FFTW=ON (fake FFTW header and libraries) succeeds
   and prints the status line above; cmake --install of the unbuilt tree into an empty prefix
@@ -106,19 +107,16 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
 
   Components. The layers foundation, kernels, solvers and engine are always present.
 
-  The optional components cuda, cublas, cusolver, cusparse, cufft, openmp and lapack
-
+  The optional components cuda, cublas, cusolver, cusparse, cufft, openmp, lapack and hdf5
   are present when the build had IMCE_RUNTIME_CUDA, IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER,
+  IMCE_WITH_CUSPARSE, IMCE_WITH_CUFFT, IMCE_WITH_OPENMP, IMCE_WITH_LAPACK or IMCE_WITH_HDF5
+  on, and IMCEConfig.cmake then calls find_dependency for CUDAToolkit, OpenMP (CXX), LAPACK
+  or HDF5 1.14 (COMPONENTS C);
 
-  IMCE_WITH_CUSPARSE, IMCE_WITH_CUFFT, IMCE_WITH_OPENMP or IMCE_WITH_LAPACK on, and
-
-  IMCEConfig.cmake then calls find_dependency for CUDAToolkit, OpenMP (CXX) or LAPACK;
-
-  the tests show their absence in default builds only. An installation built with a
-
-  CUDA component and its consumers were not built or run (no CUDA toolchain the presets
-
-  accept on the test hosts); that run is owed to the M1 layer-end round.
+  the tests show their absence in default builds only. An installation built with a CUDA component
+  and its consumers were not built or run: with CUDA 12.9.86 and g++-14 pinned (cmake/toolchain.json)
+  that run is owed to the device round of the M1 layer end, which waits for an idle GPU on
+  the test host.
 
 
   The claim is what these tests show in the environment of the recorded runs; it is

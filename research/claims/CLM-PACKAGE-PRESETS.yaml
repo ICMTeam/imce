@@ -38,8 +38,10 @@ statement: 'Presets. cmake/package/presets.json (presets version 6) defines conf
 
   base, clang, gcc, debug, release and cuda are the hidden building blocks of cmake/presets/base.json
   (clang: clang++-21; gcc: g++-15; release: CMAKE_BUILD_TYPE Release; debug: Debug). The four
-  sanitizer presets build optimised (M1 layer end): CMake''s Release flags (-O3 -DNDEBUG)
-  followed by the sanitizer flags, debug information (-g) and frame pointers, so they exercise
+  sanitizer presets build optimised (M1 layer end): CMAKE_BUILD_TYPE Release, so CMake adds
+  its Release flags (CMAKE_CXX_FLAGS_RELEASE, -O3 -DNDEBUG by default), with the sanitizer
+  flags, debug information (-g) and frame pointers in CMAKE_CXX_FLAGS (the test checks these
+  cache variables and the build type, not the order on a compile command), so they exercise
   the Release code path: NDEBUG removes the debug-only assertions (assert) from the code they
   test. Coverage stays unoptimised (Debug).
 
@@ -58,24 +60,30 @@ statement: 'Presets. cmake/package/presets.json (presets version 6) defines conf
   cmake --list-presets lists the seven presets of each kind (configure, build, test), and
   configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every cache variable
   of the table in the configured cache. imce-cuda is written, compared and listed, not configured,
-  built or run by this test; that run is owed to the M1 layer-end round. Building the tree
-  and running its tests under the sanitizer, coverage and OpenMP presets is not claimed here.
+  built or run by this test; that run is owed to the device round of the M1 layer end on the
+  test host. Building the tree and running its tests under the sanitizer, coverage and OpenMP
+  presets is not claimed here.
 
 
   Suppressions (M1 layer end). cmake/package/lsan.supp, the leak suppressions of the test
   presets imce-asan and imce-lsan, holds the one entry leak:newlocale (frames of the C library''s
   locale code, which keeps the name list of a loaded locale for the life of the process; the
   locale tests of foundation.io, foundation.io.config and foundation.metering.profile reported
-  it). A leak allocated under any other frame is reported; the entry is a substring pattern,
-  so a frame of another function whose name contains newlocale is suppressed too. imce.package.suppressions
+  it). LeakSanitizer matches the entry as a substring of the function name of any frame of
+  a leaked block''s allocation stack: a leak with no such frame is reported, and every leak
+  with one is suppressed, whoever owns the block. That includes a genuine leak of a locale
+  made with newlocale (foundation/io/src/json.cc makes one C locale with newlocale and keeps
+  it for the life of the process by design, so a missing freelocale elsewhere would not be
+  reported under these presets), and a leak under any other function whose name contains newlocale
+  (the current sources define none; that is a fact of this tree, not a guarantee). imce.package.suppressions
   checks that the file holds only that entry and, with the outer tree''s compiler and the
   test environment of each of the two presets read from presets.json (${sourceDir} replaced
   by the repository), that a fixture built with -fsanitize=leak, and one built with -fsanitize=address,
   that leaks a block allocated in main is reported ("detected memory leaks"; exit code 23
   under imce-lsan, a failure under imce-asan), and that a fixture leaking a block allocated
   under a function fixture::newlocale exits 0 and prints "Suppressions used:" with newlocale.
-  That the three locale tests pass under the two presets is shown by the sanitizer runs of
-  the tree, not by this test.
+  That the three locale tests pass under the two presets is for the sanitizer runs of the
+  tree to show, owed to the M1 layer-end round (so far only unrecorded trials), not this test.
 
 
   Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
