@@ -457,11 +457,13 @@ checks that every tool pinned in `cmake/toolchain.json` at that commit
 fails (exit 255) otherwise, so no record carries another toolchain. A run
 that must reproduce other compiler flags (the CI image's
 `-march=x86-64-v3`) passes them with `--configure-env CXXFLAGS=…` to a
-command that configures with `--fresh`; the header names them and the
-record's `--config` says so. Device runs also execute on the test host
-(M1 layer-end change): `remote run --device` runs the command inside the
-host's GPU wrapper on one GPU that is idle (or `IMCE_REMOTE_GPU`) and
-refuses to share a busy one; the header names the GPU and its driver. A
+command of plain words joined by `&&` whose every CMake configuration has
+`--fresh`; the header names them and the record's `--config` says so.
+Device runs also execute on the test host (M1 layer-end change): `remote
+run --device` runs the command and the header probes inside the host's
+GPU wrapper on the lowest-numbered GPU idle in three samples (restricted
+to `IMCE_REMOTE_GPU` when set) and refuses to share a busy one; the
+header names the GPU and its driver. A
 claim taken this way names the environment of its evidence (for example
 "on the remote test host", and for device evidence the recorded GPU).
 
