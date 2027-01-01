@@ -6,8 +6,11 @@
 #     -DCMAKE_CXX_COMPILER=g++-15
 #   cmake --build build/dependencies && ctest --test-dir build/dependencies
 #
-# With -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CUDA_HOST_COMPILER=g++-15 the
-# consumer test is compiled by nvcc (CUDA build). Tests:
+# With -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CUDA_HOST_COMPILER=g++-14 the
+# consumer test is compiled by nvcc (CUDA build), with the CUDA toolchain of
+# the IMCE CUDA build (cmake/cuda, ADR 0002 as amended on 2027-01-01): a
+# CUDA compiler of another major than the pinned one is refused, and the
+# glibc compatibility header is force-included. Tests:
 #
 #   imce.dependencies.consumer          the pinned libraries build, link and
 #                                       report their pinned versions (A2)
@@ -30,6 +33,10 @@ if(IMCE_DEPENDENCIES_CUDA)
     set(CMAKE_CUDA_ARCHITECTURES 86)
   endif()
   enable_language(CUDA)
+  include("${CMAKE_CURRENT_SOURCE_DIR}/../../cuda/ImceCudaToolchain.cmake")
+  imce_check_cuda_major("${CMAKE_CUDA_COMPILER}")
+  add_compile_options(
+    "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-include,${IMCE_CUDA_COMPAT_HEADER}>")
 endif()
 enable_testing()
 

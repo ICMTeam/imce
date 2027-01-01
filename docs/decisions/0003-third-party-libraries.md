@@ -187,3 +187,16 @@ the module exactly as a consumer does. CPU builds with GCC 15 and Clang
   builds): clang-tidy 21 under the repository's `.clang-tidy` accepts the
   consumer test, which the IMCE presets do not compile, and reports a
   seeded violation in it.
+
+## Amendment of 2027-01-01: CUDA 12 (M1 layer end)
+
+The GPU tests move to CUDA 12 on the remote test host (lead decision of
+2026-12-28, the user's words "GPU测试需要退化为支持CUDA 12"; ADR 0002 as
+amended on the same day). The libraries, their versions, pins and
+licences above do not change. The CUDA build of the Verification above is
+now a CUDA 12.9 build (host compiler g++-14, sm_86) with the versions
+`cmake/toolchain.json` pins; the test project uses the IMCE CUDA
+toolchain module (`cmake/cuda`), so it refuses a CUDA compiler of another
+major and force-includes the glibc compatibility header. The statements
+above that name `nvcc` 13.3 and the RTX 3060 record what was verified on
+12 December 2026.
