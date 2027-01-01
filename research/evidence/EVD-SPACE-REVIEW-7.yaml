@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-SPACE-REVIEW-7
+type: review
+by: codex
+verdict: fail
+commit: 4f7062407d420c45c8f7a24995affeb5bd97d9f2
+command: tools/imce-os review CTX-K-SPACE-ELLIPTIC --notes notes/CTX-K-SPACE-ELLIPTIC.md
+recorded_at: '2027-01-01T10:00:20+00:00'
+sources:
+- path: research/evidence/files/CTX-K-SPACE-ELLIPTIC/review-5d22629.md
+  sha256: d27d5c1661402c944636e74c18c4297afdd2d164b0fb2bee48e1a383b331a68e
+tested_inputs:
+  kernels/space: 60ddfed1df523ab0c2dc96845ca8d7b783a3b8f913db9ae6df39e39e7f32a5fd
+  research/interfaces/space.json: 9f07e190de07650483c7c5ba2c4e36e0cc6e55b065ccb3bd1daa108e87a31def
+supports:
+- CLM-SPACE-ELLIPTIC-ORDERS
+claim_specs:
+  CLM-SPACE-ELLIPTIC-ORDERS: 7e9e42e2b10821a7c0713b8712e428ce649a10f12f276725ae79627862f704cb
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+  CTX-REF-B: 080274501e3297e105d7b5b22927ee712607ef92613303ed364b8f485ae46e0e
+subject: 69eb92e24216f745b201855c506d7329e666106d5b0dde0ea11948c3c704f35f
