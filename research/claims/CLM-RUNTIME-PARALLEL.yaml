@@ -13,8 +13,12 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   LinearCombination and Fence refuse device work with kUnavailable, the refusals listed below
   (other space, negative length, partial overlap) are checked for both spaces, and the device
   cases that need device work return without checking it; and it passes for host and device
-  in the CUDA build of the module (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15,
-  sm_86, debug and release) on the RTX 3060, where the test target is built from tests/cuda/parallel_test.cu,
+  in the CUDA builds of the module (the presets cuda-gcc-debug and cuda-gcc-release with
+  -DIMCE_RUNTIME_CUDA=ON and sm_86, built with the CUDA toolkit and device host compiler pinned
+  by cmake/toolchain.json and identified in the runner''s log header of the cited device runs)
+  on the GPU those runs record; in each of the two builds, the build and the tests without
+  the gpu label are covered by its toolkit run (no GPU) and the gpu-labelled tests by its
+  device run on the GPU the record names, where the test target is built from tests/cuda/parallel_test.cu,
   which includes the same parallel_test.cc, compiled by nvcc, and is registered as imce.foundation.runtime.parallel
   and .parallel.cuda, both labelled gpu. There: ParallelFor visits each of 1000 indices exactly
   once (an atomic per-index visit count is 1, and out[i] = 3i + 1, written only by the first
@@ -58,7 +62,8 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   reports no warning for them (imce.foundation.runtime.docs, with foundation.core''s check,
   Doxygen required in the recorded runs) and the module passes the repository''s clang-format,
   clang-tidy and SPDX checks in the CPU runs. The device runs record the commit, the toolchain,
-  the GPU (nvidia-smi) and the command. The tests are what these cases show; they are not
+  the GPU (nvidia-smi) and the command, and the configuration of each device record names
+  the CUDA toolkit release and the GPU model its log header records. The tests are what these cases show; they are not
   a proof of the absence of other defects.'
 status: verified
 inputs:

@@ -4,8 +4,8 @@ context: CTX-F-RUNTIME
 acceptance: A2
 statement: 'Data move between memory spaces only through imce::Copy of two Buffers
   of equal size; there is no managed memory and no implicit transfer. imce.foundation.runtime.buffer,
-  parameterised by the space, passes in the CPU runs and in the CUDA build on the
-  RTX 3060, where its target is built from tests/cuda/buffer_test.cu, which includes
+  parameterised by the space, passes in the CPU runs and in the CUDA builds of CLM-RUNTIME-PARALLEL
+  (cuda-gcc-debug and cuda-gcc-release) on the GPU the cited device runs record, where its target is built from tests/cuda/buffer_test.cu, which includes
   the same buffer_test.cc, compiled by nvcc (registered as imce.foundation.runtime.buffer
   and .buffer.cuda, both labelled gpu): a new Buffer holds elements whose bytes
   are all zero (each byte of each element is checked, after a copy into a host buffer
@@ -16,7 +16,7 @@ statement: 'Data move between memory spaces only through imce::Copy of two Buffe
   work, a moved-from Buffer is empty and subviews share the elements. In the CPU-only
   build the device cases check only that CreateBuffer refuses a device buffer with
   kUnavailable (the unequal-size case uses two host buffers there). In the debug
-  builds (cpu-debug with both compilers and the CUDA debug build), host code that
+  builds (cpu-debug with both compilers and the cuda-gcc-debug build), host code that
   subscripts a View in the device space (the test labels host memory so, which needs
   no device) dies by SIGABRT with exactly the assertion report "host access to device
   memory" as its whole stderr, and a subscript outside the view dies the same way
