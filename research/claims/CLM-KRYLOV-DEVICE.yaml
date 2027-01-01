@@ -21,9 +21,9 @@ statement: 'In a CUDA build, SolveKrylov (krylov.h, compiled by nvcc) solves wit
   within the stated bound ||x_device - x_host||_2 <= bound (R_device + R_host)(1
   + 2^-40), bound the closed-form bound of ||A^-1||_2. In every other build a solve
   whose operator and vectors are in device memory returns kUnavailable without calling
-  the operator (imce.kernels.algebra.krylov.device). This passes on the RTX 3060
-  (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release
-  presets, building and running the node''s device test only. Iteration counts on
+  the operator (imce.kernels.algebra.krylov.device). This passes on the GPU the cited device records name
+  (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86) in the cuda-gcc-debug and cuda-gcc-release
+  presets (the gpu-labelled tests in their device runs on the GPU the records name, the build and the other tests in their toolkit runs). Iteration counts on
   the device are not claimed to equal the host''s.'
 status: verified
 inputs:
