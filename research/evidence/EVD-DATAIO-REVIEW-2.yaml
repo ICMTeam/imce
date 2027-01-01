@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-DATAIO-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 3f5b24400c785378f7146d76fc9adc0344b932a9
+command: tools/imce-os review CTX-F-DATAIO --since 2134bf4 --notes notes2.md
+recorded_at: '2026-12-31T08:15:32+00:00'
+sources:
+- path: research/evidence/files/CTX-F-DATAIO/review-3f5b244.md
+  sha256: 518043b8a8c647ba454150ecb4d90133f98b7fa1d68228e27033ce882a2a781d
+tested_inputs:
+  foundation/io/data: 92ff535ad8be1b8b13c0ef01aef3afbc9d42513215b1519e83a9c7ab61f4e470
+supports:
+- CLM-DATAIO-FILES
+- CLM-DATAIO-CHECKPOINT
+claim_specs:
+  CLM-DATAIO-FILES: 54fbd91cc5a20b08d73ff96e87028d4c11e35554fba2dfad04029bcc13ee3cd2
+  CLM-DATAIO-CHECKPOINT: 50cdf7c33c0431822f767423054adacd79e204a6190adc9d1ac547e6d96c3e48
+input_exports:
+  CTX-F-IO: 5fa728adb27968b7e04f27ac9e9ada279f95582585b11aa47cb0e440024115ab
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+subject: 2efcb6fe71039a1b0f629038f093e28af94503ac34db32555fcfc939b115f3b9

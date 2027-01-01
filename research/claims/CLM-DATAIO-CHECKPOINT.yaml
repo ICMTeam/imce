@@ -1,0 +1,26 @@
+kind: Claim
+id: CLM-DATAIO-CHECKPOINT
+context: CTX-F-DATAIO
+acceptance: A2
+statement: 'A checkpoint of foundation/io/data (data_files.h: WriteCheckpoint() and ReadCheckpoint(),
+  a data file of kind 3 with the int64 attribute step, the real attribute time and the caller''s
+  state datasets, written atomically) restarts a computation to a bit-identical continuation
+  when its state datasets hold every value the next steps read, since the step, the time and
+  every element are written and read bit for bit. imce.foundation.io.data.data_files shows
+  it for a deterministic computation with a double state of 16 values, a 64-bit xorshift random
+  state, a step count and an accumulated time: checkpoints written after 0, 1, 23 and 59 completed
+  steps (each over the previous one at the same path) and read into a fresh object continue
+  to step 60 with every bit of the state, the random state, the step and the time equal to
+  the uninterrupted run, while a restart without the random state differs; a checkpoint keeps
+  the lowest int64 step, a negative signalling NaN time and the bytes of a float dataset holding
+  -0.0 and a signalling NaN; a write refused by the encoder (an invalid checkpoint) leaves
+  the earlier checkpoint byte for byte and no other file; and the reader refuses another kind,
+  a missing or mistyped step or time and any other attribute by name. Not tested: a failure
+  of the directory flush, which WriteFileAtomically() reports after the rename, when the new
+  checkpoint has already replaced the earlier one. These pass, on the remote test host, in
+  the full build and ctest of cpu-debug and cpu-release with g++-15 and with clang++-21. The
+  tests are what these cases show; they are not a proof of the absence of other defects.'
+status: proposed
+inputs:
+- foundation/io/data
+evidence: []
