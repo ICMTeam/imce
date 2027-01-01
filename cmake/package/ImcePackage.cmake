@@ -1,23 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 # Installation and export of IMCE (CTX-F-PACKAGE).
 #
-# Route. A plain configure of IMCE has no install rules of IMCE. They exist
-# when the configure names this file as the project include of IMCE:
+# Route. The root CMakeLists.txt includes this file (M1 layer-end change),
+# so every configure of IMCE has the install and export rules:
 #
-#   cmake --preset gcc-release \
-#     -DCMAKE_PROJECT_IMCE_INCLUDE=<source>/cmake/package/ImcePackage.cmake
+#   cmake --preset gcc-release
 #   cmake --build --preset gcc-release
 #   cmake --install build/gcc-release --prefix <prefix>
 #
-# The same variable works when another project adds the IMCE source tree
-# with add_subdirectory(). CMake includes the file right after project(IMCE)
-# (CMAKE_PROJECT_<name>_INCLUDE, documented since CMake 3.12), before any layer exists, so
-# the file only defers its work: cmake_language(DEFER) (CMake 3.19) runs
-# imce_package_install() at the end of the IMCE root directory, after every
-# layer target has been created. The repository requires CMake 3.25.
-# Including this file from the root CMakeLists.txt, so that every configure
-# has the rules, is owed to the M1 layer-end change, which reopens
-# CTX-BUILD.
+# Naming the file as the project include of IMCE
+# (-DCMAKE_PROJECT_IMCE_INCLUDE=<source>/cmake/package/ImcePackage.cmake,
+# the route before that change) still works and changes nothing: the file
+# is included once (include_guard). The file only defers its work:
+# cmake_language(DEFER) (CMake 3.19) runs imce_package_install() at the end
+# of the IMCE root directory, after every layer target has been created.
+# The repository requires CMake 3.25.
 #
 # What is installed (install component IMCE), below the prefix:
 #   lib/libimce_<layer>.a               the layer archives
@@ -34,8 +31,9 @@
 # cuda, cublas, cusolver, cusparse, cufft, openmp and lapack, present when
 # the build had IMCE_RUNTIME_CUDA, IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER,
 # IMCE_WITH_CUSPARSE, IMCE_WITH_CUFFT, IMCE_WITH_OPENMP or IMCE_WITH_LAPACK
-# on. A build with IMCE_WITH_FFTW on is refused: its archive would carry the
-# absolute paths of the FFTW libraries.
+# on. A build with IMCE_WITH_FFTW on configures, with a status line, but
+# has no install rules: its archive would carry the absolute paths of the
+# FFTW libraries, and cmake --install of it fails with that reason.
 include_guard(GLOBAL)
 
 if(NOT PROJECT_NAME STREQUAL "IMCE")
@@ -61,9 +59,16 @@ function(imce_package_install)
   include(GNUInstallDirs)
   include(CMakePackageConfigHelpers)
   if(IMCE_WITH_FFTW)
-    message(FATAL_ERROR "ImcePackage: a build with IMCE_WITH_FFTW=ON cannot "
-                        "be installed (the archive would name the FFTW "
-                        "libraries by absolute path)")
+    # The layer archive of foundation links the FFTW libraries found at
+    # configuration, so its exported targets would name them by absolute
+    # path: such a build gets no install or export rules of IMCE, says so,
+    # and an install of it fails with the reason.
+    set(_why "a build with IMCE_WITH_FFTW=ON cannot be installed (the archive "
+             "would name the FFTW libraries by absolute path)")
+    string(JOIN "" _why ${_why})
+    message(STATUS "ImcePackage: no install rules: ${_why}")
+    install(CODE "message(FATAL_ERROR \"ImcePackage: ${_why}\")" COMPONENT IMCE)
+    return()
   endif()
   set(_layers "")
   set(_targets "")

@@ -88,13 +88,13 @@ function(not_removed what baseline actual)
                  "${_added}")
 endfunction()
 
-# The configured and built tree with the route, installed into <prefix>.
+# A plain configured and built tree (the root CMakeLists.txt includes
+# ImcePackage.cmake), installed into <prefix>.
 if(STEP STREQUAL "install")
   set(_tree "${WORK}/tree")
   file(REMOVE_RECURSE "${_tree}" "${_prefix}" "${WORK}/prefix-again")
-  run("configure with the route" "${CMAKE_COMMAND}" -S "${SOURCE}"
-      -B "${_tree}" ${_common} -DBUILD_TESTING=OFF
-      "-DCMAKE_PROJECT_IMCE_INCLUDE=${_module}")
+  run("configure" "${CMAKE_COMMAND}" -S "${SOURCE}"
+      -B "${_tree}" ${_common} -DBUILD_TESTING=OFF)
   run("build" "${CMAKE_COMMAND}" --build "${_tree}")
   run("install" "${CMAKE_COMMAND}" --install "${_tree}" --prefix "${_prefix}")
   files_below(_installed "${_prefix}")
@@ -166,20 +166,24 @@ if(STEP STREQUAL "install")
   message(STATUS "package_test install: ${_count} export, "
                  "${LAYERS} installed")
 
-# Without the route, a configured tree has no install rule: it installs
-# nothing.
-elseif(STEP STREQUAL "no_route")
-  set(_tree "${WORK}/tree-none")
-  file(REMOVE_RECURSE "${_tree}" "${WORK}/prefix-none")
-  run("configure without the route" "${CMAKE_COMMAND}" -S "${SOURCE}"
-      -B "${_tree}" ${_common} -DBUILD_TESTING=OFF)
-  # The tree is not built: with an install rule of IMCE the install would
-  # fail on the missing archive, without one it copies nothing.
+# The route before the M1 layer-end change, the file named as the project
+# include of IMCE, still works and changes nothing: the tree built with it
+# installs the same files as the tree of step install.
+elseif(STEP STREQUAL "old_route")
+  set(_tree "${WORK}/tree-old-route")
+  file(REMOVE_RECURSE "${_tree}" "${WORK}/prefix-old-route")
+  run("configure with the project include" "${CMAKE_COMMAND}" -S "${SOURCE}"
+      -B "${_tree}" ${_common} -DBUILD_TESTING=OFF
+      "-DCMAKE_PROJECT_IMCE_INCLUDE=${_module}")
+  run("build" "${CMAKE_COMMAND}" --build "${_tree}")
   run("install" "${CMAKE_COMMAND}" --install "${_tree}"
-      --prefix "${WORK}/prefix-none")
-  files_below(_installed "${WORK}/prefix-none")
-  same_list("files installed without the route" "" "${_installed}")
-  message(STATUS "package_test no_route: no file installed")
+      --prefix "${WORK}/prefix-old-route")
+  files_below(_old "${WORK}/prefix-old-route")
+  file(STRINGS "${WORK}/installed.txt" _installed)
+  same_list("files installed with the project include" "${_installed}"
+            "${_old}")
+  list(LENGTH _old _n)
+  message(STATUS "package_test old_route: the same ${_n} files")
 
 # The installation, copied to another prefix, serves a find_package
 # consumer that builds and runs.
@@ -203,8 +207,7 @@ elseif(STEP STREQUAL "find_package")
   endif()
   message(STATUS "package_test find_package: ${RUN_OUTPUT}")
 
-# A consumer that adds the source tree with add_subdirectory and the route
-# builds and runs, and the install of component IMCE from its imce build
+# A consumer that adds the source tree with add_subdirectory builds and runs, and the install of component IMCE from its imce build
 # directory gives the same files as the tree of step install (here IMCE's
 # BUILD_TESTING is on).
 elseif(STEP STREQUAL "subdirectory")
@@ -212,8 +215,7 @@ elseif(STEP STREQUAL "subdirectory")
   file(REMOVE_RECURSE "${_tree}" "${WORK}/prefix-sub")
   run("configure the consumer" "${CMAKE_COMMAND}"
       -S "${SOURCE}/tests/package/consumer" -B "${_tree}" ${_common}
-      -DIMCE_CONSUMER_MODE=subdirectory "-DIMCE_SOURCE_DIR=${SOURCE}"
-      "-DCMAKE_PROJECT_IMCE_INCLUDE=${_module}")
+      -DIMCE_CONSUMER_MODE=subdirectory "-DIMCE_SOURCE_DIR=${SOURCE}")
   file(STRINGS "${_tree}/CMakeCache.txt" _testing REGEX "^BUILD_TESTING:")
   if(NOT _testing STREQUAL "BUILD_TESTING:BOOL=ON")
     message(FATAL_ERROR "package_test: BUILD_TESTING is ${_testing}")
@@ -234,22 +236,33 @@ elseif(STEP STREQUAL "subdirectory")
   same_list("files of the subdirectory install" "${_installed}" "${_sub}")
   message(STATUS "package_test subdirectory: ${RUN_OUTPUT}")
 
-# A build with the FFTW provider is refused by name.
+# A build with the FFTW provider configures with a status line that names
+# the reason, and has no install rule of IMCE but one that fails with the
+# reason: the tree is not built, the install still refuses and copies
+# nothing.
 elseif(STEP STREQUAL "fftw")
   set(_tree "${WORK}/tree-fftw")
   set(_fake "${WORK}/fake-fftw")
-  file(REMOVE_RECURSE "${_tree}" "${_fake}")
+  file(REMOVE_RECURSE "${_tree}" "${_fake}" "${WORK}/prefix-fftw")
   file(WRITE "${_fake}/include/fftw3.h" "")
   file(WRITE "${_fake}/lib/libfftw3.a" "")
   file(WRITE "${_fake}/lib/libfftw3f.a" "")
-  expect_failure("configure with IMCE_WITH_FFTW"
-    "ImcePackage: a build with IMCE_WITH_FFTW=ON cannot be installed"
-    "${CMAKE_COMMAND}" -S "${SOURCE}" -B "${_tree}" ${_common}
-    -DBUILD_TESTING=OFF "-DCMAKE_PROJECT_IMCE_INCLUDE=${_module}"
-    -DIMCE_WITH_FFTW=ON "-DIMCE_FFTW_INCLUDE_DIR=${_fake}/include"
-    "-DIMCE_FFTW_LIBRARY=${_fake}/lib/libfftw3.a"
-    "-DIMCE_FFTWF_LIBRARY=${_fake}/lib/libfftw3f.a")
-  message(STATUS "package_test fftw: refused")
+  set(_why "a build with IMCE_WITH_FFTW=ON cannot be installed \\(the archive would name the FFTW libraries by absolute path\\)")
+  run("configure with IMCE_WITH_FFTW" "${CMAKE_COMMAND}" -S "${SOURCE}"
+      -B "${_tree}" ${_common} -DBUILD_TESTING=OFF -DIMCE_WITH_FFTW=ON
+      "-DIMCE_FFTW_INCLUDE_DIR=${_fake}/include"
+      "-DIMCE_FFTW_LIBRARY=${_fake}/lib/libfftw3.a"
+      "-DIMCE_FFTWF_LIBRARY=${_fake}/lib/libfftw3f.a")
+  string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${RUN_OUTPUT}")
+  if(NOT _flat MATCHES "-- ImcePackage: no install rules: ${_why}")
+    message(FATAL_ERROR "package_test: no status line of the FFTW build:\n"
+                        "${RUN_OUTPUT}")
+  endif()
+  expect_failure("install of the FFTW build" "ImcePackage: ${_why}"
+    "${CMAKE_COMMAND}" --install "${_tree}" --prefix "${WORK}/prefix-fftw")
+  files_below(_fftw "${WORK}/prefix-fftw")
+  same_list("files installed by the FFTW build" "" "${_fftw}")
+  message(STATUS "package_test fftw: configured, install refused")
 
 # find_package requests: each case is a request and its expected outcome.
 elseif(STEP STREQUAL "components")

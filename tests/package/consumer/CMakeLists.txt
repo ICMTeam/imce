@@ -8,7 +8,6 @@
 #                       -DCMAKE_PREFIX_PATH=<prefix>
 #   subdirectory: cmake -S consumer -B <dir> -DIMCE_CONSUMER_MODE=subdirectory
 #                       -DIMCE_SOURCE_DIR=<repository>
-#                       [-DCMAKE_PROJECT_IMCE_INCLUDE=<ImcePackage.cmake>]
 cmake_minimum_required(VERSION 3.25)
 project(imce_package_consumer LANGUAGES CXX)
 

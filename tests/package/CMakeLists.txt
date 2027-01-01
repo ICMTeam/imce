@@ -4,18 +4,20 @@
 # the installation require the fixture of imce.package.install. They share
 # one resource lock, since each configures and builds nested projects.
 #
-#   imce.package.install          the route installs the layers, headers and
-#                                 package files; no absolute source or build
-#                                 path in them; a second configure keeps the
-#                                 rules (A1)
-#   imce.package.no_route         a configure without the route installs
-#                                 nothing (A1)
+#   imce.package.install          a plain configure installs the layers,
+#                                 headers and package files; no absolute
+#                                 source or build path in them; a second
+#                                 configure keeps the rules (A1)
+#   imce.package.old_route        the project include of before the M1
+#                                 layer end installs the same files (A1)
 #   imce.package.find_package     a find_package consumer of a copy of the
 #                                 installation builds and runs (A1)
 #   imce.package.subdirectory     an add_subdirectory consumer builds and
 #                                 runs and installs the same files (A1)
 #   imce.package.components       find_package requests, refusals by name (A1)
-#   imce.package.fftw             a build with the FFTW provider is refused
+#   imce.package.fftw             a build with the FFTW provider configures
+#                                 with a status line; its install fails with
+#                                 the reason and copies nothing
 #   imce.package.headers          no baseline header removed; each installed
 #                                 header compiles alone (A2)
 #   imce.package.symbols          no baseline symbol removed (A2)
@@ -42,7 +44,7 @@ set(_step
   "-DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/baseline")
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/package_test.cmake")
 
-foreach(_name IN ITEMS install no_route find_package subdirectory components
+foreach(_name IN ITEMS install old_route find_package subdirectory components
                        fftw headers symbols presets)
   add_test(NAME "imce.package.${_name}"
     COMMAND ${_step} "-DSTEP=${_name}" -P "${_script}")
@@ -63,7 +65,7 @@ foreach(_case IN ITEMS
             -P "${PROJECT_SOURCE_DIR}/cmake/ImceExpect.cmake")
 endforeach()
 
-set(_needs_prefix find_package subdirectory components headers symbols
+set(_needs_prefix old_route find_package subdirectory components headers symbols
     headers_refused symbols_refused)
 set_tests_properties(imce.package.install PROPERTIES
   FIXTURES_SETUP imce_package_prefix)
@@ -71,7 +73,7 @@ foreach(_name IN LISTS _needs_prefix)
   set_tests_properties("imce.package.${_name}" PROPERTIES
     FIXTURES_REQUIRED imce_package_prefix)
 endforeach()
-foreach(_name IN ITEMS install no_route find_package subdirectory components
+foreach(_name IN ITEMS install old_route find_package subdirectory components
                        fftw headers symbols presets headers_refused
                        symbols_refused)
   set_tests_properties("imce.package.${_name}" PROPERTIES
