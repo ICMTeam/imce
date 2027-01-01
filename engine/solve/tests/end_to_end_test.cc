@@ -102,7 +102,7 @@ class Scratch {
 void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
                                const SolveOutcome& outcome,
                                const std::filesystem::path& file,
-                               std::optional<double> memory_budget = {},
+                               std::optional<std::uint64_t> memory_budget = {},
                                std::string_view name = {}) {
   ASSERT_TRUE(outcome.record.has_value());
   ASSERT_TRUE(outcome.result.has_value());
@@ -120,7 +120,7 @@ void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
         "AddressSanitizer: replay identity of a memory-budgeted run is not "
         "checked (%s: peak memory is the process high-water mark, which its "
         "quarantine raises: %" PRIu64 " B in the run, %" PRIu64
-        " B in the replay, against the budget %.0f B)\n",
+        " B in the replay, against the budget %" PRIu64 " B)\n",
         std::string(name).c_str(),
         Get(outcome.result).charges.peak_memory.bytes(),
         Get(replay->result).charges.peak_memory.bytes(), *memory_budget);
@@ -134,7 +134,7 @@ void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
 }
 
 // The memory budget a specification sets (budget.memory_bytes), if any.
-std::optional<double> MemoryBudget(std::string_view text) {
+std::optional<std::uint64_t> MemoryBudget(std::string_view text) {
   const Result<Json> spec = ParseJson(text);
   if (!spec.ok()) {
     return std::nullopt;
@@ -147,8 +147,8 @@ std::optional<double> MemoryBudget(std::string_view text) {
   if (!bytes.ok()) {
     return std::nullopt;
   }
-  const Result<double> value = (*bytes)->AsNumber();
-  return value.ok() ? std::optional<double>(*value) : std::nullopt;
+  const Result<std::uint64_t> value = (*bytes)->AsUint64();
+  return value.ok() ? std::optional<std::uint64_t>(*value) : std::nullopt;
 }
 
 // The RunOde() events of a stream of kRun events.
