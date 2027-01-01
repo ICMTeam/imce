@@ -20,8 +20,12 @@
 
 #ifdef IMCE_WITH_CUBLAS
 #include <cuComplex.h>
+// clang-format off
+// cublas_v2.h first: it defines CUBLASAPI, without which CUDA 12's
+// cublas_api.h refuses to compile.
+#include <cublas_v2.h>  // IWYU pragma: keep
 #include <cublas_api.h>
-#include <cublas_v2.h>
+// clang-format on
 
 #include <cstdint>
 #include <type_traits>

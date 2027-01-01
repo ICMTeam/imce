@@ -17,7 +17,12 @@
 #include "imce/foundation/core/types.h"
 
 #ifdef IMCE_WITH_CUSOLVER
+// clang-format off
+// cublas_v2.h first: it defines CUBLASAPI, without which CUDA 12's
+// cublas_api.h refuses to compile.
+#include <cublas_v2.h>  // IWYU pragma: keep
 #include <cublas_api.h>
+// clang-format on
 #include <cusolverDn.h>
 #include <cusolver_common.h>
 
