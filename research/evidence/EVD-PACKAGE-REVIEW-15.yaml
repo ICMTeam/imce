@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-PACKAGE-REVIEW-15
+type: review
+by: codex
+verdict: fail
+commit: ec68efa62003d9b9c8474847b355f5adc4571ecf
+command: 'imce-os review CTX-F-PACKAGE: M1 layer-end wording review at d36325c'
+recorded_at: '2027-01-01T20:16:07+00:00'
+sources:
+- path: research/evidence/files/CTX-F-PACKAGE/review-d36325c.md
+  sha256: 30acee7217925999167fbfe0086b1362fc712d0e2ef71c97c9d456b468e253ca
+tested_inputs:
+  cmake/package: 2089507955781773eaf9aa358fba98637511f19ae938f3e5ad595111d47d93ef
+  research/interfaces/package.json: 1163817b5830353baa131c274471b9e6ef767a7e8c31d5eb91e5046eb75c1b52
+  tests/package: 7e06d28004bdf90425f73261829a271332ea2fd24698ddbe2935d2de16fc3502
+supports:
+- CLM-PACKAGE-INSTALL
+- CLM-PACKAGE-PRESETS
+claim_specs:
+  CLM-PACKAGE-INSTALL: 28645006dfe5481fa2f2ddc552b382f8a6548b97bce4300b6aa5193b6d31729b
+  CLM-PACKAGE-PRESETS: d5222036e368e93ae8a576efd6c87968c47af7579c6a8835b33e9c4baa026e38
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+  CTX-ARCH-TESTS: fc091fda246b73c2e83302a26c2cbf3f7d92c63b659a5b6ba479c5763c20c2fa
+subject: a97eb8cdbe4cdd7a81e8d15faf6406eff2937c0fc0e263c613bdc0bd8d5bf8db
