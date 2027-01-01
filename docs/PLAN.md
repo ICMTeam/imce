@@ -127,8 +127,11 @@ tests come from references, never from the code under test.
 
 A capability that generalises existing code (for example tensor grids in
 1D to 3D for the 1D mesh) is built in its own directory behind the same
-interface, and the existing code is moved onto it by the node that builds
-it, with the recorded results unchanged.
+interface, and the node that builds it shows that it agrees with the
+existing code. The callers of the existing code are moved onto the
+generalisation once per layer, in one change before that layer's gate,
+keeping every recorded assertion; the existing code stays, as a wrapper
+where it has one (section 3.4).
 
 ### 3.4 Moving existing code onto a generalisation
 
@@ -138,8 +141,12 @@ generalising existing code builds it in its own directory and shows that
 it agrees with the existing code, by an exact conversion or a comparison
 test on the existing code's inputs. The existing code is moved onto the
 generalisation once per layer, in one change before that layer's gate,
-with the recorded results unchanged. The paragraph in section 3.3 is
-reworded in that change.
+with the recorded results unchanged. The paragraph in section 3.3 was
+reworded in the first such change, the M1 layer end (1 January 2027),
+which also follows the decision of 31 December 2026 (the user agreed to
+the lead's proposal "搬迁只切换调用方"): a migration switches the callers
+only; the existing code is kept, as a wrapper over the generalisation
+where it has one, and removing it is a later decision.
 
 ## 4. Gates
 
