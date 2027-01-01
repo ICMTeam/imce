@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// Tests of the device queries (CTX-F-RUNTIME A1). The expected device is the
-// lead's: an NVIDIA GeForce RTX 3060 Laptop GPU, compute capability 8.6
-// (docs/PLAN.md, research/interfaces/execution.json toolchain).
+// Tests of the device queries (CTX-F-RUNTIME A1). The expected device is an
+// NVIDIA GPU of the compute capability the CUDA build targets, 8.6 (sm_86,
+// ADR 0002); no GPU model is named here (M1 layer-end change): the claims
+// name the device of their recorded runs.
 #include "imce/foundation/runtime/device.h"
 
 #include <gtest/gtest.h>
@@ -15,7 +16,7 @@ namespace {
 using imce::ErrorCode;
 using imce::internal_runtime_test::kDeviceBuild;
 
-TEST(Device, CurrentDeviceIsTheRtx3060OrUnavailable) {
+TEST(Device, CurrentDeviceIsAnSm86NvidiaGpuOrUnavailable) {
   const imce::Result<imce::DeviceInfo> device = imce::CurrentDevice();
   if (!kDeviceBuild) {
     ASSERT_FALSE(device.ok());
@@ -23,7 +24,7 @@ TEST(Device, CurrentDeviceIsTheRtx3060OrUnavailable) {
     return;
   }
   ASSERT_TRUE(device.ok()) << imce::ErrorCodeName(device.status().code());
-  EXPECT_NE(device->name().find("RTX 3060"), std::string_view::npos)
+  EXPECT_NE(device->name().find("NVIDIA"), std::string_view::npos)
       << device->name();
   EXPECT_EQ(device->major(), 8);
   EXPECT_EQ(device->minor(), 6);
