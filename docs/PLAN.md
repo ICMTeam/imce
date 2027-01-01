@@ -148,6 +148,19 @@ the lead's proposal "搬迁只切换调用方"): a migration switches the caller
 only; the existing code is kept, as a wrapper over the generalisation
 where it has one, and removing it is a later decision.
 
+Callers not migrated at the M1 layer end, with what is owed:
+- the time-stepping caller of SolveNewton() (kernels/time step.h): the
+  time-stepping caller is not migrated; SolveNonlinearNewton() has no
+  caller-provided workspace entry; owed: such an entry, then the
+  migration, at the layer end of the time-stepping owner (M3);
+- the IMEX stage solve of kernels/time/semidiscrete (imex.h
+  SolveIterative()): SolveKrylov() allocates its work vectors on every
+  call and has no caller-provided workspace entry, while a stage solve
+  works in the preallocated stage vectors; owed: such an entry, then the
+  migration, at the layer end of its owner (M3);
+- kernels/multiscale effective.h keeps UniformMesh: CTX-K-HOMOG replaces
+  the 1D effective coefficient at M4.
+
 ## 4. Gates
 
 A gate passes only when `tools/imce-os cover <gate>` passes. That requires
