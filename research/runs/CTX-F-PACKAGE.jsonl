@@ -6,3 +6,4 @@
 {"commit": "946177c6700dcebc794ccca0ae2a17730ad68dfc", "context": "CTX-F-PACKAGE", "event": "evidence:fail", "note": "EVD-PACKAGE-REVIEW-5 review by codex", "time": "2026-12-31T23:25:25+00:00"}
 {"commit": "067f39cfc9636da0e2d9ed16daf59bc9f1c29f2e", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-REVIEW-6 review by codex", "time": "2026-12-31T23:26:33+00:00"}
 {"commit": "298449fe60d11c2d59a9c5006f9113410759a914", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-REVIEW-7 review by codex", "time": "2026-12-31T23:27:55+00:00"}
+{"commit": "882ea7d5fe86bf42e30de908937832b5431e3203", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-DEBUG-GCC-1 test by claude", "time": "2027-01-01T00:23:29+00:00"}
