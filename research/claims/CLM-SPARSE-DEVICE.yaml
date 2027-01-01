@@ -14,8 +14,10 @@ statement: 'In a CUDA build, SparseMv, SparseMm and SparseTriangularSolve run on
   |y_hat_r - (alpha sum_j a_rj x_j + beta y_r)| <= gamma_{k_r + 6} (|alpha| sum_j
   |a_rj| |x_j| + |beta| |y_r|) and each triangular solve the componentwise residual
   |alpha b_r - (T x_hat)_r| <= gamma_{k_r + 10} (|alpha| |b_r| + sum_j |t_rj| |x_hat_j|).
-  On the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug
-  and cuda-gcc-release presets the tests of foundation/sparse are compiled by nvcc
+  On the GPU the cited device runs record (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified
+  in the runner''s log header of the cited device runs, sm_86) in the cuda-gcc-debug
+  and cuda-gcc-release presets (the gpu-labelled tests in the device runs, the build and
+  the other tests in the toolkit runs) the tests of foundation/sparse are compiled by nvcc
   (registered again as imce.foundation.sparse.<name>.cuda, labelled gpu) and pass:
   the exact tests of sparse_blas give the exact results for SparseMv, SparseMm and
   SparseTriangularSolve on the host and on the device; device_parity, on pseudo-random
