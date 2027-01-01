@@ -34,7 +34,8 @@ file(MAKE_DIRECTORY "${WORK}")
 
 if(STEP STREQUAL "inert")
   # The macros a host translation unit including <features.h> and <math.h>
-  # defines, with and without the header force-included, are the same.
+  # defines, with and without the header force-included, are the same (as
+  # sorted lists of -dM -E lines).
   file(WRITE "${WORK}/macros.cc" "#include <features.h>\n#include <math.h>\n")
   foreach(_with IN ITEMS without with)
     set(_include "")
@@ -47,6 +48,12 @@ if(STEP STREQUAL "inert")
     if(NOT _rc EQUAL 0)
       message(FATAL_ERROR "the macro listing ${_with} the header failed:\n${_err}")
     endif()
+    # The compiler lists the macros in no fixed order: compare them sorted,
+    # one line per item (";" kept as text).
+    string(REPLACE ";" "<semicolon>" _sorted "${_macros_${_with}}")
+    string(REPLACE "\n" ";" _sorted "${_sorted}")
+    list(SORT _sorted)
+    list(JOIN _sorted "\n" _macros_${_with})
   endforeach()
   if(NOT _macros_with STREQUAL _macros_without)
     file(WRITE "${WORK}/macros-with.txt" "${_macros_with}")
