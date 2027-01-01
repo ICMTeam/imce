@@ -16,20 +16,53 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/kernels/mesh/tensor_grid.h"
 #include "imce/kernels/mesh/uniform_mesh.h"
+#include "imce/kernels/quadrature/rule.h"
 #include "imce/kernels/space/elliptic.h"
 #include "imce/kernels/space/work.h"
 #include "space_test_support.h"
+
+// A callable whose namespace declares functions with the names and
+// parameters of the solver's internal steps (exact matches, not templates),
+// which argument-dependent lookup would prefer to them if the solver called
+// them unqualified.
+namespace adl_probe {
+struct One {
+  double operator()(double& /*x*/) const { return 1.0; }
+};
+inline double Apply(One& /*f*/, double /*from*/, double /*to*/,
+                    const imce::QuadratureRule& /*rule*/,
+                    std::int64_t& /*calls*/) noexcept {
+  return std::nan("");
+}
+inline imce::Status Assemble(const imce::GridAxis& /*mesh*/, One& /*a*/,
+                             One& /*f*/, const imce::QuadratureRule& /*rule*/,
+                             const imce::ArrayView<double, 1>& /*solution*/,
+                             const imce::ArrayView<double, 1>& /*flux*/,
+                             imce::SpaceWork& /*work*/) noexcept {
+  return imce::Status(imce::ErrorCode::kNumerical, "adl_probe::Assemble");
+}
+inline imce::Status RecoverFluxOn(const imce::GridAxis& /*mesh*/,
+                                  const imce::ArrayView<double, 1>& /*flux*/,
+                                  One& /*source*/,
+                                  const imce::EllipticOptions& /*options*/,
+                                  double /*x*/, double& /*value*/,
+                                  imce::SpaceWork& /*work*/) noexcept {
+  return imce::Status(imce::ErrorCode::kNumerical, "adl_probe::RecoverFluxOn");
+}
+}  // namespace adl_probe
 
 namespace imce {
 namespace {
@@ -261,30 +294,48 @@ TEST(SolveEllipticOnAGridAxis, RefusesWithoutChangingAnything) {
     EXPECT_EQ(status.message(), message);
   };
   const auto one = [](double&) { return 1.0; };
-  const GridAxis empty;
-  Outputs e = Sized(1);
-  expect(SolveElliptic(empty, one, one, 0.0, 0.0, {}, ViewOf(e.solution),
-                       ViewOf(e.flux), ViewOf(e.scratch), e.work),
-         ErrorCode::kInvalidArgument, "the axis has no cells");
-  double value = -7.0;
-  expect(RecoverFlux(empty, ViewOf(e.flux), one, {}, 0.0, value, e.work),
-         ErrorCode::kInvalidArgument, "the axis has no cells");
-  expect(
-      RecoverGradient(empty, ViewOf(e.flux), one, one, {}, 0.0, value, e.work),
-      ErrorCode::kInvalidArgument, "the axis has no cells");
-  expect(RecoverSolution(empty, ViewOf(e.solution), 0.0, value),
-         ErrorCode::kInvalidArgument, "the axis has no cells");
+  // Each function on an axis it refuses: every output vector, the value
+  // and all seven work counters stay as they were (non-zero sentinels).
+  const auto refuse_all = [&](const GridAxis& refused, extent_t cells,
+                              std::string_view message) {
+    SCOPED_TRACE(message);
+    Outputs o = Sized(cells);
+    for (std::vector<double>* v : {&o.solution, &o.flux, &o.scratch}) {
+      for (double& x : *v) {
+        x = 3.5;
+      }
+    }
+    o.work.elliptic_solves = 1;
+    o.work.failed_elliptic_solves = 2;
+    o.work.cells_assembled = 3;
+    o.work.coefficient_evaluations = 4;
+    o.work.source_evaluations = 5;
+    o.work.linear_solves = 6;
+    o.work.linear_unknowns = 7;
+    const Outputs before = o;
+    double value = -7.0;
+    expect(SolveElliptic(refused, one, one, 0.0, 0.0, {}, ViewOf(o.solution),
+                         ViewOf(o.flux), ViewOf(o.scratch), o.work),
+           ErrorCode::kInvalidArgument, message);
+    expect(RecoverFlux(refused, ViewOf(o.flux), one, {}, 0.5, value, o.work),
+           ErrorCode::kInvalidArgument, message);
+    expect(RecoverGradient(refused, ViewOf(o.flux), one, one, {}, 0.5, value,
+                           o.work),
+           ErrorCode::kInvalidArgument, message);
+    expect(RecoverSolution(refused, ViewOf(o.solution), 0.5, value),
+           ErrorCode::kInvalidArgument, message);
+    EXPECT_EQ(value, -7.0);
+    EXPECT_EQ(o.solution, before.solution);
+    EXPECT_EQ(o.flux, before.flux);
+    EXPECT_EQ(o.scratch, before.scratch);
+    ExpectSameWork(o.work, before.work);
+  };
+  refuse_all(GridAxis{}, 1, "the axis has no cells");
   Result<GridAxis> periodic =
       MakeUniformAxis(0.0, 1.0, 4, MeshBoundary::kPeriodic);
   ASSERT_TRUE(periodic.ok());
-  Outputs p = Sized(4);
-  expect(SolveElliptic(*periodic, one, one, 0.0, 0.0, {}, ViewOf(p.solution),
-                       ViewOf(p.flux), ViewOf(p.scratch), p.work),
-         ErrorCode::kInvalidArgument,
-         "the elliptic problem needs a bounded mesh");
-  expect(RecoverSolution(*periodic, ViewOf(p.solution), 0.5, value),
-         ErrorCode::kInvalidArgument,
-         "the elliptic problem needs a bounded mesh");
+  refuse_all(*periodic, 4, "the elliptic problem needs a bounded mesh");
+  double value = -7.0;
   // A point inside [0, 1] but below the numeric domain of the axis
   // (GridAxis::Locate()), and points outside the axis.
   const GridAxis axis = Graded(4);
@@ -309,13 +360,35 @@ TEST(SolveEllipticOnAGridAxis, RefusesWithoutChangingAnything) {
   }
   EXPECT_EQ(value, -7.0);
   ExpectSameWork(s.work, before);
-  for (const Outputs* o : {&e, &p}) {
-    for (const double v : o->solution) {
-      EXPECT_EQ(v, 0.0);
-    }
-    EXPECT_EQ(o->work.elliptic_solves, 0);
-    EXPECT_EQ(o->work.cells_assembled, 0);
-  }
+}
+
+// The solver's internal steps are called qualified: a callable whose
+// namespace declares same-named functions gets the same results and work
+// as a lambda computing the same values.
+TEST(SolveEllipticOnAGridAxis, CallsItsOwnStepsWhateverTheCallable) {
+  const GridAxis axis = Graded(4);
+  const auto one = [](double&) { return 1.0; };
+  const Outputs expected = SolveOn(axis, one, one);
+  ASSERT_TRUE(expected.status.ok());
+  const Outputs probed = SolveOn(axis, adl_probe::One{}, adl_probe::One{});
+  ASSERT_TRUE(probed.status.ok()) << probed.status.message();
+  EXPECT_EQ(probed.solution, expected.solution);
+  EXPECT_EQ(probed.flux, expected.flux);
+  ExpectSameWork(probed.work, expected.work);
+  Outputs q = probed;
+  adl_probe::One source;
+  double with_probe = 0.0;
+  double with_lambda = 0.0;
+  SpaceWork w_probe;
+  SpaceWork w_lambda;
+  ASSERT_TRUE(
+      RecoverFlux(axis, ViewOf(q.flux), source, {}, 0.3, with_probe, w_probe)
+          .ok());
+  ASSERT_TRUE(
+      RecoverFlux(axis, ViewOf(q.flux), one, {}, 0.3, with_lambda, w_lambda)
+          .ok());
+  EXPECT_EQ(with_probe, with_lambda);
+  ExpectSameWork(w_probe, w_lambda);
 }
 
 }  // namespace

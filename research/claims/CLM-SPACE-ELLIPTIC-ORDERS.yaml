@@ -59,14 +59,19 @@ statement: 'kernels.space (elliptic.h, work.h) solves -(a u'')'' = f on a bounde
   axis may differ from UniformMesh::Centre() in its last bit. On the graded axis x_j = t_j
   - 0.05 sin(2 pi t_j) the effective medium is exact at the nodes within 1e-14 and its flux
   at the axis''s centres within 1e-13 (1, 2, 8, 64 cells), and the manufactured solution shows
-  order 2 within 0.05 at the nodes (80 to 1280 cells). An axis without cells is refused with
-  kInvalidArgument by each function, a periodic axis as a periodic mesh, and a point outside
-  the numeric domain of GridAxis::Locate() (1e-310, NaN) with kInvalidArgument, a point outside
-  the axis with kIndex, without changing the value or the work. The public headers compile
-  with exceptions disabled (imce.kernels.space.no_exceptions), Doxygen reports no warning
-  for them (imce.kernels.space.docs), and the module passes the repository''s clang-format,
-  clang-tidy and SPDX checks. The work is on the host only. The tests are what these cases
-  show; they are not a proof of convergence for other coefficients.'
+  order 2 within 0.05 at the nodes (80 to 1280 cells). An axis without cells ("the axis has
+  no cells") and a periodic axis ("the elliptic problem needs a bounded mesh") are refused
+  with kInvalidArgument by each of the four functions, each leaving every output vector, the
+  value and all seven work counters as they were; a point outside the numeric domain of GridAxis::Locate()
+  (1e-310, NaN) with kInvalidArgument, a point outside the axis with kIndex, without changing
+  the value or the work. The shared body calls its internal steps (the quadrature of a callable,
+  the assembly, the flux recovery) qualified, so a callable whose namespace declares functions
+  of those names does not replace them: elliptic_axis_test.cc solves and recovers with such
+  a callable (adl_probe::One) and gets the results and work of a lambda with the same values.
+  The public headers compile with exceptions disabled (imce.kernels.space.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.space.docs), and the module passes the
+  repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only. The
+  tests are what these cases show; they are not a proof of convergence for other coefficients.'
 status: verified
 inputs:
 - kernels/space

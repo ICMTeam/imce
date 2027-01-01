@@ -227,8 +227,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
     const double right = mesh.Node(i + 1);
     const double centre = mesh.Centre(i);
     ++work.cells_assembled;
-    const double resistance =
-        Apply(inverse, left, right, rule, work.coefficient_evaluations);
+    const double resistance = internal_kernels_space_elliptic::Apply(
+        inverse, left, right, rule, work.coefficient_evaluations);
     const double conductance = 1.0 / resistance;
     if (!(conductance > 0.0) || !std::isfinite(conductance)) {
       return Status(ErrorCode::kNumerical,
@@ -237,14 +237,16 @@ template <EllipticMesh M, Integrand A, Integrand F>
     }
     flux(i) = conductance;
     if (i > 0) {
-      solution(i) = right_half +
-                    Apply(source, left, centre, rule, work.source_evaluations);
+      solution(i) =
+          right_half + internal_kernels_space_elliptic::Apply(
+                           source, left, centre, rule, work.source_evaluations);
       if (!std::isfinite(solution(i))) {
         return Status(ErrorCode::kNumerical, "a load is not finite");
       }
     }
     if (i + 1 < cells) {
-      right_half = Apply(source, centre, right, rule, work.source_evaluations);
+      right_half = internal_kernels_space_elliptic::Apply(
+          source, centre, right, rule, work.source_evaluations);
     }
   }
   return Status::Ok();
@@ -389,8 +391,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
     return checked;
   }
   ++work.elliptic_solves;
-  Status status =
-      Assemble(mesh, coefficient, source, *rule, solution, flux, work);
+  Status status = internal_kernels_space_elliptic::Assemble(
+      mesh, coefficient, source, *rule, solution, flux, work);
   if (status.ok()) {
     ++work.linear_solves;
     work.linear_unknowns += mesh.cells() - 1;
@@ -435,8 +437,9 @@ template <EllipticMesh M, Integrand F>
   if (!cell.ok()) {
     return cell.status();
   }
-  const double recovered = flux(*cell) - Apply(source, mesh.Centre(*cell), x,
-                                               *rule, work.source_evaluations);
+  const double recovered = flux(*cell) - internal_kernels_space_elliptic::Apply(
+                                             source, mesh.Centre(*cell), x,
+                                             *rule, work.source_evaluations);
   if (!std::isfinite(recovered)) {
     return Status(ErrorCode::kNumerical, "the recovered flux is not finite");
   }
@@ -466,8 +469,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
                                        double& value,
                                        SpaceWork& work) noexcept {
   double recovered = 0.0;
-  if (Status status =
-          RecoverFluxOn(mesh, flux, source, options, x, recovered, work);
+  if (Status status = internal_kernels_space_elliptic::RecoverFluxOn(
+          mesh, flux, source, options, x, recovered, work);
       !status.ok()) {
     return status;
   }
