@@ -97,13 +97,10 @@ class Access {
 namespace {
 
 /// A copy of the host CSR matrix `a`.
+// A host copy of `a` in foundation arrays (ToSpace), whose allocation
+// failure is a Status: ErrorCode::kAllocation, as assembled() documents.
 Result<CsrMatrix<double>> CopyCsr(const CsrMatrix<double>& a) noexcept {
-  const common::Csr r = common::RawCsr(a);
-  const auto nnz = static_cast<std::size_t>(r.offsets[r.n]);
-  return common::MakeHostCsr(
-      r.n, std::vector<index_t>(r.offsets, r.offsets + r.n + 1),
-      std::vector<index_t>(r.columns, r.columns + nnz),
-      std::vector<double>(r.values, r.values + nnz));
+  return ToSpace(a, MemorySpace::kHost);
 }
 
 /// The anchored bound tau_hi of the file.
