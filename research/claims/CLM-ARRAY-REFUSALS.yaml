@@ -44,7 +44,7 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   and assigned but not moved (static assertions and Assign.CopiesAnUnmovableType
   of element_wise_test.cc). The refusals that precede device work are checked for
   both spaces on host memory labelled with the space, in every recorded CPU run
-  and on the RTX 3060 (CLM-ARRAY-SPACES), and those on device arrays where the device
+  and in the device runs of the CUDA builds on the recorded GPU (CLM-ARRAY-SPACES), and those on device arrays where the device
   exists. The tests are what these cases show; they are not a proof that no other
   mismatch is accepted.'
 status: verified

@@ -39,9 +39,13 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   toolkit), where the device cases return after DeviceArraysAreRefusedWithoutTheDevice
   and DeviceWorkIsRefusedWithoutTheDevice check that a device array is refused with
   kUnavailable and that Fill, Transform and Sum on a view labelled device are refused
-  with kUnavailable; and they pass for host and device in the CUDA build of foundation.runtime
-  and of these tests (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86,
-  debug and release) on the RTX 3060, where each test target is built from tests/cuda/<name>_test.cu,
+  with kUnavailable; and they pass for host and device in the CUDA builds of foundation.runtime
+  and of these tests (the presets cuda-gcc-debug and cuda-gcc-release with -DIMCE_RUNTIME_CUDA=ON
+  and sm_86, built with the CUDA toolkit and device host compiler pinned by cmake/toolchain.json
+  and identified in the runner''s log header of the cited device runs) on the GPU those
+  runs record; in each of the two builds, the build and the tests without the gpu label are covered
+  by its toolkit run (no GPU) and the gpu-labelled tests by its device run on the GPU the
+  record names, where each test target is built from tests/cuda/<name>_test.cu,
   which includes the same <name>_test.cc, compiled by nvcc, registered as imce.foundation.array.<name>
   and .<name>.cuda, both labelled gpu, and the device cases run on the device. In
   the debug builds, host code that subscripts an ArrayView in the device space (host
