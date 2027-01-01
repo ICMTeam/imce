@@ -1,0 +1,76 @@
+kind: Evidence
+id: EVD-PACKAGE-GCC-RELEASE-1
+type: test
+by: claude
+verdict: pass
+commit: 1c864c8914924aaf7f7b8130cf01118bdc00476a
+command: 'rm -rf build/gcc-release && TIMEFORMAT=''IMCE CPU total elapsed: %3R seconds''
+  && time { cmake --preset gcc-release --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake
+  --build --preset gcc-release --parallel 32 && ctest --preset gcc-release -j 16;
+  }'
+recorded_at: '2027-01-01T22:30:31+00:00'
+sources:
+- path: .imce-evidence/CTX-F-PACKAGE/evd-package-gcc-release-1-01020623
+  sha256: 985f9446454d230eb961ac6bd66ad3d4d89601e6ac8da34fb6f9735113bfb47d
+  size: 148469
+  excerpt: '488/492 Test #611: imce.package.symbols ...........................................................   Passed    0.13
+    sec
+
+    489/492 Test #612: imce.package.presets ...........................................................   Passed    6.83
+    sec
+
+    490/492 Test #613: imce.package.suppressions ......................................................   Passed    0.54
+    sec
+
+    491/492 Test #614: imce.package.headers_refused ...................................................   Passed    0.03
+    sec
+
+    492/492 Test #615: imce.package.symbols_refused ...................................................   Passed    0.15
+    sec
+
+    100% tests passed out of 492
+
+    Label Time Summary:
+
+    architecture    = 289.14 sec*proc (30 tests)
+
+    build           =  67.76 sec*proc (83 tests)
+
+    capabilities    =  14.81 sec*proc (3 tests)
+
+    engine          = 582.17 sec*proc (32 tests)
+
+    foundation      = 389.89 sec*proc (143 tests)
+
+    kernels         = 2117.70 sec*proc (140 tests)
+
+    package         =  77.25 sec*proc (12 tests)
+
+    policy          =  67.76 sec*proc (83 tests)
+
+    solvers         = 188.03 sec*proc (13 tests)
+
+    Total Test time (real) = 284.71 sec
+
+    IMCE CPU total elapsed: 396.333 seconds
+
+    == imce-os remote b6b5f71c3841a815fff1fafed826b09e exit 0
+
+    == imce-os remote: exit status 0, inputs digest 0b61299d69ccfa86feae7ecccfba7a85e0e45129140aa3ece5e8494e3c0e916d
+    on the host before and after'
+tested_inputs:
+  cmake/package: 2089507955781773eaf9aa358fba98637511f19ae938f3e5ad595111d47d93ef
+  research/interfaces/package.json: 1163817b5830353baa131c274471b9e6ef767a7e8c31d5eb91e5046eb75c1b52
+  tests/package: 8c244696d297c6f3e022049e71b939d161432325322260240ae6fe5aaf988724
+  cmake: cc73bc726994d6dc7ee50e345306fb2d9cced3a213e21b109ef01e8b8773c567
+supports:
+- CLM-PACKAGE-INSTALL
+- CLM-PACKAGE-PRESETS
+claim_specs:
+  CLM-PACKAGE-INSTALL: d3afeb695658e81db47754f21162a0f0fdc9eebf8fa8179b950e0eba0cc8b561
+  CLM-PACKAGE-PRESETS: d5222036e368e93ae8a576efd6c87968c47af7579c6a8835b33e9c4baa026e38
+config: gcc-15
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+  CTX-ARCH-TESTS: fc091fda246b73c2e83302a26c2cbf3f7d92c63b659a5b6ba479c5763c20c2fa
+subject: f9ff30b8c7656d7095cca0c861e2c0262ffbd9f3def7eaaded788dcb37cce474
