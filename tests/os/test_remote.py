@@ -459,8 +459,10 @@ class Environment(RemoteCase):
 
     def test_path_and_parallelism_reach_the_command(self) -> None:
         tools = self.base / "hosttools"
-        write(tools, "g++-99", '#!/bin/sh\nif [ "$1" = --version ]; then echo "g++-99 (fake) '
-                               '99.1"; else echo "compiled by fake g++-99"; fi\n')
+        sentinel = self.base / "probed-g++-99"  # left by the --version branch only
+        write(tools, "g++-99", f'#!/bin/sh\nif [ "$1" = --version ]; then touch {sentinel}; '
+                               'echo "g++-99 (fake) 99.1"; else echo "compiled by fake g++-99"; '
+                               'fi\n')
         (tools / "g++-99").chmod(0o755)
         env = {**self.env, "IMCE_REMOTE_PATH": f"{tools}:{self.pintools}",
                "IMCE_REMOTE_JOBS": "7"}
@@ -472,6 +474,7 @@ class Environment(RemoteCase):
         # A compiler the command names is not probed: the header's probe
         # list is fixed (review 148, F108); the pins name the compilers.
         self.assertNotIn("g++-99: g++-99 (fake) 99.1", header)
+        self.assertFalse(sentinel.exists())  # never probed (F110)
         self.assertIn("compiled by fake g++-99", command_output)
         self.assertIn("jobs 7 7 7", command_output)
 
@@ -573,6 +576,24 @@ class PinnedTools(RemoteCase):
                 self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
                 self.assertNotIn("== command output", self.output(log))
                 self.assertFalse(mark.exists())
+        # A NUL byte inside the line: compared byte for byte, no match (F109).
+        write(other, "imce-fake-cc", "#!/bin/sh\nprintf '15.2.\\0000\\n'\n")
+        (other / "imce-fake-cc").chmod(0o755)
+        self.assertEqual(subprocess.run([str(other / "imce-fake-cc")], capture_output=True)
+                         .stdout, b"15.2.\x000\n")
+        mark = self.base / "ran-nul"
+        log = ".imce-evidence/CTX-CORE/pin-nul.log"
+        self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
+            **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
+        self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
+        self.assertNotIn("== command output", self.output(log))
+        self.assertFalse(mark.exists())
+        # Several lines, one of them the pin, and much output after it: passes.
+        write(other, "imce-fake-cc", "#!/bin/sh\necho banner\necho 15.2.0\n"
+                                     "seq 1 200000\n")
+        (other / "imce-fake-cc").chmod(0o755)
+        self.assertEqual(self.run_remote("true", log=".imce-evidence/CTX-CORE/pin-multi.log",
+                                         env={**self.env, "IMCE_REMOTE_PATH": str(other)}), 0)
         # No output at all (the blank-line case is above).
         write(other, "imce-fake-cc", '#!/bin/sh\nexit 0\n')
         mark = self.base / "ran-nothing"
@@ -665,8 +686,19 @@ class PinnedTools(RemoteCase):
                 self.refused_before_start(f"a name is given twice: {name}", device=device)
 
     def test_the_command_text_adds_no_header_probe(self) -> None:
-        self.tool("clang++-77", "clang version 77.0.0")
+        # The fake compiler's --version branch leaves a sentinel; its other
+        # branch compiles (prints). Neither a command that names it nor one
+        # that runs it makes the runner probe it (F110).
+        sentinel = self.base / "probed-clang++-77"
+        write(self.pintools, "clang++-77",
+              f'#!/bin/sh\n[ "$1" = --version ] && touch {sentinel} && '
+              'echo "clang version 77.0.0" && exit 0\necho "compiled by clang++-77"\n')
+        (self.pintools / "clang++-77").chmod(0o755)
+        self.assertEqual(self.run_remote("clang++-77 -c x.cc", log=self.LOG2), 0)
+        self.assertIn("compiled by clang++-77", self.output(self.LOG2))
+        self.assertFalse(sentinel.exists())
         self.assertEqual(self.run_remote("echo clang++-77 g++-77"), 0)
+        self.assertFalse(sentinel.exists())
         header = self.output().partition("== command output")[0]
         probes = header.partition("command: ")[0]
         self.assertIn("echo clang++-77 g++-77", header)  # the command line itself

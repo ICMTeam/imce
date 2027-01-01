@@ -82,9 +82,10 @@ the command one helper (``_PIN_CHECK``) runs where the command runs
 ``<tool> <probe...>``, and the tool's standard output must hold ``line`` as
 one whole line, exactly; the tool's standard error goes to the log and
 counts for nothing. The helper's exit status is the verdict, so nothing
-the wrapper itself prints can satisfy a pin. A missing or failing tool,
-no output or another output is a runner failure (exit 255) before the
-command. A malformed file (a name given twice at any level included) is
+the wrapper itself prints can satisfy a pin. The tool's output reaches
+the comparison byte for byte (a NUL byte inside the line is another line).
+A missing or failing tool, no output or another output is a runner
+failure (exit 255) before the command. A malformed file (a name given twice at any level included) is
 refused before anything starts.
 
 Trust boundary: the pins detect drift of the host toolchain (a tool whose
@@ -155,10 +156,15 @@ _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 _PROBES = ("c++", "g++", "clang++", "cmake", "ctest", "ninja", "doxygen", "python3")
 # One pin check, run where the command runs: $1 is the pinned line, the
 # rest the tool and its probe. Exit 0: the tool's standard output holds the
-# line; 3: the tool is missing or failed; 4: another or no output.
+# line; 3: the tool is missing or failed; 4: another or no output. The
+# output goes through a pipe straight to grep, byte for byte (no shell
+# variable, which would drop NUL bytes); grep reads all of it (no -q, so
+# the tool never sees a closed pipe), and PIPESTATUS keeps the tool's and
+# grep's statuses apart.
 _PIN_CHECK = ('l=$1; shift; command -v "$1" >/dev/null 2>&1 || exit 3; '
-              'out=$("$@" </dev/null) || exit 3; '
-              'printf \'%s\\n\' "$out" | grep -Fxq -- "$l" || exit 4')
+              '"$@" </dev/null | grep -Fx -- "$l" >/dev/null; '
+              's=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] || exit 3; '
+              '[ "${s[1]}" = 0 ] || exit 4')
 _PROBE_SCRIPT = ('for t in "$@"; do command -v "$t" >/dev/null 2>&1 && '
                  'echo "$t: $("$t" --version 2>&1 | head -n 1)"; done; '
                  'command -v nvcc >/dev/null 2>&1 && echo "nvcc: $(nvcc --version 2>&1 | '
