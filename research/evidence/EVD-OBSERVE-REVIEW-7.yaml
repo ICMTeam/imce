@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OBSERVE-REVIEW-7
+type: review
+by: codex
+verdict: fail
+commit: 954a6158c4d2f91514e2d63af50b5a28df73ab4b
+command: tools/imce-os review CTX-K-OBSERVE --notes notes/CTX-K-OBSERVE.md
+recorded_at: '2027-01-01T09:42:45+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OBSERVE/review-954a615.md
+  sha256: c8987e05ce95c171018165ad1ab07560ae3ecfa273b7947e64ac38b41e7f40be
+tested_inputs:
+  kernels/observe: cf3a211fb7781f2f2302f9d0601e1141ba5007df23a00f3740054f65a033dfcd
+supports:
+- CLM-OBSERVE-INTERPOLATION
+- CLM-OBSERVE-NORMS
+claim_specs:
+  CLM-OBSERVE-INTERPOLATION: a17e921bdb91e48aaf4e03ca128fb68220a29485fb21c32ae7e9cbc7d7a41a42
+  CLM-OBSERVE-NORMS: bbe262574835e68b73fa96bac553b0be8d9f5c68e0689215c8b02b9d89d7dc45
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: e6ece397c82bed1471672126abcf1b26faee4e5d4723a362734926f03a46ead6
