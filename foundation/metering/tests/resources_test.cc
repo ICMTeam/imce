@@ -27,7 +27,7 @@
 
 // AddressSanitizer keeps freed blocks in its quarantine, so the resident
 // set does not drop after free; the drop is not checked under it.
-#if defined(__SANITIZE_ADDRESS__)
+#ifdef __SANITIZE_ADDRESS__
 #define IMCE_METERING_ASAN 1
 #elif defined(__has_feature)
 #if __has_feature(address_sanitizer)
@@ -40,7 +40,7 @@
 // ThreadSanitizer maps shadow memory for every byte the test writes, which
 // the resident set counts too (about three times the block on the test
 // host), so the upper bounds of the rise are not checked under it.
-#if defined(__SANITIZE_THREAD__)
+#ifdef __SANITIZE_THREAD__
 #define IMCE_METERING_TSAN 1
 #elif defined(__has_feature)
 #if __has_feature(thread_sanitizer)
