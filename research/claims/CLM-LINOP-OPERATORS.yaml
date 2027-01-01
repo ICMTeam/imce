@@ -85,8 +85,8 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   and Doxygen reports no warning for them (imce.kernels.algebra.operator.docs).
   These pass in the full build and ctest of cpu-debug and cpu-release with g++-15
   and clang++-21, which include the repository''s clang-format, clang-tidy and SPDX
-  checks and every test of kernels, and, on the RTX 3060 (CUDA 13.3, host compiler
-  g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release presets, with the tests
+  checks and every test of kernels, and, on the GPU the cited device records name (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86) in
+  the cuda-gcc-debug and cuda-gcc-release presets (the gpu-labelled tests in their device runs on the GPU the records name, the build and the other tests in their toolkit runs), with the tests
   compiled by nvcc (registered again as imce.kernels.algebra.operator.<name>.cuda,
   labelled gpu), where every operator and composition above also runs with its matrices
   and vectors in device memory and gives the same exact values. The exactness is
