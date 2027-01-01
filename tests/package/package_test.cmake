@@ -249,6 +249,44 @@ elseif(STEP STREQUAL "cuda_install")
       message(FATAL_ERROR "package_test: ${_v} is not set")
     endif()
   endforeach()
+  # CUDA_ARCH comes with commas in place of the list separators.
+  string(REPLACE "," ";" _arch "${CUDA_ARCH}")
+  # link_entries(<out> <text>): the entries of the INTERFACE_LINK_LIBRARIES
+  # of IMCE::foundation in an IMCETargets.cmake text, $<LINK_ONLY:x> read as x.
+  function(link_entries out text)
+    string(REGEX MATCH "set_target_properties\\(IMCE::foundation PROPERTIES[^)]*INTERFACE_LINK_LIBRARIES \"([^\"]*)\"" _m "${text}")
+    set(_list "${CMAKE_MATCH_1}")
+    string(REPLACE "\\$<LINK_ONLY:" "" _list "${_list}")
+    string(REPLACE "$<LINK_ONLY:" "" _list "${_list}")
+    string(REPLACE ">" "" _list "${_list}")
+    set(${out} "${_list}" PARENT_SCOPE)
+  endfunction()
+  # link_names(<out> <command>): the file names of the arguments of a link
+  # command that are libraries: lib<name>.a or lib<name>.so[.<n>...], as
+  # <name>.
+  function(link_names out command)
+    separate_arguments(_args UNIX_COMMAND "${command}")
+    set(_names "")
+    foreach(_arg IN LISTS _args)
+      get_filename_component(_base "${_arg}" NAME)
+      if(_base MATCHES "^lib(.+)\\.(a|so(\\.[0-9]+)*)$")
+        list(APPEND _names "${CMAKE_MATCH_1}")
+      endif()
+    endforeach()
+    set(${out} "${_names}" PARENT_SCOPE)
+  endfunction()
+  # Controls of the two matchers: a similarly prefixed target and archive
+  # are not the names they extend.
+  link_entries(_control "set_target_properties(IMCE::foundation PROPERTIES\n  INTERFACE_LINK_LIBRARIES \"\\$<LINK_ONLY:CUDA::cufft_static>;CUDA::cudart\"\n)")
+  if(NOT _control STREQUAL "CUDA::cufft_static;CUDA::cudart"
+     OR "CUDA::cufft" IN_LIST _control)
+    message(FATAL_ERROR "package_test: link_entries control gave ${_control}")
+  endif()
+  link_names(_control "/usr/bin/g++ a.o -o x /opt/c/lib64/libcufft_static.a /opt/c/lib64/libcudart.so.12 -lrt")
+  if(NOT _control STREQUAL "cufft_static;cudart" OR "cufft" IN_LIST _control)
+    message(FATAL_ERROR "package_test: link_names control gave ${_control}")
+  endif()
+
   set(_tree "${WORK}/tree-cuda")
   set(_cuda_prefix "${WORK}/prefix-cuda")
   set(_moved "${WORK}/prefix-cuda-moved")
@@ -258,31 +296,28 @@ elseif(STEP STREQUAL "cuda_install")
       ${_common} -DBUILD_TESTING=OFF -DIMCE_RUNTIME_CUDA=ON
       -DIMCE_WITH_CUBLAS=ON -DIMCE_WITH_CUSOLVER=ON -DIMCE_WITH_CUSPARSE=ON
       -DIMCE_WITH_CUFFT=ON "-DCMAKE_CUDA_HOST_COMPILER=${CUDA_HOST}"
-      "-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCH}")
+      "-DCMAKE_CUDA_ARCHITECTURES=${_arch}")
   run("build with CUDA" "${CMAKE_COMMAND}" --build "${_tree}")
   run("install with CUDA" "${CMAKE_COMMAND}" --install "${_tree}"
       --prefix "${_cuda_prefix}")
-  # The exported layers name the CUDA toolkit targets of the providers.
-  file(GLOB _target_files "${_cuda_prefix}/lib/cmake/IMCE/IMCETargets*.cmake")
-  set(_targets "")
-  foreach(_file IN LISTS _target_files)
-    file(READ "${_file}" _text)
-    string(APPEND _targets "${_text}")
-  endforeach()
+  # The exported foundation layer names the CUDA toolkit targets of the
+  # runtime and the providers, each as a whole entry.
+  file(READ "${_cuda_prefix}/lib/cmake/IMCE/IMCETargets.cmake" _targets)
+  link_entries(_entries "${_targets}")
   foreach(_target IN ITEMS CUDA::cudart CUDA::cublas CUDA::cusolver
                            CUDA::cusparse CUDA::cufft)
-    string(FIND "${_targets}" "${_target}" _at)
-    if(_at EQUAL -1)
-      message(FATAL_ERROR "package_test: the CUDA installation does not name "
-                          "${_target}")
+    if(NOT _target IN_LIST _entries)
+      message(FATAL_ERROR "package_test: the link entries of the exported "
+                          "IMCE::foundation lack ${_target}: ${_entries}")
     endif()
   endforeach()
   file(COPY "${_cuda_prefix}/" DESTINATION "${_moved}")
-  # find_package reports the five CUDA components present, the others absent.
-  run("find_package of the CUDA components" "${CMAKE_COMMAND}"
-      -S "${SOURCE}/tests/package/components" -B "${WORK}/components-cuda"
+  set(_probe -S "${SOURCE}/tests/package/components" -B "${WORK}/components-cuda"
       -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}" "-DCMAKE_CXX_COMPILER=${CXX}"
-      "-DCMAKE_PREFIX_PATH=${_moved}"
+      "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}" "-DCMAKE_PREFIX_PATH=${_moved}")
+  # find_package reports the five CUDA components present, the others absent,
+  # from the relocated copy.
+  run("find_package of the CUDA components" "${CMAKE_COMMAND}" ${_probe}
       "-DREQUEST=REQUIRED,COMPONENTS,engine,cuda,cublas,cusolver,cusparse,cufft")
   string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${RUN_OUTPUT}")
   set(_want "IMCE_FOUND=1 foundation=1 kernels=1 solvers=1 engine=1 cuda=1 cublas=1 cusolver=1 cusparse=1 cufft=1 openmp=0 lapack=0 hdf5=0")
@@ -290,14 +325,19 @@ elseif(STEP STREQUAL "cuda_install")
     message(FATAL_ERROR "package_test: the CUDA installation reported:\n"
                         "${RUN_OUTPUT}")
   endif()
+  file(STRINGS "${WORK}/components-cuda/CMakeCache.txt" _dir REGEX "^IMCE_DIR:")
+  if(NOT _dir STREQUAL "IMCE_DIR:PATH=${_moved}/lib/cmake/IMCE")
+    message(FATAL_ERROR "package_test: the component request found ${_dir}")
+  endif()
   # A provider this build lacks is still refused by name.
   file(REMOVE_RECURSE "${WORK}/components-cuda")
   expect_failure("find_package of hdf5 from the CUDA installation"
     "IMCE was built without the component hdf5\\."
-    "${CMAKE_COMMAND}" -S "${SOURCE}/tests/package/components"
-    -B "${WORK}/components-cuda" -G Ninja "-DCMAKE_MAKE_PROGRAM=${MAKE}"
-    "-DCMAKE_CXX_COMPILER=${CXX}" "-DCMAKE_PREFIX_PATH=${_moved}"
-    "-DREQUEST=REQUIRED,COMPONENTS,cuda,hdf5")
+    "${CMAKE_COMMAND}" ${_probe} "-DREQUEST=REQUIRED,COMPONENTS,cuda,hdf5")
+  file(STRINGS "${WORK}/components-cuda/CMakeCache.txt" _dir REGEX "^IMCE_DIR:")
+  if(NOT _dir STREQUAL "IMCE_DIR:PATH=${_moved}/lib/cmake/IMCE")
+    message(FATAL_ERROR "package_test: the refused request found ${_dir}")
+  endif()
   run("configure the CUDA consumer" "${CMAKE_COMMAND}"
       -S "${SOURCE}/tests/package/consumer" -B "${WORK}/consumer-cuda" -G Ninja
       "-DCMAKE_MAKE_PROGRAM=${MAKE}" "-DCMAKE_CXX_COMPILER=${CXX}"
@@ -309,10 +349,21 @@ elseif(STEP STREQUAL "cuda_install")
   endif()
   run("build the CUDA consumer" "${CMAKE_COMMAND}" --build
       "${WORK}/consumer-cuda" -v)
+  # The executable's link command (the one line that writes it) names each
+  # CUDA library by its whole file name.
+  string(REPLACE "\n" ";" _lines "${RUN_OUTPUT}")
+  list(FILTER _lines INCLUDE REGEX " -o imce_package_consumer( |$)")
+  list(LENGTH _lines _count)
+  if(NOT _count EQUAL 1)
+    message(FATAL_ERROR "package_test: ${_count} link commands of the CUDA "
+                        "consumer:\n${RUN_OUTPUT}")
+  endif()
+  string(REGEX REPLACE "^\\[[0-9]+/[0-9]+\\] " "" _link "${_lines}")
+  link_names(_names "${_link}")
   foreach(_library IN ITEMS cudart cublas cusolver cusparse cufft)
-    if(NOT RUN_OUTPUT MATCHES "lib${_library}[._]")
-      message(FATAL_ERROR "package_test: the CUDA consumer's link does not "
-                          "name lib${_library}:\n${RUN_OUTPUT}")
+    if(NOT _library IN_LIST _names)
+      message(FATAL_ERROR "package_test: the CUDA consumer's link command does "
+                          "not name lib${_library}: ${_link}")
     endif()
   endforeach()
   run("run the CUDA consumer" "${WORK}/consumer-cuda/imce_package_consumer")

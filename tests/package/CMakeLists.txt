@@ -18,7 +18,8 @@
 #   imce.package.cuda_install     in a CUDA build tree only: an installation
 #                                 with the CUDA runtime and the four CUDA
 #                                 providers, its five components found, hdf5
-#                                 refused, a consumer linking them runs (A1)
+#                                 refused, a host consumer linking them runs
+#                                 (A1)
 #   imce.package.fftw             a build with the FFTW provider configures
 #                                 with a status line; its install fails with
 #                                 the reason and copies nothing
@@ -28,9 +29,10 @@
 #   imce.package.*_refused        the two baseline checks fail on a baseline
 #                                 entry the installation lacks (A2)
 #   imce.package.presets          the presets of cmake/package/presets.json
-#                                 are listed and configure (A2)
+#                                 are listed and each but imce-cuda
+#                                 configures (A2)
 #   imce.package.suppressions     the leak suppressions of the sanitizer
-#                                 presets hide only the locale entry; a
+#                                 presets are exactly the locale entry; a
 #                                 leaking fixture is still reported (A2)
 
 # The scratch directory lies below <build>/cmake/tests/fixtures, which
@@ -76,9 +78,10 @@ endforeach()
 # In a CUDA build tree: an installation with the CUDA runtime and the four
 # CUDA providers, its components and a consumer that links them (A1).
 if(IMCE_RUNTIME_CUDA)
+  string(REPLACE ";" "," _arch "${CMAKE_CUDA_ARCHITECTURES}")
   add_test(NAME imce.package.cuda_install
     COMMAND ${_step} "-DCUDA_HOST=${CMAKE_CUDA_HOST_COMPILER}"
-            "-DCUDA_ARCH=${CMAKE_CUDA_ARCHITECTURES}" -DSTEP=cuda_install
+            "-DCUDA_ARCH=${_arch}" -DSTEP=cuda_install
             -P "${_script}")
   set_tests_properties(imce.package.cuda_install PROPERTIES
     LABELS package RESOURCE_LOCK imce_package TIMEOUT 1800)
