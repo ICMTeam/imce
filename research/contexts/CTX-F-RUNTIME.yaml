@@ -16,7 +16,8 @@ outputs:
   - research/interfaces/runtime.json
 acceptance:
 - id: A1
-  text: The same ParallelFor/Reduce tests pass on CPU and on the RTX 3060.
+  text: The same ParallelFor/Reduce tests pass on CPU and on the GPU of the test host
+    (the CUDA toolkit cmake/toolchain.json pins), which the device records name.
 - id: A2
   text: Copies between spaces are explicit; an implicit host access to device memory
     fails a test.
