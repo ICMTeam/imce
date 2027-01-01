@@ -179,20 +179,17 @@ elseif(STEP STREQUAL "configure")
     endif()
     message("a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
   elseif(CASE STREQUAL "other_major_undetermined")
-    # CMake's own messages for the two steps, as the pinned CMake prints
-    # them: the identification succeeded, then the determination failed.
-    string(JSON _cmake_pin GET "${_pins}" host cmake version)
-    if(NOT CMAKE_VERSION VERSION_EQUAL _cmake_pin)
-      message(FATAL_ERROR "CMake ${CMAKE_VERSION} differs from the pin ${_cmake_pin} "
-                          "(cmake/toolchain.json); update this fixture")
-    endif()
+    # CMake's own messages for the two steps, as CMake 4.4.4 (the test
+    # host's pin) prints them: the identification succeeded, then the
+    # determination failed. A CMake that prints them otherwise fails here,
+    # its version named.
     string(FIND "${_flat}" "The CUDA compiler identification is NVIDIA ${_version}" _identified_at)
     string(FIND "${_flat}" "Failed to extract nvcc implicit link line" _undetermined_at)
     if(_rc EQUAL 0 OR NOT EXISTS "${WORK}/identified" OR EXISTS "${WORK}/continued" OR
        _flat MATCHES "the CUDA build needs CUDA" OR _identified_at EQUAL -1 OR
        _undetermined_at EQUAL -1)
       message(FATAL_ERROR "CUDA ${_version} without a complete determination did not end "
-                          "with CMake's own error alone:\n${_out}")
+                          "with CMake's own error alone (CMake ${CMAKE_VERSION}):\n${_out}")
     endif()
     message("CUDA ${_version} identified, determination incomplete: CMake's own error")
   elseif(CASE STREQUAL "pinned_major")

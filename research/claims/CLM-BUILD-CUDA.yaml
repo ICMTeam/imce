@@ -9,9 +9,9 @@ statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-rele
   sets, before any layer enables CUDA, CMAKE_CUDA_FLAGS to -Xcompiler=-include,cmake/cuda/imce_cuda12_glibc_compat.h
   followed by the user''s CUDA flags, so every CUDA compilation, CMake''s identification of
   the CUDA compiler included, has the header force-included; and names cmake/cuda/ImceCudaCheck.cmake
-  as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, which CMake (4.4.4, the pinned version) includes
-  once it has completed its determination of the CUDA compiler and before it tests it: the
-  first point at which IMCE code runs after that determination. Any value CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA
+  as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, which CMake (4.4.4 on the test host) includes once
+  it has completed its determination of the CUDA compiler and before it tests it: the first
+  point at which IMCE code runs after that determination. Any value CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA
   already has (a user''s cache entry or variable, even one naming ImceCudaCheck.cmake) is
   refused by name ("the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA itself"), not
   chained.
@@ -47,8 +47,11 @@ statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-rele
   passes the check and reaches CMake''s test of the compiler, with no IMCE diagnostic. imce.build.cuda.configure_other_major_undetermined
   uses the 13.3.73 fake without the implicit link line: CMake identifies it but cannot complete
   its determination, and the configuration fails before CMake tests the compiler without the
-  IMCE diagnostic; the test recognises CMake 4.4.4''s messages for both steps (the identification
-  and the failed determination) and fails, naming the pin, under another CMake. imce.build.cuda.configure_user_override
+  IMCE diagnostic; the test requires CMake''s messages for both steps as CMake 4.4.4 prints
+  them ("The CUDA compiler identification is NVIDIA 13.3.73", then "Failed to extract nvcc
+  implicit link line"); a CMake that prints them otherwise fails the test, which names its
+  version. The test host runs CMake 4.4.4; the CI runner''s CMake (4.5.1 in the last recorded
+  CI run) is shown by the CI run of the M1 layer end. imce.build.cuda.configure_user_override
   and _user_override_same show a user''s CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, naming another
   file or ImceCudaCheck.cmake itself, refused by name before the identification. imce.build.cuda.flags
   shows the CUDA flags set to the include alone, to the include followed by CUDAFLAGS, and
