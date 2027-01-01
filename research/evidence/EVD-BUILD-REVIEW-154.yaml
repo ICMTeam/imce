@@ -1,0 +1,48 @@
+kind: Evidence
+id: EVD-BUILD-REVIEW-154
+type: review
+by: codex
+verdict: fail
+commit: e46345058be009a2a455fa9e83d024ba0f32dae6
+command: tools/imce-os review CTX-BUILD --notes <notes> (codex exec, medium)
+recorded_at: '2027-01-01T06:12:39+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/review-e463450.md
+  sha256: 2eddcebb719c341feb27e784a340671d130f2261d25b74e5a28324a4a778cd69
+tested_inputs:
+  CMakeLists.txt: 6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9
+  CMakePresets.json: 4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7
+  cmake: d1808c50a49b6054755c74312c9fd71c6c7c50b0ec9873e57fd486a8f0317286
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  research/interfaces/build.json: 4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/cuda: 013cc7ba51c6a3edda1884534704991b25512307a25fbf654f7dc18f1a8d8cb8
+  cmake/presets: 9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8
+  cmake/tests: a5e5bd025bd037e4f57f6d04d742214af93d97a112aa71905da7aef0a02505a5
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
+supports:
+- CLM-BUILD-CHECKS
+- CLM-BUILD-FAST
+- CLM-BUILD-LAYERS
+- CLM-BUILD-NOTICE
+- CLM-BUILD-PRESETS
+- CLM-BUILD-CUDA
+claim_specs:
+  CLM-BUILD-CHECKS: babb792213bab48f054d37bd887379373b28bc78e01761a587410eb6fa3515b4
+  CLM-BUILD-FAST: 761d44afb4fa7b7c4811fcc8a85e7bfbd5f71bfbedd7c737f9357621904d8b0b
+  CLM-BUILD-LAYERS: a7ce770cbca5da75c7560a568a9f16154551531817d560cd758e1123d1dd2761
+  CLM-BUILD-NOTICE: 2096b3d10903985e679aecb69dcc0653bf8a418749b49fab0a24e78820318781
+  CLM-BUILD-PRESETS: e4fcbd8a497cd30bff70d4a8ae2301821b0a81aa7f311b1c5d5b9ed52483a890
+  CLM-BUILD-CUDA: b03b0ac8641e55144f72d2f452a6331af1a11bbf7e6d7be1539dd33306fd2052
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: f999cac6c3921dc65881fd533d64f1960e588b7bb4263c89bf2878ff5af50eb3
