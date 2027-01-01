@@ -21,6 +21,24 @@
 #include "imce/foundation/sparse/sparse_formats.h"
 #include "imce/kernels/algebra/substructuring.h"
 
+// The standalone LeakSanitizer and ThreadSanitizer runtimes define the
+// global allocation functions themselves, so a second definition does not
+// link: under them (Clang's leak_sanitizer and thread_sanitizer features,
+// GCC's __SANITIZE_THREAD__) this binary does not replace them, and what
+// needs the replacement is skipped with that reason. AddressSanitizer
+// allows the replacement.
+#if defined(__has_feature)
+#if __has_feature(leak_sanitizer) || __has_feature(thread_sanitizer)
+#define IMCE_DD_TEST_REPLACES_ALLOCATION 0
+#endif
+#endif
+#if !defined(IMCE_DD_TEST_REPLACES_ALLOCATION) && defined(__SANITIZE_THREAD__)
+#define IMCE_DD_TEST_REPLACES_ALLOCATION 0
+#endif
+#ifndef IMCE_DD_TEST_REPLACES_ALLOCATION
+#define IMCE_DD_TEST_REPLACES_ALLOCATION 1
+#endif
+
 namespace {
 
 std::atomic<bool> fail_allocations{false};
@@ -36,6 +54,7 @@ class FailingAllocations {
   ~FailingAllocations() { fail_allocations = false; }
 };
 
+#if IMCE_DD_TEST_REPLACES_ALLOCATION
 // Throws std::bad_alloc inside a FailingAllocations scope.
 void CountOrFail() {
   if (fail_allocations) {
@@ -75,9 +94,11 @@ void* AllocateAligned(std::size_t size, std::align_val_t alignment) {
 // Frees what Allocate() or AllocateAligned() took.
 // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
 void Release(void* memory) noexcept { std::free(memory); }
+#endif  // IMCE_DD_TEST_REPLACES_ALLOCATION
 
 }  // namespace
 
+#if IMCE_DD_TEST_REPLACES_ALLOCATION
 // Replacing the global allocation functions is what this test is about.
 // Every replaceable form of the global allocation functions (plain, array,
 // nothrow, sized and aligned), so that no allocation of the binary, the
@@ -158,6 +179,7 @@ void operator delete[](void* memory, std::align_val_t /*alignment*/,
                        const std::nothrow_t& /*tag*/) noexcept {
   Release(memory);
 }
+#endif  // IMCE_DD_TEST_REPLACES_ALLOCATION
 // NOLINTEND(misc-new-delete-overloads)
 
 namespace {
@@ -173,6 +195,10 @@ using imce::decomposition_test::Csr;
 using imce::decomposition_test::Entries;
 
 TEST(SubstructuringAllocation, AssembledReportsAFailedCopy) {
+#if !IMCE_DD_TEST_REPLACES_ALLOCATION
+  GTEST_SKIP() << "this sanitizer's runtime defines the global allocation "
+                  "functions, so the test cannot replace them";
+#endif
   // Two substructures [1] sharing unknown 0: A = [2].
   const Entries one{{{0, 0}, 1.0}};
   std::vector<Substructure> subs(2);

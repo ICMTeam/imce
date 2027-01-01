@@ -233,7 +233,9 @@ statement: 'kernels/algebra/decomposition (domain_decomposition.h, substructurin
   states; substructuring_allocation_test.cc replaces the global allocation functions in every
   form (plain, array, nothrow, sized and aligned) and, with every allocation made to fail,
   expects kAllocation from assembled(), then the same call to succeed once allocations succeed
-  again.'
+  again. Under the standalone LeakSanitizer and ThreadSanitizer, whose runtimes define the
+  global allocation functions, the binary does not replace them and the test is skipped with
+  that reason.'
 status: verified
 inputs:
 - kernels/algebra/decomposition
