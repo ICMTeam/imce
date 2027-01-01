@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Tests of the allocation-failure paths of Status, imce::ToString and the
 // checked integer operations (CTX-F-CORE A1), as status.h and result.h document
-// them. This test binary replaces the global operator new so that allocations
-// can be made to fail.
+// them. This test binary replaces the global operator new and delete (every
+// form, so each allocation and its release stay a pair, also under the
+// sanitizers) so that allocations can be made to fail.
 #include <gtest/gtest.h>
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
@@ -33,14 +35,19 @@ class FailingAllocations {
 
 }  // namespace
 
-// Replacing the global allocation functions is what this test is about; the
-// replacements use malloc and free as a pair.
-// NOLINTNEXTLINE(misc-new-delete-overloads)
-void* operator new(std::size_t size) {
+namespace {
+
+// Throws std::bad_alloc inside a FailingAllocations scope.
+void CountOrFail() {
   if (fail_allocations) {
     throw std::bad_alloc();
   }
-  // The replacement allocates with malloc, paired with free below.
+}
+
+// Takes `size` bytes from malloc, or throws std::bad_alloc.
+void* Allocate(std::size_t size) {
+  CountOrFail();
+  // Paired with free in Release().
   // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
   if (void* memory = std::malloc(size == 0 ? 1 : size)) {
     return memory;
@@ -48,15 +55,111 @@ void* operator new(std::size_t size) {
   throw std::bad_alloc();
 }
 
-// Frees what the replacement operator new took from malloc.
-// NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
-void operator delete(void* memory) noexcept { std::free(memory); }
-
-void operator delete(void* memory, std::size_t /*size*/) noexcept {
-  // Frees what the replacement operator new took from malloc.
+// Takes `size` bytes aligned to `alignment` from aligned_alloc (which
+// needs a multiple of the alignment), or throws std::bad_alloc.
+void* AllocateAligned(std::size_t size, std::align_val_t alignment) {
+  const auto align = static_cast<std::size_t>(alignment);
+  const std::size_t rounded =
+      size == 0 ? align : ((size + align - 1) / align) * align;
+  if (rounded < size) {
+    throw std::bad_alloc();
+  }
+  CountOrFail();
+  // Paired with free in Release().
   // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
-  std::free(memory);
+  if (void* memory = std::aligned_alloc(align, rounded)) {
+    return memory;
+  }
+  throw std::bad_alloc();
 }
+
+// Frees what Allocate() or AllocateAligned() took.
+// NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
+void Release(void* memory) noexcept { std::free(memory); }
+
+}  // namespace
+
+// Replacing the global allocation functions is what this test is about.
+// Every replaceable form of the global allocation functions (plain, array,
+// nothrow, sized and aligned), so that no allocation of the binary, the
+// standard library's and the sanitizer runtimes' included, takes memory from
+// one allocator and returns it to another.
+// NOLINTBEGIN(misc-new-delete-overloads)
+void* operator new(std::size_t size) { return Allocate(size); }
+void* operator new[](std::size_t size) { return Allocate(size); }
+void* operator new(std::size_t size, const std::nothrow_t& /*tag*/) noexcept {
+  try {
+    return Allocate(size);
+  } catch (const std::bad_alloc&) {
+    return nullptr;
+  }
+}
+void* operator new[](std::size_t size, const std::nothrow_t& /*tag*/) noexcept {
+  try {
+    return Allocate(size);
+  } catch (const std::bad_alloc&) {
+    return nullptr;
+  }
+}
+void* operator new(std::size_t size, std::align_val_t alignment) {
+  return AllocateAligned(size, alignment);
+}
+void* operator new[](std::size_t size, std::align_val_t alignment) {
+  return AllocateAligned(size, alignment);
+}
+void* operator new(std::size_t size, std::align_val_t alignment,
+                   const std::nothrow_t& /*tag*/) noexcept {
+  try {
+    return AllocateAligned(size, alignment);
+  } catch (const std::bad_alloc&) {
+    return nullptr;
+  }
+}
+void* operator new[](std::size_t size, std::align_val_t alignment,
+                     const std::nothrow_t& /*tag*/) noexcept {
+  try {
+    return AllocateAligned(size, alignment);
+  } catch (const std::bad_alloc&) {
+    return nullptr;
+  }
+}
+void operator delete(void* memory) noexcept { Release(memory); }
+void operator delete[](void* memory) noexcept { Release(memory); }
+void operator delete(void* memory, std::size_t /*size*/) noexcept {
+  Release(memory);
+}
+void operator delete[](void* memory, std::size_t /*size*/) noexcept {
+  Release(memory);
+}
+void operator delete(void* memory, const std::nothrow_t& /*tag*/) noexcept {
+  Release(memory);
+}
+void operator delete[](void* memory, const std::nothrow_t& /*tag*/) noexcept {
+  Release(memory);
+}
+void operator delete(void* memory, std::align_val_t /*alignment*/) noexcept {
+  Release(memory);
+}
+void operator delete[](void* memory, std::align_val_t /*alignment*/) noexcept {
+  Release(memory);
+}
+void operator delete(void* memory, std::size_t /*size*/,
+                     std::align_val_t /*alignment*/) noexcept {
+  Release(memory);
+}
+void operator delete[](void* memory, std::size_t /*size*/,
+                       std::align_val_t /*alignment*/) noexcept {
+  Release(memory);
+}
+void operator delete(void* memory, std::align_val_t /*alignment*/,
+                     const std::nothrow_t& /*tag*/) noexcept {
+  Release(memory);
+}
+void operator delete[](void* memory, std::align_val_t /*alignment*/,
+                       const std::nothrow_t& /*tag*/) noexcept {
+  Release(memory);
+}
+// NOLINTEND(misc-new-delete-overloads)
 
 namespace {
 
