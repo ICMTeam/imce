@@ -1,0 +1,81 @@
+kind: Evidence
+id: EVD-ARCH-TESTS-GCC-DEBUG-25
+type: test
+by: claude
+verdict: pass
+commit: 9b86a47ae5f4ca78a9b91752241897a1809fd29a
+command: 'rm -rf build/gcc-debug && TIMEFORMAT=''IMCE CPU total elapsed: %3R seconds''
+  && time { cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake
+  --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug -j 16; }'
+recorded_at: '2027-01-01T20:32:53+00:00'
+sources:
+- path: .imce-evidence/CTX-ARCH-TESTS/evd-arch-tests-gcc-debug-25-01020419
+  sha256: 21051c24514342a7986e4b9b94d5a57ac392ecabd49e5d5bb83624266a1166e5
+  size: 148620
+  excerpt: '488/492 Test #613: imce.package.suppressions ......................................................   Passed    0.73
+    sec
+
+    489/492 Test #614: imce.package.headers_refused ...................................................   Passed    0.04
+    sec
+
+    490/492 Test #615: imce.package.symbols_refused ...................................................   Passed    0.47
+    sec
+
+    491/492 Test #289: imce.kernels.estimate.spacetime.reference ......................................   Passed  218.95
+    sec
+
+    492/492 Test #235: imce.kernels.algebra.krylov.existing_cg ........................................   Passed  727.67
+    sec
+
+    100% tests passed out of 492
+
+    Label Time Summary:
+
+    architecture    = 171.27 sec*proc (30 tests)
+
+    build           =  63.66 sec*proc (83 tests)
+
+    capabilities    =  14.73 sec*proc (3 tests)
+
+    engine          = 331.22 sec*proc (32 tests)
+
+    foundation      = 386.65 sec*proc (143 tests)
+
+    kernels         = 2796.03 sec*proc (140 tests)
+
+    package         =  63.58 sec*proc (12 tests)
+
+    policy          =  63.66 sec*proc (83 tests)
+
+    solvers         = 118.22 sec*proc (13 tests)
+
+    Total Test time (real) = 751.96 sec
+
+    IMCE CPU total elapsed: 794.671 seconds
+
+    == imce-os remote 9c2c62d5a8481d1157f66a3ac005f47b exit 0
+
+    == imce-os remote: exit status 0, inputs digest bd45e8d164ff9cc0ef4a546f86621ea2d4aab7f2d258a039d60958f73a411cd0
+    on the host before and after'
+tested_inputs:
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
+  CMakeLists.txt: 6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9
+  CMakePresets.json: 4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7
+  cmake: 1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
+supports:
+- CLM-ARCH-CI
+- CLM-ARCH-CONSUMERS
+- CLM-ARCH-INCLUDES
+claim_specs:
+  CLM-ARCH-CI: 79acf2a1beaeb37d8de4bd2fa24e1c2ab71b2dd9c91b17fdbf6b56991f02521c
+  CLM-ARCH-CONSUMERS: 97d89952d1df5d59b053b4424ee859228f2b3438ecdfbf661b2bd4326907d9d3
+  CLM-ARCH-INCLUDES: f9a27cc946ee494d378bac1d5985e31625152e83509df53af2224162f0b07906
+config: gcc-15
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+subject: 3ce2dcbfead40b7dc4c5f2eccb5cd4c3eba30d4abf9b1e97de511173e9485b44

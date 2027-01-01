@@ -1,0 +1,77 @@
+kind: Evidence
+id: EVD-EXEC-GCC-DEBUG-10
+type: test
+by: claude
+verdict: pass
+commit: 9b86a47ae5f4ca78a9b91752241897a1809fd29a
+command: 'rm -rf build/gcc-debug && TIMEFORMAT=''IMCE CPU total elapsed: %3R seconds''
+  && time { cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake
+  --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug -j 16; }'
+recorded_at: '2027-01-01T20:32:58+00:00'
+sources:
+- path: .imce-evidence/CTX-ARCH-TESTS/evd-arch-tests-gcc-debug-25-01020419
+  sha256: 21051c24514342a7986e4b9b94d5a57ac392ecabd49e5d5bb83624266a1166e5
+  size: 148620
+  excerpt: '488/492 Test #613: imce.package.suppressions ......................................................   Passed    0.73
+    sec
+
+    489/492 Test #614: imce.package.headers_refused ...................................................   Passed    0.04
+    sec
+
+    490/492 Test #615: imce.package.symbols_refused ...................................................   Passed    0.47
+    sec
+
+    491/492 Test #289: imce.kernels.estimate.spacetime.reference ......................................   Passed  218.95
+    sec
+
+    492/492 Test #235: imce.kernels.algebra.krylov.existing_cg ........................................   Passed  727.67
+    sec
+
+    100% tests passed out of 492
+
+    Label Time Summary:
+
+    architecture    = 171.27 sec*proc (30 tests)
+
+    build           =  63.66 sec*proc (83 tests)
+
+    capabilities    =  14.73 sec*proc (3 tests)
+
+    engine          = 331.22 sec*proc (32 tests)
+
+    foundation      = 386.65 sec*proc (143 tests)
+
+    kernels         = 2796.03 sec*proc (140 tests)
+
+    package         =  63.58 sec*proc (12 tests)
+
+    policy          =  63.66 sec*proc (83 tests)
+
+    solvers         = 118.22 sec*proc (13 tests)
+
+    Total Test time (real) = 751.96 sec
+
+    IMCE CPU total elapsed: 794.671 seconds
+
+    == imce-os remote 9c2c62d5a8481d1157f66a3ac005f47b exit 0
+
+    == imce-os remote: exit status 0, inputs digest bd45e8d164ff9cc0ef4a546f86621ea2d4aab7f2d258a039d60958f73a411cd0
+    on the host before and after'
+tested_inputs:
+  docs/OS.md: f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be
+  docs/decisions/0012-hybrid-execution.md: 17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae
+  foundation/prototypes/adr0012: 658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82
+  research/interfaces/execution.json: f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af
+  foundation: fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb
+supports:
+- CLM-EXEC-ADR
+- CLM-EXEC-INTERFACE
+- CLM-EXEC-PROTOTYPE
+claim_specs:
+  CLM-EXEC-ADR: d02227136b569c3b4a34cd942b1361123dbf79ff9ca2f775af6615cb747e7e69
+  CLM-EXEC-INTERFACE: 9047af259afafb05329d42232810948ad0389c6cceb7df6c95e4031e29e4d44f
+  CLM-EXEC-PROTOTYPE: ce31705f3af4604989443227920aea6b5f95f247b5b87fd124638e2b899c2c7e
+config: gcc-15
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+subject: f2f85691aaef6865d704f65abd80c66c0d199c1b44555f9064434a863930b285
