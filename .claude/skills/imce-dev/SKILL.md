@@ -212,8 +212,11 @@ If a CTX-ID is given in the arguments, take that node instead.
    earlier node's aggregate tests (for example the full build) and record
    them with `--tested <the earlier output>`: `glue` requires it.
    Record failures as `--verdict fail`. Never write evidence files by hand.
-5. For device evidence, run on the RTX 3060. Record `nvidia-smi`, the
-   toolchain, the command and the commit. CI runs only at milestones
+5. For device evidence, run on the remote test host with `tools/imce-os
+   remote run --device` (an idle GPU, the pinned CUDA toolkit); the log
+   header records the GPU, its driver, the toolchain, the command and the
+   commit. Never name a GPU model in a test; the claim names the recorded
+   device. CI runs only at milestones
    (`docs/OS.md` section 3): pushing a node branch runs nothing. For a CI
    result that a claim needs before the pull request, push, then start
    the workflow by hand (`gh workflow run <workflow> --ref <branch>`), and

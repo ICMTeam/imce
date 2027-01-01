@@ -320,7 +320,8 @@ def cmd_remote(args: argparse.Namespace) -> int:
     """Runs one command on the remote test host at HEAD; exits with its status."""
     from . import remote
     return remote.run(Path(args.root).resolve(), args.cmd, args.log, args.tested or [],
-                      begin=args.begin, echo=not args.quiet)
+                      begin=args.begin, echo=not args.quiet, device=args.device,
+                      configure=args.configure_env or [])
 
 
 def cmd_log(args: argparse.Namespace) -> int:
@@ -434,6 +435,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--begin", help="digest from run begin; refused unless the tested "
                                    "inputs still digest to it")
     p.add_argument("--quiet", action="store_true", help="do not echo the output")
+    p.add_argument("--device", action="store_true",
+                   help="run through the host's GPU wrapper on an idle GPU")
+    p.add_argument("--configure-env", action="append", metavar="NAME=VALUE",
+                   help="export CFLAGS, CXXFLAGS, CUDAFLAGS or LDFLAGS for a --fresh "
+                        "configure (repeat)")
     p.set_defaults(func=cmd_remote)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")

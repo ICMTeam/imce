@@ -56,9 +56,43 @@ host-specific is committed:
                        default ``~/.cache/imce/dependencies`` there)
     IMCE_DEPENDENCY_CACHE  the local cache copied from (default
                        ``~/.cache/imce/dependencies``)
+    IMCE_REMOTE_PINS   repository path of the pinned tool versions
+                       (default ``cmake/toolchain.json``)
+    IMCE_REMOTE_DEVICE_WRAPPER  the host's GPU wrapper (``--device`` only)
+    IMCE_REMOTE_GPU    the GPU index of device runs (default: an idle one)
+    IMCE_REMOTE_GPU_FREE_MIB  memory in use below which a GPU counts as
+                       idle (default 512)
 
-Device runs are outside the runner for now: the host's driver supports
-CUDA 12 only, which cannot compile the tree with GCC 15.
+Three options shape a run (M1 layer-end change, 2027-01-01):
+
+``--configure-env NAME=VALUE`` (repeat) exports ``CFLAGS``, ``CXXFLAGS``,
+``CUDAFLAGS`` or ``LDFLAGS`` for the command, for example
+``CXXFLAGS=-march=x86-64-v3`` to reproduce the CI image's instruction set.
+CMake reads these variables only when it creates a cache, so the command
+must configure with ``--fresh``; the runner refuses it otherwise. The
+header names every such variable. The command recorded is the command as
+given; the ``--config`` of the record names the flags (for example
+``gcc-release-x86-64-v3``).
+
+Pinned tool versions: the file ``cmake/toolchain.json`` at the commit run
+(``IMCE_REMOTE_PINS`` names another repository path) maps each tool to its
+pinned version, under ``host`` for every run and under ``device`` for
+device runs. On the host, before the command, the ``--version`` output of
+every pinned tool the run uses must contain its pinned version as a whole
+token (no digit or ``.`` next to it); a missing tool or another version is
+a runner failure (exit 255), so no record carries a toolchain other than
+the pinned one.
+
+``--device`` runs the command, the version probes and ``nvidia-smi``
+through the host's GPU wrapper (``IMCE_REMOTE_DEVICE_WRAPPER``, an
+absolute path on the host, never written to the log), which makes the
+pinned CUDA toolkit, the device nodes and the driver libraries visible.
+The GPU is ``IMCE_REMOTE_GPU`` when set (an index); otherwise the runner
+takes the first GPU that is idle in three samples one second apart
+(utilisation 0 % and at most ``IMCE_REMOTE_GPU_FREE_MIB``, default 512,
+MiB of memory in use) and fails (exit 255) when none is, so another user's
+job is never shared. ``CUDA_VISIBLE_DEVICES`` is set to it and the header
+names the GPU's index, name and driver.
 
 In the local log the remote root is written ``<remote>``, so record
 excerpts carry no remote path.
@@ -66,6 +100,7 @@ excerpts carry no remote path.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
@@ -79,7 +114,16 @@ from . import model, ops, queue
 
 CONFIG_FILE = ".imce/remote.env"
 KEYS = ("IMCE_REMOTE_HOST", "IMCE_REMOTE_ROOT", "IMCE_REMOTE_PATH", "IMCE_REMOTE_JOBS",
-        "IMCE_REMOTE_SSH", "IMCE_REMOTE_OS", "IMCE_REMOTE_CACHE", "IMCE_DEPENDENCY_CACHE")
+        "IMCE_REMOTE_SSH", "IMCE_REMOTE_OS", "IMCE_REMOTE_CACHE", "IMCE_DEPENDENCY_CACHE",
+        "IMCE_REMOTE_PINS", "IMCE_REMOTE_DEVICE_WRAPPER", "IMCE_REMOTE_GPU",
+        "IMCE_REMOTE_GPU_FREE_MIB")
+PINS = "cmake/toolchain.json"
+# Variables --configure-env may set: CMake reads them when it creates a cache.
+CONFIGURE_ENV = ("CFLAGS", "CXXFLAGS", "CUDAFLAGS", "LDFLAGS")
+_TOOL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+._-]{0,63}$")
+_VERSION = re.compile(r"^[0-9]+(?:\.[0-9]+){1,3}$")
+# A value --configure-env passes: compiler flags, no shell syntax.
+_FLAGS = re.compile(r"^[A-Za-z0-9 =,._:/+-]{0,1024}$")
 REF = "refs/imce/run-"
 RUNNER_FAILURE = 255
 _HOST = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._@-]{0,127}$")
@@ -127,6 +171,20 @@ def settings(root: Path, env: dict[str, str] | None = None) -> dict[str, str]:
         raise StateError("IMCE_REMOTE_CACHE: an absolute directory on the host")
     found.setdefault("IMCE_DEPENDENCY_CACHE",
                      str(Path.home() / ".cache" / "imce" / "dependencies"))
+    wrapper = found.get("IMCE_REMOTE_DEVICE_WRAPPER", "")
+    if wrapper and not _REMOTE_PATH.fullmatch(wrapper):
+        raise StateError("IMCE_REMOTE_DEVICE_WRAPPER: an absolute path on the host")
+    gpu = found.get("IMCE_REMOTE_GPU", "")
+    if gpu and not re.fullmatch(r"[0-9]{1,2}", gpu):
+        raise StateError("IMCE_REMOTE_GPU: a GPU index")
+    free = found.get("IMCE_REMOTE_GPU_FREE_MIB", "")
+    if free and not re.fullmatch(r"[0-9]{1,6}", free):
+        raise StateError("IMCE_REMOTE_GPU_FREE_MIB: a number of MiB")
+    pins = found.get("IMCE_REMOTE_PINS", PINS)
+    if model._bad_path(pins):
+        raise StateError("IMCE_REMOTE_PINS: a repository path in normal form")
+    found["IMCE_REMOTE_PINS"] = pins
+    found.setdefault("IMCE_REMOTE_GPU_FREE_MIB", "512")
     found.setdefault("IMCE_REMOTE_SSH", "ssh")
     found.setdefault("IMCE_REMOTE_OS", "python3 tools/imce-os --root .")
     return found
@@ -158,8 +216,56 @@ def check_clean(root: Path, tested: list[str]) -> str:
     return head.stdout.strip()
 
 
+def pins(root: Path, commit: str, path: str, device: bool) -> list[tuple[str, str]]:
+    """The pinned ``(tool, version)`` pairs a run checks, read from ``path``
+    at ``commit``: every ``host`` entry, and the ``device`` entries for a
+    device run. Refuses a missing or malformed file."""
+    shown = subprocess.run(["git", "-C", str(root), "show", f"{commit}:{path}"],
+                           capture_output=True)
+    if shown.returncode:
+        raise StateError(f"{path}: no pinned tool versions at {commit[:12]}")
+    try:
+        data = json.loads(shown.stdout.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise StateError(f"{path}: not JSON ({error})") from None
+    out: list[tuple[str, str]] = []
+    for part in ("host", "device") if device else ("host",):
+        table = data.get(part) if isinstance(data, dict) else None
+        if not isinstance(table, dict) or not table:
+            raise StateError(f"{path}: {part!r} must map each tool to its pinned version")
+        for tool, version in table.items():
+            if not (isinstance(tool, str) and _TOOL.fullmatch(tool)
+                    and isinstance(version, str) and _VERSION.fullmatch(version)):
+                raise StateError(f"{path}: {part}.{tool}: a tool name and a version such as "
+                                 "'15.2.0'")
+            out.append((tool, version))
+    return out
+
+
+def configure_env(command: str, assignments: list[str]) -> list[tuple[str, str]]:
+    """Checks the ``--configure-env`` assignments; the command must
+    configure with ``--fresh`` so CMake reads them."""
+    out: list[tuple[str, str]] = []
+    for item in assignments:
+        name, sep, value = item.partition("=")
+        if not sep or name not in CONFIGURE_ENV:
+            raise StateError(f"--configure-env {item!r}: NAME=VALUE with NAME one of "
+                             + ", ".join(CONFIGURE_ENV))
+        if not _FLAGS.fullmatch(value):
+            raise StateError(f"--configure-env {item!r}: compiler flags only (letters, digits, "
+                             "space and = , . _ : / + -)")
+        if name in dict(out):
+            raise StateError(f"--configure-env {name}: given twice")
+        out.append((name, value))
+    if out and "--fresh" not in shlex.split(command):
+        raise StateError("--configure-env: CMake reads these variables only when it creates a "
+                         "cache; configure with --fresh in the command")
+    return out
+
+
 def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[str],
-                digest: str, token: str) -> str:
+                digest: str, token: str, pinned: list[tuple[str, str]] = (),
+                envs: list[tuple[str, str]] = (), device: bool = False) -> str:
     """The script the host runs under its lock: check out ``commit`` clean,
     install the staged archives, write the header, compare the digest, run
     ``command``, compare the digest again, close with the token line."""
@@ -199,6 +305,35 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
         j = conf["IMCE_REMOTE_JOBS"]
         lines.append(f"export CMAKE_BUILD_PARALLEL_LEVEL={j} CTEST_PARALLEL_LEVEL={j} "
                      f"IMCE_TIDY_JOBS={j}")
+    wrap = ""
+    if device:
+        wrap = q(conf["IMCE_REMOTE_DEVICE_WRAPPER"]) + " "
+        lines += [
+            f"[ -x {wrap.strip()} ] || fail 'no GPU wrapper on the host'",
+        ]
+        if conf.get("IMCE_REMOTE_GPU"):
+            lines.append(f"gpu={q(conf['IMCE_REMOTE_GPU'])}")
+        else:
+            # Idle in three samples a second apart: 0 % and little memory in use.
+            free = conf["IMCE_REMOTE_GPU_FREE_MIB"]
+            lines += [
+                "idle=''",
+                "for s in 1 2 3; do",
+                f"  now=$({wrap}nvidia-smi --query-gpu=index,utilization.gpu,memory.used "
+                "--format=csv,noheader,nounits 2>/dev/null | "
+                f"awk -F', *' '$2 == 0 && $3 <= {free} {{print $1}}' | sort -n) || "
+                "fail 'nvidia-smi failed'",
+                '  if [ $s = 1 ]; then idle=$now; else idle=$(printf \'%s\\n\' "$idle" | '
+                'grep -Fxf <(printf \'%s\\n\' "$now") || true); fi',
+                "  [ $s = 3 ] || sleep 1",
+                "done",
+                "gpu=$(printf '%s\\n' \"$idle\" | grep -m1 . || true)",
+                "[ -n \"$gpu\" ] || fail 'no idle GPU (utilisation 0 % and at most "
+                f"{free} MiB in use in three samples); try again later'",
+            ]
+        lines.append("export CUDA_VISIBLE_DEVICES=$gpu")
+    for name, value in envs:
+        lines.append(f"export {name}={q(value)}")
     lines += [
         "echo '== imce-os remote run'",
         'echo "host: $(hostname)"',
@@ -209,15 +344,37 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
         "  command -v \"$t\" >/dev/null 2>&1 && echo \"$t: $(\"$t\" --version 2>&1 | head -n 1)\"",
         "done",
         "command -v nvcc >/dev/null 2>&1 && echo \"nvcc: $(nvcc --version 2>&1 | tail -n 1)\"",
-        "command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=index,name,"
-        "driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'",
+    ]
+    if device:
+        lines += [
+            f"echo \"device: GPU $gpu: $({wrap}nvidia-smi -i \"$gpu\" --query-gpu=index,name,"
+            "driver_version --format=csv,noheader 2>&1)\"",
+            f"echo \"nvcc (device): $({wrap}nvcc --version 2>&1 | grep -m1 release)\"",
+        ]
+    else:
+        lines.append("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=index,"
+                     "name,driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'")
+    for name, value in envs:
+        lines.append(f"echo {q(f'configure environment: {name}={value}')}")
+    for tool, version in pinned:
+        # The pinned version as a whole token of the tool's --version output.
+        pattern = "(^|[^0-9.])" + re.escape(version) + "([^0-9.]|$)"
+        lines += [
+            f"v=$({wrap}{q(tool)} --version 2>&1 </dev/null 9>&-) || "
+            f"fail {q(f'pinned tool {tool} is missing or failed on the host')}",
+            f"printf '%s\\n' \"$v\" | grep -Eq {q(pattern)} || "
+            f"fail {q(f'{tool} on the host is not the pinned version {version}: ')}"
+            "\"$(printf '%s\\n' \"$v\" | head -n 1)\"",
+            f"echo {q(f'pinned: {tool} {version}')}",
+        ]
+    lines += [
         f"d=$({begin} 2>&1 9>&-)",
         f"[ \"$d\" = {digest} ] || fail \"the host's inputs digest differs from the local "
         f"tree's {digest}: $d\"",
         f"echo 'inputs digest: {digest}'",
         f"echo {q('command: ' + command)}",
         "echo '== command output'",
-        f"bash -c {q(command)} 9>&- </dev/null",
+        f"{wrap}bash -c {q(command)} 9>&- </dev/null",
         "rc=$?",
         "echo",
         f"d=$({begin} 2>&1 9>&-)",
@@ -230,13 +387,19 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
 
 
 def run(root: Path, command: str, log: str, tested: list[str], begin: str | None = None,
-        env: dict[str, str] | None = None, echo: bool = True) -> int:
+        env: dict[str, str] | None = None, echo: bool = True, device: bool = False,
+        configure: list[str] | None = None) -> int:
     """Runs ``command`` on the test host at HEAD; returns its exit status,
     or 255 when the runner failed before, around or after it."""
     if not isinstance(command, str) or not command.strip():
         raise StateError("--cmd: the command to run")
     conf = settings(root, env)
+    if device and not conf.get("IMCE_REMOTE_DEVICE_WRAPPER"):
+        raise StateError("--device: set IMCE_REMOTE_DEVICE_WRAPPER (the host's GPU wrapper) in "
+                         f"the environment or {CONFIG_FILE}")
+    envs = configure_env(command, list(configure or []))
     commit = check_clean(root, tested)
+    pinned = pins(root, commit, conf["IMCE_REMOTE_PINS"], device)
     digest = ops.inputs_digest(model.load(root), tested)
     if begin is not None and begin != digest:
         raise StateError(f"--begin {begin}: the tested inputs now digest to {digest}; take "
@@ -294,7 +457,8 @@ def run(root: Path, command: str, log: str, tested: list[str], begin: str | None
         try:
             proc = subprocess.Popen(
                 [*ssh, host, "bash -c " + q(_run_script(conf, commit, command, tested,
-                                                        digest, token))],
+                                                        digest, token, pinned, envs,
+                                                        device))],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
         except OSError as error:
             return failure("the run could not start", str(error))

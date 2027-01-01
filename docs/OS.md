@@ -449,11 +449,21 @@ records and the identical-command rule for resolving a failure stay as
 they are, and nothing is re-taken. Commit records before the next remote
 run, because the host computes the digest from `HEAD`. Settings come from
 the environment or the untracked `.imce/remote.env` (`IMCE_REMOTE_HOST`,
-`IMCE_REMOTE_ROOT`, `IMCE_REMOTE_PATH`, `IMCE_REMOTE_JOBS`). Nothing
-host-specific is committed, and the log writes the remote root as
-`<remote>`. A claim taken this way names the environment of its evidence
-(for example "on the remote test host"). Device runs are outside the remote
-runner for now and stay on the local GPU, one node's device tests at a time.
+`IMCE_REMOTE_ROOT`, `IMCE_REMOTE_PATH`, `IMCE_REMOTE_JOBS`, and for device
+runs `IMCE_REMOTE_DEVICE_WRAPPER`). Nothing host-specific is committed, and
+the log writes the remote root as `<remote>`. Before the command the runner
+checks that every tool pinned in `cmake/toolchain.json` at that commit
+(`host`, and `device` for a device run) reports its pinned version, and
+fails (exit 255) otherwise, so no record carries another toolchain. A run
+that must reproduce other compiler flags (the CI image's
+`-march=x86-64-v3`) passes them with `--configure-env CXXFLAGS=…` to a
+command that configures with `--fresh`; the header names them and the
+record's `--config` says so. Device runs also execute on the test host
+(M1 layer-end change): `remote run --device` runs the command inside the
+host's GPU wrapper on one GPU that is idle (or `IMCE_REMOTE_GPU`) and
+refuses to share a busy one; the header names the GPU and its driver. A
+claim taken this way names the environment of its evidence (for example
+"on the remote test host", and for device evidence the recorded GPU).
 
 **Builds and tests run one at a time** on the machine. Sessions may write
 code in parallel, but with more than one lane a session does not run a
