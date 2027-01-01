@@ -13,3 +13,7 @@
 {"commit": "0e2482c6684a206ed0c221f65e79d986f795f19e", "context": "CTX-PORTMAP", "event": "evidence:fail", "note": "EVD-PORTMAP-CHECK-13 test by claude", "time": "2027-01-01T14:15:51+00:00"}
 {"commit": "99611594b5bbba6519b8da17a182b95aeb8fe149", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-REVIEW-13 review by codex", "time": "2027-01-01T14:17:49+00:00"}
 {"commit": "61e21ac9b4982cb86fb227d31ed239f594aef8c9", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-CHECK-14 test by claude", "time": "2027-01-01T14:26:22+00:00"}
+{"commit": "a95ef6cf98791d82b2c261311056bbcb6c12cb6f", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-MAP", "time": "2027-01-01T14:26:31+00:00"}
+{"commit": "a95ef6cf98791d82b2c261311056bbcb6c12cb6f", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-MDECPP", "time": "2027-01-01T14:26:32+00:00"}
+{"commit": "a95ef6cf98791d82b2c261311056bbcb6c12cb6f", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-NOTICE", "time": "2027-01-01T14:26:32+00:00"}
+{"commit": "a95ef6cf98791d82b2c261311056bbcb6c12cb6f", "context": "CTX-PORTMAP", "event": "glue", "manifest_hash": "92f5ae6c2a1a902cd0a01f95ad332ca2586db987f04f6738e11889d43ea9b900", "time": "2027-01-01T14:26:41+00:00"}

@@ -21,14 +21,14 @@ inputs:
 - docs/architecture/modules.csv
 - docs/references.lock
 evidence:
-- EVD-PORTMAP-CHECK-12
-- EVD-PORTMAP-REVIEW-12
+- EVD-PORTMAP-CHECK-14
+- EVD-PORTMAP-REVIEW-13
 input_hashes:
-  claim: ba2f2792a19b720b52fba3a555043bceae5f33747e070da0e054471e23a88455
+  claim: 6be5f720f16ee6031289f9ea307ec4e4c175cc2278cb1549041240c5bd94e4fb
   NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
-  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/architecture/modules.csv: 00061c2de27b106cf68eeb618c9f4ce6bdd2ee9d9dda6ff949f868d197ef438c
   docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
   docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
-sealed_at: '2026-12-22T23:00:27+00:00'
-sealed_commit: 9c9aeaa93afa828f702406c9124936316edd0d2d
+sealed_at: '2027-01-01T14:26:31+00:00'
+sealed_commit: a95ef6cf98791d82b2c261311056bbcb6c12cb6f
