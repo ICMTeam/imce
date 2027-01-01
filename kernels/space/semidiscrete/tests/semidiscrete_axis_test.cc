@@ -135,11 +135,6 @@ TEST(SemidiscreteOnAGridAxis, GivesTheBitsOfTheUniformMeshOverloads) {
 
 TEST(SemidiscreteOnAGridAxis, RefusesBeforeWork) {
   const auto a = [](double&) { return 1.0; };
-  const auto expect = [](const Status& status, ErrorCode code,
-                         std::string_view message) {
-    EXPECT_EQ(status.code(), code) << message;
-    EXPECT_EQ(status.message(), message);
-  };
   const GridAxis empty;
   const std::vector<double> nodes = {0.0, 0.25, 0.5, 1.0};
   Result<GridAxis> graded = MakeAxis(std::span<const double>(nodes));
@@ -158,6 +153,8 @@ TEST(SemidiscreteOnAGridAxis, RefusesBeforeWork) {
   // The vectors have the wrong sizes, so the axis checks come first.
   std::vector<double> d = Sized(5, 7.0);
   std::vector<double> o = Sized(5, 7.0);
+  std::vector<double> d7 = Sized(7, 7.0);
+  std::vector<double> o6 = Sized(6, 7.0);
   // Nonzero counters: a refusal leaves all seven as they were.
   SpaceWork work;
   work.coefficient_evaluations = 1;
@@ -168,6 +165,22 @@ TEST(SemidiscreteOnAGridAxis, RefusesBeforeWork) {
   work.elliptic_solves = 6;
   work.failed_elliptic_solves = 7;
   const SpaceWork before = work;
+  // After each call: the status, and every vector and counter unchanged.
+  const auto unchanged = [&](std::string_view call) {
+    SCOPED_TRACE(call);
+    for (const std::vector<double>* v : {&d, &o, &d7, &o6}) {
+      for (const double x : *v) {
+        EXPECT_EQ(x, 7.0);
+      }
+    }
+    ExpectSameWork(work, before);
+  };
+  const auto expect = [&](const Status& status, ErrorCode code,
+                          std::string_view message) {
+    EXPECT_EQ(status.code(), code) << message;
+    EXPECT_EQ(status.message(), message);
+    unchanged(message);
+  };
   expect(AssembleDiffusionOperator(empty, a, {}, ViewOf(d), ViewOf(o), work),
          ErrorCode::kInvalidArgument, "the axis has no cells");
   expect(AssembleControlVolumeAverages(empty, a, {}, ViewOf(d), work),
@@ -193,19 +206,13 @@ TEST(SemidiscreteOnAGridAxis, RefusesBeforeWork) {
   EXPECT_EQ(AssembleDiffusionOperator(*eight, a, {}, ViewOf(d), ViewOf(o), work)
                 .code(),
             ErrorCode::kShape);
-  std::vector<double> d7 = Sized(7, 7.0);
-  std::vector<double> o6 = Sized(6, 7.0);
+  unchanged("kShape");
   EXPECT_EQ(
       AssembleDiffusionOperator(*eight, a, {}, ViewOf(d7, MemorySpace::kDevice),
                                 ViewOf(o6), work)
           .code(),
       ErrorCode::kMemoryAccess);
-  for (const std::vector<double>* v : {&d, &o, &d7, &o6}) {
-    for (const double x : *v) {
-      EXPECT_EQ(x, 7.0);
-    }
-  }
-  ExpectSameWork(work, before);
+  unchanged("kMemoryAccess");
 }
 
 }  // namespace
