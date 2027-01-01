@@ -25,6 +25,9 @@
 #                                 entry the installation lacks (A2)
 #   imce.package.presets          the presets of cmake/package/presets.json
 #                                 are listed and configure (A2)
+#   imce.package.suppressions     the leak suppressions of the sanitizer
+#                                 presets hide only the locale entry; a
+#                                 leaking fixture is still reported (A2)
 
 # The scratch directory lies below <build>/cmake/tests/fixtures, which
 # imce.build.layering does not search: the nested trees and the preset view
@@ -45,7 +48,8 @@ set(_step
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/package_test.cmake")
 
 foreach(_name IN ITEMS install old_route find_package subdirectory components
-                       fftw headers symbols presets)
+                       fftw headers symbols presets
+                       suppressions)
   add_test(NAME "imce.package.${_name}"
     COMMAND ${_step} "-DSTEP=${_name}" -P "${_script}")
 endforeach()
@@ -74,7 +78,8 @@ foreach(_name IN LISTS _needs_prefix)
     FIXTURES_REQUIRED imce_package_prefix)
 endforeach()
 foreach(_name IN ITEMS install old_route find_package subdirectory components
-                       fftw headers symbols presets headers_refused
+                       fftw headers symbols presets suppressions
+                       headers_refused
                        symbols_refused)
   set_tests_properties("imce.package.${_name}" PROPERTIES
     LABELS package RESOURCE_LOCK imce_package TIMEOUT 900)

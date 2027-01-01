@@ -146,7 +146,8 @@
         "per-configuration"
       ],
       "environment": {
-        "ASAN_OPTIONS": "detect_leaks=1:abort_on_error=1"
+        "ASAN_OPTIONS": "detect_leaks=1:abort_on_error=1",
+        "LSAN_OPTIONS": "suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1"
       }
     },
     {
@@ -176,7 +177,7 @@
         "per-configuration"
       ],
       "environment": {
-        "LSAN_OPTIONS": "exitcode=23"
+        "LSAN_OPTIONS": "exitcode=23:suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1"
       }
     },
     {

@@ -397,11 +397,12 @@ elseif(STEP STREQUAL "presets")
   # name|inherited configure presets|cache variables|test environment, the
   # lists separated by "!"
   set(_san "-fno-omit-frame-pointer")
+  set(_supp "suppressions=\${sourceDir}/cmake/package/lsan.supp:print_suppressions=1")
   set(_table
-    "imce-asan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=address ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=address!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=address|ASAN_OPTIONS=detect_leaks=1:abort_on_error=1"
+    "imce-asan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=address ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=address!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=address|ASAN_OPTIONS=detect_leaks=1:abort_on_error=1!LSAN_OPTIONS=${_supp}"
     "imce-ubsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=undefined -fno-sanitize-recover ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=undefined!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=undefined|UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1"
     "imce-tsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=thread!CMAKE_EXE_LINKER_FLAGS=-fsanitize=thread!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread|TSAN_OPTIONS=halt_on_error=1"
-    "imce-lsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=leak!CMAKE_EXE_LINKER_FLAGS=-fsanitize=leak!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=leak|LSAN_OPTIONS=exitcode=23"
+    "imce-lsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=leak!CMAKE_EXE_LINKER_FLAGS=-fsanitize=leak!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=leak|LSAN_OPTIONS=exitcode=23:${_supp}"
     "imce-coverage|gcc-debug|CMAKE_CXX_FLAGS=-fprofile-arcs -ftest-coverage!CMAKE_EXE_LINKER_FLAGS=-fprofile-arcs!CMAKE_SHARED_LINKER_FLAGS=-fprofile-arcs|"
     "imce-openmp|gcc-release|IMCE_WITH_OPENMP=ON|"
     "imce-cuda|cuda-gcc-release|IMCE_WITH_CUBLAS=ON!IMCE_WITH_CUSOLVER=ON!IMCE_WITH_CUSPARSE=ON!IMCE_WITH_CUFFT=ON|")
@@ -582,6 +583,104 @@ elseif(STEP STREQUAL "presets")
   endforeach()
   message(STATUS "package_test presets: 7 of each kind as stated, listed, "
                  "6 configured")
+
+# The leak suppressions of the sanitizer test presets (lsan.supp): the file
+# holds only the entry of the C library's locale code, stated here; and, run
+# in the test environment of the presets imce-lsan and imce-asan (the
+# presets.json values, ${sourceDir} replaced by the repository), a fixture
+# built with the sanitizer that leaks a block allocated in main is still
+# reported (exit code 23 of imce-lsan, the abort of imce-asan), while a
+# block leaked under a frame the entry names is suppressed and listed under
+# "Suppressions used".
+elseif(STEP STREQUAL "suppressions")
+  file(STRINGS "${SOURCE}/cmake/package/lsan.supp" _lines)
+  set(_entries "")
+  foreach(_line IN LISTS _lines)
+    if(NOT _line MATCHES "^(#.*)?$")
+      list(APPEND _entries "${_line}")
+    endif()
+  endforeach()
+  if(NOT _entries STREQUAL "leak:newlocale")
+    message(FATAL_ERROR "package_test: lsan.supp entries are '${_entries}', "
+                        "expected only leak:newlocale")
+  endif()
+  file(READ "${SOURCE}/cmake/package/presets.json" _json)
+  string(JSON _n LENGTH "${_json}" testPresets)
+  math(EXPR _last "${_n} - 1")
+  foreach(_i RANGE ${_last})
+    string(JSON _name GET "${_json}" testPresets ${_i} name)
+    if(_name STREQUAL "imce-lsan" OR _name STREQUAL "imce-asan")
+      string(JSON _env GET "${_json}" testPresets ${_i} environment)
+      string(JSON _count LENGTH "${_env}")
+      math(EXPR _elast "${_count} - 1")
+      set(_vars_${_name} "")
+      foreach(_j RANGE ${_elast})
+        string(JSON _key MEMBER "${_env}" ${_j})
+        string(JSON _value GET "${_env}" "${_key}")
+        string(REPLACE "\${sourceDir}" "${SOURCE}" _value "${_value}")
+        list(APPEND _vars_${_name} "${_key}=${_value}")
+      endforeach()
+    endif()
+  endforeach()
+  file(MAKE_DIRECTORY "${WORK}/suppressions")
+  file(WRITE "${WORK}/suppressions/leak.cc"
+    "#include <cstdlib>\n"
+    "void* volatile kept = nullptr;\n"
+    "int main() {\n"
+    "  kept = std::malloc(64);\n"
+    "  kept = nullptr;\n"
+    "  return 0;\n"
+    "}\n")
+  file(WRITE "${WORK}/suppressions/suppressed.cc"
+    "#include <cstdlib>\n"
+    "void* volatile kept = nullptr;\n"
+    "namespace fixture {\n"
+    "[[gnu::noinline]] void newlocale() { kept = std::malloc(64); }\n"
+    "}  // namespace fixture\n"
+    "int main() {\n"
+    "  fixture::newlocale();\n"
+    "  kept = nullptr;\n"
+    "  return 0;\n"
+    "}\n")
+  foreach(_case IN ITEMS "imce-lsan|leak" "imce-asan|address")
+    string(REPLACE "|" ";" _parts "${_case}")
+    list(GET _parts 0 _preset)
+    list(GET _parts 1 _sanitizer)
+    if(NOT _vars_${_preset})
+      message(FATAL_ERROR "package_test: no test environment of ${_preset}")
+    endif()
+    foreach(_fixture IN ITEMS leak suppressed)
+      set(_exe "${WORK}/suppressions/${_fixture}-${_sanitizer}")
+      run("${_fixture}.cc with -fsanitize=${_sanitizer}" "${CXX}" -std=c++20
+          -g -O0 -fno-omit-frame-pointer "-fsanitize=${_sanitizer}"
+          "${WORK}/suppressions/${_fixture}.cc" -o "${_exe}")
+    endforeach()
+    set(_run "${CMAKE_COMMAND}" -E env ${_vars_${_preset}})
+    execute_process(COMMAND ${_run} "${WORK}/suppressions/leak-${_sanitizer}"
+                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out
+                    ERROR_VARIABLE _out)
+    if(_rc EQUAL 0 OR NOT _out MATCHES "detected memory leaks")
+      message(FATAL_ERROR "package_test: ${_preset}: the leak in main was "
+                          "not reported (${_rc}):\n${_out}")
+    endif()
+    if(_preset STREQUAL "imce-lsan" AND NOT _rc EQUAL 23)
+      message(FATAL_ERROR "package_test: imce-lsan: the leak exited with "
+                          "${_rc}, not 23:\n${_out}")
+    endif()
+    execute_process(COMMAND ${_run}
+                            "${WORK}/suppressions/suppressed-${_sanitizer}"
+                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out
+                    ERROR_VARIABLE _out)
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "Suppressions used:"
+       OR NOT _out MATCHES "newlocale")
+      message(FATAL_ERROR "package_test: ${_preset}: the leak under "
+                          "newlocale was not suppressed and listed (${_rc}):"
+                          "\n${_out}")
+    endif()
+  endforeach()
+  message(STATUS "package_test suppressions: only leak:newlocale; a leak in "
+                 "main reported and one under newlocale suppressed in "
+                 "imce-lsan and imce-asan")
 
 else()
   message(FATAL_ERROR "package_test: unknown STEP ${STEP}")
