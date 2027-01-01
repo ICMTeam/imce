@@ -8,9 +8,13 @@ statement: 'The two conformance prototypes of ADR 0012 item 7, written in founda
   at per-point departure points through ParallelFor with an IMCE_HOST_DEVICE lambda),
   pass the same test source, imce.foundation.prototypes.conformance.parity (tests/parity_test.cc,
   parameterised by the space), in cpu-debug and cpu-release with g++-15 and with
-  clang++-21 (CPU-only builds without a CUDA toolkit) and in the CUDA debug and
-  release builds (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86)
-  on the RTX 3060, where the target is built from tests/cuda/parity_test.cu, which
+  clang++-21 (CPU-only builds without a CUDA toolkit) and in the CUDA builds
+  (the presets cuda-gcc-debug and cuda-gcc-release with -DIMCE_RUNTIME_CUDA=ON and sm_86,
+  built with the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and
+  identified in the runner''s log header of the cited device runs) on the GPU those runs
+  record; in each of the two builds, the build and the tests without the gpu label are covered
+  by its toolkit run (no GPU) and the gpu-labelled tests by its device run on the GPU the
+  record names, where the target is built from tests/cuda/parity_test.cu, which
   includes the same parity_test.cc, compiled by nvcc, and is registered as .parity
   and .parity.cuda, both labelled gpu. The tests read the memory spaces, the oracles,
   the absolute tolerance and within_tolerance of research/interfaces/parity-proto.json

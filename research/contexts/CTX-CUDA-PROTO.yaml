@@ -7,7 +7,7 @@ modules: []
 inputs:
 - CTX-F-RUNTIME
 - CTX-F-ARRAY
-question: Do both conformance prototypes agree on CPU and RTX 3060?
+question: Do both conformance prototypes agree on CPU and on the GPU of the test host?
 outputs:
   paths:
   - foundation/prototypes/conformance
