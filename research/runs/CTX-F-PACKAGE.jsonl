@@ -32,3 +32,6 @@
 {"commit": "0000684056f344cec5d4fe2050182b962e6acc60", "context": "CTX-F-PACKAGE", "event": "claim:seal", "note": "CLM-PACKAGE-INSTALL", "time": "2027-01-01T22:15:45+00:00"}
 {"commit": "0000684056f344cec5d4fe2050182b962e6acc60", "context": "CTX-F-PACKAGE", "event": "claim:seal", "note": "CLM-PACKAGE-PRESETS", "time": "2027-01-01T22:15:46+00:00"}
 {"commit": "1c864c8914924aaf7f7b8130cf01118bdc00476a", "context": "CTX-F-PACKAGE", "event": "evidence:pass", "note": "EVD-PACKAGE-GCC-RELEASE-1 test by claude", "time": "2027-01-01T22:30:31+00:00"}
+{"commit": "139b8a757401fcac8d09b772244c9974051cf845", "context": "CTX-F-PACKAGE", "event": "claim:seal", "note": "CLM-PACKAGE-INSTALL", "time": "2027-01-01T22:30:52+00:00"}
+{"commit": "139b8a757401fcac8d09b772244c9974051cf845", "context": "CTX-F-PACKAGE", "event": "claim:seal", "note": "CLM-PACKAGE-PRESETS", "time": "2027-01-01T22:30:53+00:00"}
+{"commit": "139b8a757401fcac8d09b772244c9974051cf845", "context": "CTX-F-PACKAGE", "event": "glue", "manifest_hash": "dcc050cd5837dd18f7331d062739ec78c40c5048dd58fb61eaa44f9c2aba641e", "time": "2027-01-01T22:30:54+00:00"}
