@@ -162,9 +162,9 @@ elseif(STEP STREQUAL "configure")
   # The whole diagnostic, with the pin of ADR 0002 and the fake's path,
   # compared as a literal substring of the output with whitespace runs
   # folded to one space (CMake wraps messages).
-  set(_diagnostic "the CUDA build needs CUDA ${_adr_major} (cmake/toolchain.json, ${_pin}); "
-                  "CMake identified NVIDIA ${_version} (${_fake})")
-  string(JOIN "" _diagnostic ${_diagnostic})
+  string(CONCAT _diagnostic
+    "the CUDA build needs CUDA ${_adr_major} (cmake/toolchain.json, ${_pin}); "
+    "CMake identified NVIDIA ${_version} (${_fake})")
   string(REGEX REPLACE "[ \t\r\n]+" " " _diagnostic "${_diagnostic}")
   string(FIND "${_flat}" "${_diagnostic}" _at)
   if(CASE STREQUAL "user_override" OR CASE STREQUAL "user_override_same")
