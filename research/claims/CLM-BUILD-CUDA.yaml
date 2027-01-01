@@ -75,8 +75,10 @@ statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-rele
 
   CUDA builds. CUDA builds of the tree configured from cuda-gcc-debug and from cuda-gcc-release
   with the pinned toolkit on the remote test host configure and compile every CUDA translation
-  unit, the one from cuda-gcc-release with every provider on; what the device code computes
-  is claimed by the nodes that own it.'
+  unit, the one from cuda-gcc-release with the four CUDA providers on (cuBLAS, cuSOLVER, cuSPARSE
+  and cuFFT); they run in the runner''s toolkit mode (remote run --toolkit: the pinned toolkit
+  through the host''s GPU wrapper, no GPU visible to the command), configure and build only,
+  with no test run; what the device code computes is claimed by the nodes that own it.'
 status: proposed
 inputs:
 - CMakeLists.txt
