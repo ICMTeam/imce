@@ -127,7 +127,8 @@ TYPED_TEST(Nonsymmetric, ArnoldiFindsRealValuesAndConjugatePairs) {
 // either converges to the wanted pairs or ends with kInnerSolve naming an
 // inner outcome other than converged (with fused multiply-adds an inner
 // GMRES stagnates there). It never returns OK with a pair that is not
-// wanted or does not meet its criterion.
+// wanted (each value within 1/32 of its wanted eigenvalue) or whose
+// reported residual misses its criterion (CheckCall).
 TYPED_TEST(Nonsymmetric, DefaultInnerToleranceConvergesOrReportsTheInnerSolve) {
   using T = TypeParam;
   const index_t n = 32;
@@ -151,6 +152,19 @@ TYPED_TEST(Nonsymmetric, DefaultInnerToleranceConvergesOrReportsTheInnerSolve) {
                             EigenWhich::kNearestShift, 0.7, TauR<T>(), 0.0,
                             s.kappa));
     EXPECT_TRUE(CheckConjugates<T>(run.out));
+    // Each reported residual meets its criterion, decided independently.
+    EXPECT_TRUE(CheckCall<T>(s.a, nullptr, run.out, run.status, run.report,
+                             TauR<T>(), 0.0));
+    // The wanted eigenvalues 11/16, 12/16, 10/16 are 1/16 apart from each
+    // other and from every other eigenvalue: each returned value lies
+    // strictly within 1/32 of its own.
+    ASSERT_EQ(wanted.size(), 3U);
+    for (index_t j = 0; j < 3; ++j) {
+      EXPECT_LT(
+          std::abs(run.out.lambda(j) - wanted[static_cast<std::size_t>(j)]),
+          1.0L / 32.0L)
+          << "pair " << j;
+    }
   } else {
     EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
     EXPECT_EQ(run.status.message(), "an inner solve failed");
