@@ -314,57 +314,80 @@ TEST(SolveEllipticOnAGridAxis, RefusesWithoutChangingAnything) {
     o.work.linear_unknowns = 7;
     const Outputs before = o;
     double value = -7.0;
+    // Checked after each call.
+    const auto unchanged = [&](const char* call) {
+      SCOPED_TRACE(call);
+      EXPECT_EQ(value, -7.0);
+      EXPECT_EQ(o.solution, before.solution);
+      EXPECT_EQ(o.flux, before.flux);
+      EXPECT_EQ(o.scratch, before.scratch);
+      ExpectSameWork(o.work, before.work);
+    };
     expect(SolveElliptic(refused, one, one, 0.0, 0.0, {}, ViewOf(o.solution),
                          ViewOf(o.flux), ViewOf(o.scratch), o.work),
            ErrorCode::kInvalidArgument, message);
+    unchanged("SolveElliptic");
     expect(RecoverFlux(refused, ViewOf(o.flux), one, {}, 0.5, value, o.work),
            ErrorCode::kInvalidArgument, message);
+    unchanged("RecoverFlux");
     expect(RecoverGradient(refused, ViewOf(o.flux), one, one, {}, 0.5, value,
                            o.work),
            ErrorCode::kInvalidArgument, message);
+    unchanged("RecoverGradient");
     expect(RecoverSolution(refused, ViewOf(o.solution), 0.5, value),
            ErrorCode::kInvalidArgument, message);
-    EXPECT_EQ(value, -7.0);
-    EXPECT_EQ(o.solution, before.solution);
-    EXPECT_EQ(o.flux, before.flux);
-    EXPECT_EQ(o.scratch, before.scratch);
-    ExpectSameWork(o.work, before.work);
+    unchanged("RecoverSolution");
   };
   refuse_all(GridAxis{}, 1, "the axis has no cells");
   Result<GridAxis> periodic =
       MakeUniformAxis(0.0, 1.0, 4, MeshBoundary::kPeriodic);
   ASSERT_TRUE(periodic.ok());
   refuse_all(*periodic, 4, "the elliptic problem needs a bounded mesh");
+}
+
+TEST(SolveEllipticOnAGridAxis, RefusesPointsWithoutChangingAnything) {
+  const auto one = [](double&) { return 1.0; };
   double value = -7.0;
   // A point inside [0, 1] but below the numeric domain of the axis
   // (GridAxis::Locate()), and points outside the axis.
   const GridAxis axis = Graded(4);
   Outputs s = SolveOn(axis, one, one);
   ASSERT_TRUE(s.status.ok());
-  const SpaceWork before = s.work;
+  const Outputs solved = s;
+  // Checked after each call: the value, the vectors and the work.
+  const auto unchanged = [&](double x, const char* call) {
+    SCOPED_TRACE(call);
+    EXPECT_EQ(value, -7.0) << x;
+    EXPECT_EQ(s.solution, solved.solution) << x;
+    EXPECT_EQ(s.flux, solved.flux) << x;
+    ExpectSameWork(s.work, solved.work);
+  };
   for (const double x : {1e-310, -0.5, 1.5, std::nan("")}) {
     const ErrorCode code = (x == -0.5 || x == 1.5)
                                ? ErrorCode::kIndex
                                : ErrorCode::kInvalidArgument;
     EXPECT_EQ(RecoverSolution(axis, ViewOf(s.solution), x, value).code(), code)
         << x;
+    unchanged(x, "RecoverSolution");
     EXPECT_EQ(
         RecoverFlux(axis, ViewOf(s.flux), one, {}, x, value, s.work).code(),
         code)
         << x;
+    unchanged(x, "RecoverFlux");
     EXPECT_EQ(
         RecoverGradient(axis, ViewOf(s.flux), one, one, {}, x, value, s.work)
             .code(),
         code)
         << x;
+    unchanged(x, "RecoverGradient");
   }
-  EXPECT_EQ(value, -7.0);
-  ExpectSameWork(s.work, before);
 }
 
-// The solver's internal steps are called qualified: a callable whose
-// namespace declares same-named functions gets the same results and work
-// as a lambda computing the same values.
+// The internal steps of the GridAxis overloads are called qualified: a
+// callable whose namespace declares same-named functions gets the same
+// results and work as a lambda computing the same values, for the solve,
+// the flux recovery and the gradient recovery. (The UniformMesh functions
+// are unchanged from before this change and are not tested here.)
 TEST(SolveEllipticOnAGridAxis, CallsItsOwnStepsWhateverTheCallable) {
   const GridAxis axis = Graded(4);
   const auto one = [](double&) { return 1.0; };
@@ -389,6 +412,22 @@ TEST(SolveEllipticOnAGridAxis, CallsItsOwnStepsWhateverTheCallable) {
           .ok());
   EXPECT_EQ(with_probe, with_lambda);
   ExpectSameWork(w_probe, w_lambda);
+  // The gradient recovery calls the flux recovery as its own step, at a
+  // point that is not a centre (so the source is integrated).
+  adl_probe::One coefficient;
+  double gradient_probe = 0.0;
+  double gradient_lambda = 0.0;
+  SpaceWork g_probe;
+  SpaceWork g_lambda;
+  ASSERT_TRUE(RecoverGradient(axis, ViewOf(q.flux), coefficient, source, {},
+                              0.3, gradient_probe, g_probe)
+                  .ok());
+  ASSERT_TRUE(RecoverGradient(axis, ViewOf(q.flux), one, one, {}, 0.3,
+                              gradient_lambda, g_lambda)
+                  .ok());
+  EXPECT_EQ(gradient_probe, gradient_lambda);
+  EXPECT_GT(g_lambda.source_evaluations, 0);
+  ExpectSameWork(g_probe, g_lambda);
 }
 
 }  // namespace

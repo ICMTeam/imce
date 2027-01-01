@@ -45,29 +45,41 @@ statement: 'kernels.space (elliptic.h, work.h) solves -(a u'')'' = f on a bounde
   8, 8 and 2 cells; the overflow: 16, 24, 4 cells and one linear solve of 3 unknowns); and
   that the recovery functions refuse points outside the mesh (kIndex), a NaN point, a wrong
   size, device memory, 0 points or a periodic mesh without changing the value, and give kNumerical
-  for a coefficient that is not positive at the point. GridAxis overloads (M1 layer end, callers-only
-  migration): SolveElliptic(), RecoverFlux(), RecoverGradient() and RecoverSolution() also
-  take a GridAxis of kernels.mesh; both overloads run one body written for both mesh types;
-  the UniformMesh path is the same operation sequence, in the same order, as the UniformMesh
-  overloads performed before (not the same code object), and the tests above, byte-unchanged,
-  run on the UniformMesh overloads, every exact comparison included. The axis overloads (elliptic_axis_test.cc)
-  agree with the UniformMesh overloads within 1e-10 (node values, fluxes and the three recoveries
-  at the 81 test points, with the same status and the same work counts) on the inputs of the
-  tests above (the manufactured problem on 40 to 1280 cells, the effective medium on 1, 2,
-  8 and 64 cells, the source-free problem on 16 cells), on the axis of the mesh (MakeAxis())
-  and on MakeUniformAxis() with the same ends; not bit for bit, since a cell centre of the
-  axis may differ from UniformMesh::Centre() in its last bit. On the graded axis x_j = t_j
-  - 0.05 sin(2 pi t_j) the effective medium is exact at the nodes within 1e-14 and its flux
-  at the axis''s centres within 1e-13 (1, 2, 8, 64 cells), and the manufactured solution shows
-  order 2 within 0.05 at the nodes (80 to 1280 cells). An axis without cells ("the axis has
-  no cells") and a periodic axis ("the elliptic problem needs a bounded mesh") are refused
-  with kInvalidArgument by each of the four functions, each leaving every output vector, the
-  value and all seven work counters as they were; a point outside the numeric domain of GridAxis::Locate()
-  (1e-310, NaN) with kInvalidArgument, a point outside the axis with kIndex, without changing
-  the value or the work. The shared body calls its internal steps (the quadrature of a callable,
-  the assembly, the flux recovery) qualified, so a callable whose namespace declares functions
-  of those names does not replace them: elliptic_axis_test.cc solves and recovers with such
-  a callable (adl_probe::One) and gets the results and work of a lambda with the same values.
+  for a coefficient that is not positive at the point. GridAxis overloads (M1 layer end,
+  callers-only migration). The UniformMesh functions of elliptic.h are unchanged from before
+  this change (git diff against the merge base shows only added lines in elliptic.h), and
+  the tests above, unchanged, run on them. SolveElliptic(), RecoverFlux(), RecoverGradient()
+  and RecoverSolution() also take a GridAxis of kernels.mesh, as separate functions with their
+  own code, tested in elliptic_axis_test.cc:
+
+  | statement of the GridAxis overloads | cases |
+
+  | agree with the UniformMesh overloads within 1e-10 (node values, fluxes and the three recoveries
+  at the 81 test points), with the same status and the same work counts; not bit for bit, since
+  a cell centre of the axis may differ from UniformMesh::Centre() in its last bit | the inputs
+  of the tests above (the manufactured problem on 40 to 1280 cells, the effective medium on
+  1, 2, 8 and 64 cells, the source-free problem on 16 cells), on the axis of the mesh (MakeAxis())
+  and on MakeUniformAxis() with the same ends |
+
+  | the effective medium is exact at the nodes within 1e-14 and its flux at the axis''s centres
+  within 1e-13 | the graded axis x_j = t_j - 0.05 sin(2 pi t_j), 1, 2, 8, 64 cells |
+
+  | the manufactured solution shows order 2 within 0.05 at the nodes | the graded axis, 80 to
+  1280 cells |
+
+  | an axis without cells ("the axis has no cells") and a periodic axis ("the elliptic problem
+  needs a bounded mesh") are refused with kInvalidArgument, the output vectors, the value and
+  all seven (nonzero) work counters checked unchanged after each call | each of the four functions |
+
+  | a point outside the numeric domain of GridAxis::Locate() (1e-310, NaN) is refused with kInvalidArgument
+  and a point outside the axis with kIndex, the value, the vectors and the work checked unchanged
+  after each call | RecoverSolution(), RecoverFlux(), RecoverGradient() |
+
+  | their internal steps are called qualified: a callable whose namespace declares functions
+  of those names (adl_probe::One) gets the results and work of a lambda with the same values
+  | the solve, the flux recovery and the gradient recovery at a point that is not a centre |
+
+  
   The public headers compile with exceptions disabled (imce.kernels.space.no_exceptions),
   Doxygen reports no warning for them (imce.kernels.space.docs), and the module passes the
   repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only. The

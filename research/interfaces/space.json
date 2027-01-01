@@ -9,7 +9,7 @@
   },
   "reference_rule": "reference_sha256 is the directory digest of benchmarks/references/B stated by research/interfaces/ref-B.json (OVL-REFB-SPACE); imce.kernels.space.reference_test checks the SHA-256 of each file in reference_files against ref-B.json before testing against it",
   "problem": "-(a u')' = f on a bounded uniform mesh of [lower, upper], u = Dirichlet values at both ends",
-  "meshes": "UniformMesh, or GridAxis of kernels.mesh (uniform or graded; its nodes, Centre() and Locate()); one body for both; an axis without cells is kInvalidArgument (M1 layer end)",
+  "meshes": "UniformMesh, or GridAxis of kernels.mesh (uniform or graded; its nodes, Centre() and Locate()); the UniformMesh functions unchanged, the GridAxis overloads separate functions with their own code; an axis without cells is kInvalidArgument (M1 layer end)",
   "scheme": {
     "unknowns": "node values u_i, i = 0..N; u_0 and u_N are the Dirichlet values",
     "coefficient_processing": "cell conductance k_i = 1 / int_{x_i}^{x_{i+1}} 1/a dx (cell harmonic mean over width), Gauss-Legendre with quadrature_points points (default 4) per cell",
