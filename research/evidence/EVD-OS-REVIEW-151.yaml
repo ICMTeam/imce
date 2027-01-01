@@ -1,0 +1,49 @@
+kind: Evidence
+id: EVD-OS-REVIEW-151
+type: review
+by: codex
+verdict: fail
+commit: b4593b964e837ab6ed1ac7232747d214e126ffd3
+command: tools/imce-os review CTX-OS --notes os-notes-6.md --since 2cc3cbd
+recorded_at: '2027-01-01T05:16:44+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-b4593b9.md
+  sha256: 0ba5648206d613dbac03239d3620aa3c446ffb4d67b9555da3561d1339ad4f96
+tested_inputs:
+  .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
+  .claude/skills/imce-dev: 6487ade5403459249f151d17c1e784f02060cc4d1c5fd27c51a9c29db1436f83
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+  .gitignore: 9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  docs/OS.md: e4b343ef70df1d9403aed51c76eebfd41bcb0ae8b9be96f181fe8b34e1094126
+  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
+  docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
+  docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
+  docs/dependencies.json: 8d3a052d6989a427fc5fff03bff07e0fe9b14db257673f179a8c1df042241c16
+  docs/environment/gpu-host.md: 2421e52df149365ab9890ae87095fb4936bf4c9608b92182d2a4d6f4a8637ed6
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+  docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
+  docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
+  tests/os: 5f96bc24976c032869574eac213ddfe6098ac96ca991d41b0659df65f1e1ad92
+  tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: 273f2862cdd1c9e614391e92d48222d8f71f6bf7ee3c35af9e676b6e5b793e00
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-VALID: 231633f0313fc6db5f926bd6699373fcf9b41423a92d637c3d8409cc9af4bfc7
+  CLM-OS-REFUSALS: bcd94f9625e4675665919f72ce5e13c8bafa2d0d618f905f972bc470abb4a2c6
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+input_exports: {}
+subject: fed58859a5c25d87b2028dab3d299802e7369c2e342f1e98933526274e651834
