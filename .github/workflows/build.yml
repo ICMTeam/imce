@@ -43,10 +43,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Doxygen and HDF5
-        # libhdf5-dev: the serial HDF5 C library of docs/dependencies.json
-        # (IMCE_WITH_HDF5), the package name the test host installs.
-        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen libhdf5-dev
+      - name: Doxygen
+        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen
       - name: Toolchain
         run: |
           g++-15 --version
@@ -54,7 +52,6 @@ jobs:
           clang-format-21 --version
           clang-tidy-21 --version
           doxygen --version
-          dpkg-query -W -f='libhdf5-dev ${Version}\n' libhdf5-dev
           cmake --version
           ninja --version
       - name: Configure
@@ -75,17 +72,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Doxygen and HDF5
-        # libhdf5-dev: the serial HDF5 C library of docs/dependencies.json
-        # (IMCE_WITH_HDF5), the package name the test host installs.
-        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen libhdf5-dev
+      - name: Doxygen
+        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen
       - name: Toolchain
         run: |
           g++-15 --version
           clang-format-21 --version
           clang-tidy-21 --version
           doxygen --version
-          dpkg-query -W -f='libhdf5-dev ${Version}\n' libhdf5-dev
           cmake --version
           ninja --version
       # clang-tidy passes are content-addressed (cmake/ImceCheckTidy.cmake):
