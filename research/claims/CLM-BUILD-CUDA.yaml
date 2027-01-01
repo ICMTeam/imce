@@ -47,11 +47,12 @@ statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-rele
   passes the check and reaches CMake''s test of the compiler, with no IMCE diagnostic. imce.build.cuda.configure_other_major_undetermined
   uses the 13.3.73 fake without the implicit link line: CMake identifies it but cannot complete
   its determination, and the configuration fails before CMake tests the compiler without the
-  IMCE diagnostic. imce.build.cuda.configure_user_override and _user_override_same show a
-  user''s CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, naming another file or ImceCudaCheck.cmake
-  itself, refused by name before the identification. imce.build.cuda.flags shows the CUDA
-  flags set to the include alone, to the include followed by CUDAFLAGS, and to the include
-  followed by an existing cache entry (which takes precedence over CUDAFLAGS).
+  IMCE diagnostic; the test recognises CMake 4.4.4''s messages for both steps (the identification
+  and the failed determination) and fails, naming the pin, under another CMake. imce.build.cuda.configure_user_override
+  and _user_override_same show a user''s CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, naming another
+  file or ImceCudaCheck.cmake itself, refused by name before the identification. imce.build.cuda.flags
+  shows the CUDA flags set to the include alone, to the include followed by CUDAFLAGS, and
+  to the include followed by an existing cache entry (which takes precedence over CUDAFLAGS).
 
 
   Compatibility header. In the recorded runs imce.build.cuda.compat_inert shows, with the

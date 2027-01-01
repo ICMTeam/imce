@@ -22,7 +22,11 @@
 #     other_major_undetermined is other_major without the implicit link
 #     line in the fake's verbose output: identified, CMake cannot complete
 #     its determination, and the configuration must fail without the IMCE
-#     diagnostic and before CMake tests the compiler; user_override and
+#     diagnostic and before CMake tests the compiler, with the messages of
+#     the pinned CMake (cmake/toolchain.json host.cmake) for both steps ("The
+#     CUDA compiler identification is NVIDIA <version>", "Failed to extract
+#     nvcc implicit link line"; another CMake fails the fixture, naming the
+#     pin); user_override and
 #     user_override_same pass a CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA of their
 #     own (another file; ImceCudaCheck.cmake itself) and must be refused by
 #     name before the identification. The IMCE diagnostic is compared in
@@ -175,8 +179,18 @@ elseif(STEP STREQUAL "configure")
     endif()
     message("a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
   elseif(CASE STREQUAL "other_major_undetermined")
+    # CMake's own messages for the two steps, as the pinned CMake prints
+    # them: the identification succeeded, then the determination failed.
+    string(JSON _cmake_pin GET "${_pins}" host cmake version)
+    if(NOT CMAKE_VERSION VERSION_EQUAL _cmake_pin)
+      message(FATAL_ERROR "CMake ${CMAKE_VERSION} differs from the pin ${_cmake_pin} "
+                          "(cmake/toolchain.json); update this fixture")
+    endif()
+    string(FIND "${_flat}" "The CUDA compiler identification is NVIDIA ${_version}" _identified_at)
+    string(FIND "${_flat}" "Failed to extract nvcc implicit link line" _undetermined_at)
     if(_rc EQUAL 0 OR NOT EXISTS "${WORK}/identified" OR EXISTS "${WORK}/continued" OR
-       _flat MATCHES "the CUDA build needs CUDA")
+       _flat MATCHES "the CUDA build needs CUDA" OR _identified_at EQUAL -1 OR
+       _undetermined_at EQUAL -1)
       message(FATAL_ERROR "CUDA ${_version} without a complete determination did not end "
                           "with CMake's own error alone:\n${_out}")
     endif()
