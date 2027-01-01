@@ -387,25 +387,26 @@ elseif(STEP STREQUAL "symbols")
 # the table below, stated independently of the file: for each preset its
 # configure inheritance and every cache variable, the build preset naming the
 # configure preset, and the test preset with its inheritance and every
-# environment variable. Then as a user reaches them today: a
-# CMakeUserPresets.json that includes the file, in a view of the repository
-# (a directory of links to its top-level entries) so nothing is written into
-# the repository; the presets are listed per kind and each is configured
+# environment variable, and the root CMakePresets.json including it. Then
+# as a user reaches them: through the root CMakePresets.json, in a view of
+# the repository (a directory of links to its top-level entries, without a
+# CMakeUserPresets.json) so nothing is written into the repository; the
+# presets are listed per kind and each is configured
 # except imce-cuda (written, not run: the test hosts have no CUDA toolchain
 # the presets accept), and every cache variable of the preset is checked.
 elseif(STEP STREQUAL "presets")
   # name|inherited configure presets|cache variables|test environment, the
   # lists separated by "!"
-  set(_san "-fno-omit-frame-pointer")
+  set(_san "-fno-omit-frame-pointer -g")
   set(_supp "suppressions=\${sourceDir}/cmake/package/lsan.supp:print_suppressions=1")
   set(_table
-    "imce-asan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=address ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=address!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=address|ASAN_OPTIONS=detect_leaks=1:abort_on_error=1!LSAN_OPTIONS=${_supp}"
-    "imce-ubsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=undefined -fno-sanitize-recover ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=undefined!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=undefined|UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1"
-    "imce-tsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=thread!CMAKE_EXE_LINKER_FLAGS=-fsanitize=thread!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread|TSAN_OPTIONS=halt_on_error=1"
-    "imce-lsan|clang-debug|CMAKE_CXX_FLAGS=-fsanitize=leak!CMAKE_EXE_LINKER_FLAGS=-fsanitize=leak!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=leak|LSAN_OPTIONS=exitcode=23:${_supp}"
-    "imce-coverage|gcc-debug|CMAKE_CXX_FLAGS=-fprofile-arcs -ftest-coverage!CMAKE_EXE_LINKER_FLAGS=-fprofile-arcs!CMAKE_SHARED_LINKER_FLAGS=-fprofile-arcs|"
-    "imce-openmp|gcc-release|IMCE_WITH_OPENMP=ON|"
-    "imce-cuda|cuda-gcc-release|IMCE_WITH_CUBLAS=ON!IMCE_WITH_CUSOLVER=ON!IMCE_WITH_CUSPARSE=ON!IMCE_WITH_CUFFT=ON|")
+    "imce-asan|base!clang!release|CMAKE_CXX_FLAGS=-fsanitize=address ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=address!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=address|ASAN_OPTIONS=detect_leaks=1:abort_on_error=1!LSAN_OPTIONS=${_supp}"
+    "imce-ubsan|base!clang!release|CMAKE_CXX_FLAGS=-fsanitize=undefined -fno-sanitize-recover ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=undefined!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=undefined|UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1"
+    "imce-tsan|base!clang!release|CMAKE_CXX_FLAGS=-fsanitize=thread ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=thread!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread|TSAN_OPTIONS=halt_on_error=1"
+    "imce-lsan|base!clang!release|CMAKE_CXX_FLAGS=-fsanitize=leak ${_san}!CMAKE_EXE_LINKER_FLAGS=-fsanitize=leak!CMAKE_SHARED_LINKER_FLAGS=-fsanitize=leak|LSAN_OPTIONS=exitcode=23:${_supp}"
+    "imce-coverage|base!gcc!debug|CMAKE_CXX_FLAGS=-fprofile-arcs -ftest-coverage!CMAKE_EXE_LINKER_FLAGS=-fprofile-arcs!CMAKE_SHARED_LINKER_FLAGS=-fprofile-arcs|"
+    "imce-openmp|base!gcc!release|IMCE_WITH_OPENMP=ON|"
+    "imce-cuda|base!gcc!release!cuda|IMCE_WITH_CUBLAS=ON!IMCE_WITH_CUSOLVER=ON!IMCE_WITH_CUSPARSE=ON!IMCE_WITH_CUFFT=ON|")
   # same_object(<what> <json object> <expected name=value items>): the
   # object has exactly these members, each a string equal to its value
   # (compared as strings, so a value holding ";" cannot pose as two).
@@ -454,7 +455,13 @@ elseif(STEP STREQUAL "presets")
     message(FATAL_ERROR "package_test: presets.json version ${_version}")
   endif()
   string(JSON _include GET "${_json}" include)
-  same_array("include" "${_include}" "../../CMakePresets.json")
+  same_array("include" "${_include}" "../presets/base.json")
+  # The root CMakePresets.json includes the file, so the presets reach a
+  # user without a CMakeUserPresets.json.
+  file(READ "${SOURCE}/CMakePresets.json" _root_json)
+  string(JSON _root_include GET "${_root_json}" include)
+  same_array("root include" "${_root_include}" "cmake/presets/base.json"
+             "cmake/package/presets.json")
   set(_names "")
   foreach(_kind IN ITEMS configurePresets buildPresets testPresets)
     string(JSON _n LENGTH "${_json}" ${_kind})
@@ -474,6 +481,7 @@ elseif(STEP STREQUAL "presets")
       list(GET _parts 3 _environment)
     endif()
     string(REPLACE "!" ";" _cache "${_cache}")
+    string(REPLACE "!" ";" _inherits "${_inherits}")
     string(REPLACE "!" ";" _environment "${_environment}")
     list(SORT _cache)
     list(SORT _environment)
@@ -486,7 +494,7 @@ elseif(STEP STREQUAL "presets")
                           "expected ${_name}")
     endif()
     string(JSON _inh GET "${_c}" inherits)
-    same_array("${_name} inherits" "${_inh}" "${_inherits}")
+    same_array("${_name} inherits" "${_inh}" ${_inherits})
     string(JSON _cv GET "${_c}" cacheVariables)
     same_object("${_name} cacheVariables" "${_cv}" ${_cache})
     # build preset _i: its name and configure preset, nothing else
@@ -531,8 +539,6 @@ elseif(STEP STREQUAL "presets")
     endif()
     file(CREATE_LINK "${SOURCE}/${_entry}" "${_view}/${_entry}" SYMBOLIC)
   endforeach()
-  file(WRITE "${_view}/CMakeUserPresets.json"
-       "{\"version\": 6, \"include\": [\"cmake/package/presets.json\"]}\n")
   foreach(_kind IN ITEMS configure build test)
     execute_process(COMMAND "${CMAKE_COMMAND}" --list-presets=${_kind}
                     WORKING_DIRECTORY "${_view}" RESULT_VARIABLE _rc

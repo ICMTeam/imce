@@ -12,66 +12,54 @@ statement: 'Presets. cmake/package/presets.json (presets version 6) defines conf
 
   |---|---|---|
 
-  | imce-asan | clang-debug | -fsanitize=address -fno-omit-frame-pointer (compile), -fsanitize=address
-  (executable and shared link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 and
-  LSAN_OPTIONS=suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1 |
-
-  | imce-ubsan | clang-debug | -fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer,
-  -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |
-
-  | imce-tsan | clang-debug | -fsanitize=thread; TSAN_OPTIONS=halt_on_error=1 |
-
-  | imce-lsan | clang-debug | -fsanitize=leak; LSAN_OPTIONS=exitcode=23:suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1
+  | imce-asan | base, clang, release | -fsanitize=address -fno-omit-frame-pointer -g (compile),
+  -fsanitize=address (executable and shared link); tests with ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
+  and LSAN_OPTIONS=suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1
   |
 
-  | imce-coverage | gcc-debug | -fprofile-arcs -ftest-coverage (compile), -fprofile-arcs (link)
+  | imce-ubsan | base, clang, release | -fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer
+  -g, -fsanitize=undefined; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 |
+
+  | imce-tsan | base, clang, release | -fsanitize=thread -fno-omit-frame-pointer -g, -fsanitize=thread;
+  TSAN_OPTIONS=halt_on_error=1 |
+
+  | imce-lsan | base, clang, release | -fsanitize=leak -fno-omit-frame-pointer -g, -fsanitize=leak;
+  LSAN_OPTIONS=exitcode=23:suppressions=${sourceDir}/cmake/package/lsan.supp:print_suppressions=1
   |
 
-  | imce-openmp | gcc-release | IMCE_WITH_OPENMP=ON |
+  | imce-coverage | base, gcc, debug | -fprofile-arcs -ftest-coverage (compile), -fprofile-arcs
+  (link) |
 
-  | imce-cuda | cuda-gcc-release | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE
+  | imce-openmp | base, gcc, release | IMCE_WITH_OPENMP=ON |
+
+  | imce-cuda | base, gcc, release, cuda | IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE
   and IMCE_WITH_CUFFT ON |
 
 
+  base, clang, gcc, debug, release and cuda are the hidden building blocks of cmake/presets/base.json
+  (clang: clang++-21; gcc: g++-15; release: CMAKE_BUILD_TYPE Release; debug: Debug). The four
+  sanitizer presets build optimised (M1 layer end): CMake''s Release flags (-O3 -DNDEBUG)
+  followed by the sanitizer flags, debug information (-g) and frame pointers, so they exercise
+  the Release code path: NDEBUG removes the debug-only assertions (assert) from the code they
+  test. Coverage stays unoptimised (Debug).
+
+
   Each build preset names its configure preset, and each test preset its configure preset,
-
-  inherits per-configuration (labels once and docs left out) and sets the environment in
-
-  the table. The flags are ones the flag allowlist of imce.build.layering accepts. The file
-
-  includes the root CMakePresets.json, whose presets it inherits. It is reached today
-
-  through a CMakeUserPresets.json in the source directory containing {"version": 6,
-
-  "include": ["cmake/package/presets.json"]} (the file name is ignored by Git); the
-
-  include from the root CMakePresets.json is owed to the M1 layer-end change, which
-
-  must then remove the include of the root file from presets.json (an include cycle).
-
-  imce.package.presets first compares the file with this table, written into the test:
-
-  version 6, that include, seven presets of each kind in this order, each configure
-
-  preset''s inherits and cache variables exactly, each build preset exactly (name and
-
-  configure preset), and each test preset''s configure preset, inherits and environment
-
-  exactly. It then makes a view of the repository (a directory of symbolic links to its
-
-  top-level entries) with that CMakeUserPresets.json, below <build>/cmake/tests/fixtures/package,
-
-  checks that cmake --list-presets lists the seven presets of each kind (configure, build,
-
-  test), and configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every
-
-  cache variable of the table in the configured cache. imce-cuda is written, compared and
-
-  listed, not configured, built or run (the test hosts have no CUDA toolchain the presets
-
-  accept); that run is owed to the M1 layer-end round. Building the tree and running its
-
-  tests under the sanitizer, coverage and OpenMP presets is not claimed here.
+  inherits per-configuration (labels once and docs left out) and sets the environment in the
+  table. The flags are ones the flag allowlist of imce.build.layering accepts. The file includes
+  cmake/presets/base.json, and the root CMakePresets.json includes cmake/presets/base.json
+  and this file, so the presets reach a user through the root file alone. imce.package.presets
+  first compares the file with this table, written into the test: version 6, that include,
+  the root file''s two includes, seven presets of each kind in this order, each configure
+  preset''s inherits and cache variables exactly, each build preset exactly (name and configure
+  preset), and each test preset''s configure preset, inherits and environment exactly. It
+  then makes a view of the repository (a directory of symbolic links to its top-level entries,
+  without a CMakeUserPresets.json) below <build>/cmake/tests/fixtures/package, checks that
+  cmake --list-presets lists the seven presets of each kind (configure, build, test), and
+  configures each preset but imce-cuda with BUILD_TESTING=OFF, checking every cache variable
+  of the table in the configured cache. imce-cuda is written, compared and listed, not configured,
+  built or run by this test; that run is owed to the M1 layer-end round. Building the tree
+  and running its tests under the sanitizer, coverage and OpenMP presets is not claimed here.
 
 
   Suppressions (M1 layer end). cmake/package/lsan.supp, the leak suppressions of the test

@@ -11,56 +11,56 @@
   "configurePresets": [
     {
       "name": "imce-asan",
-      "displayName": "AddressSanitizer, Clang 21, Debug",
+      "displayName": "AddressSanitizer, Clang 21, Release with debug information",
       "inherits": [
         "base",
         "clang",
-        "debug"
+        "release"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer -g",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address"
       }
     },
     {
       "name": "imce-ubsan",
-      "displayName": "UndefinedBehaviorSanitizer, Clang 21, Debug",
+      "displayName": "UndefinedBehaviorSanitizer, Clang 21, Release with debug information",
       "inherits": [
         "base",
         "clang",
-        "debug"
+        "release"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer -g",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=undefined",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=undefined"
       }
     },
     {
       "name": "imce-tsan",
-      "displayName": "ThreadSanitizer, Clang 21, Debug",
+      "displayName": "ThreadSanitizer, Clang 21, Release with debug information",
       "inherits": [
         "base",
         "clang",
-        "debug"
+        "release"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-fsanitize=thread",
+        "CMAKE_CXX_FLAGS": "-fsanitize=thread -fno-omit-frame-pointer -g",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=thread",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=thread"
       }
     },
     {
       "name": "imce-lsan",
-      "displayName": "LeakSanitizer, Clang 21, Debug",
+      "displayName": "LeakSanitizer, Clang 21, Release with debug information",
       "inherits": [
         "base",
         "clang",
-        "debug"
+        "release"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-fsanitize=leak",
+        "CMAKE_CXX_FLAGS": "-fsanitize=leak -fno-omit-frame-pointer -g",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=leak",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=leak"
       }
