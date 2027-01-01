@@ -8,7 +8,7 @@ inputs:
 - CTX-BUILD
 question: Which execution model gives fixed foundation primitives, a required CPU-only
   build and explicit device transfers with the CUDA toolkit cmake/toolchain.json pins,
-  on the GPU of the test host?
+  on the GPU the runner selects on the test host?
 outputs:
   paths:
   - foundation/prototypes/adr0012
@@ -19,10 +19,11 @@ acceptance:
   text: The prototype builds and runs on CPU, compiles and runs with CUDA (the toolkit
     cmake/toolchain.json pins), and a device record of the run binds the runner's raw
     log (GPU, driver, toolchain, command and commit in its header) by digest, size and
-    excerpt, its configuration naming the toolkit and the GPU that header records.
+    excerpt, its configuration naming the CUDA toolkit release and the GPU model that header records.
 - id: A2
-  text: ADR 0012 is decided from that evidence and set Accepted or rejected with
-    an alternative; the layer rule text is updated accordingly.
+  text: ADR 0012 records the decision from the original prototype evidence, Accepted
+    or rejected with an alternative; the current A1 results re-verify the prototypes
+    supporting that decision; the layer rule text reflects the decision.
 - id: A3
   text: '`research/interfaces/execution.json` names the memory spaces, the parallel
     primitives and the device-code location rule.'
