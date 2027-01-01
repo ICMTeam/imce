@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-RECORDS-REVIEW-6
+type: review
+by: codex
+verdict: fail
+commit: 2470f2e22f8c4dbd06438615d161e4a5398f14cf
+command: tools/imce-os review CTX-F-RECORDS --notes notes/CTX-F-RECORDS.md
+recorded_at: '2027-01-01T09:16:54+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RECORDS/review-12ecd22.md
+  sha256: 3fac5a385f2248cb9682394db988c5ac4fa5e2ffda05bab2cb20c884b06d1ab1
+tested_inputs:
+  foundation/records: 1653d25e7a691fb535515055c5832d9267606fb7347112bcee7ff9129ca38a2e
+  research/interfaces/records.json: b28663ed88833a04e6ca040e5adb9540e2e17ce4b4811e3cf080052cb5dd8f57
+supports:
+- CLM-RECORDS-AGREEMENT
+- CLM-RECORDS-INTERFACE
+claim_specs:
+  CLM-RECORDS-AGREEMENT: b646e9e0f80daf6bfbc6234f2e811b975122a9a702b0fc1118bdc8b6b509ee69
+  CLM-RECORDS-INTERFACE: a4e7f2c23b2f97de96c0968fc43630d36a3f695be1d91215942ac0c3a36486cb
+input_exports:
+  CTX-F-IO: 5fa728adb27968b7e04f27ac9e9ada279f95582585b11aa47cb0e440024115ab
+  CTX-CONTRACTS: 0fa464f1fec52c085674c81b38fba743467ad777b55bce0d517d62d25d3dcdea
+subject: 3010e08ef333d0b5de27ace063ef9b304e4b53a23831f214207dc5959aaac661
