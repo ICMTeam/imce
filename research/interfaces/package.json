@@ -30,10 +30,11 @@
       "cusparse": "IMCE_WITH_CUSPARSE",
       "cufft": "IMCE_WITH_CUFFT",
       "openmp": "IMCE_WITH_OPENMP",
-      "lapack": "IMCE_WITH_LAPACK"
+      "lapack": "IMCE_WITH_LAPACK",
+      "hdf5": "IMCE_WITH_HDF5"
     },
     "refusal": "a required component that is unknown or not built leaves IMCE_FOUND false with IMCE_NOT_FOUND_MESSAGE naming it",
-    "refused_build": "IMCE_WITH_FFTW=ON (configure fails)"
+    "refused_build": "IMCE_WITH_FFTW=ON (configures with a status line; cmake --install fails and copies nothing)"
   },
   "presets": {
     "file": "cmake/package/presets.json",

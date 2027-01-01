@@ -5,15 +5,15 @@
 #   target_link_libraries(app PRIVATE IMCE::engine)
 #
 # Components: the layers @IMCE_PACKAGE_LAYERS@ (always present) and the
-# optional providers cuda, cublas, cusolver, cusparse, cufft, openmp and
-# lapack; this installation was built with: @IMCE_PACKAGE_PROVIDERS@.
+# optional providers cuda, cublas, cusolver, cusparse, cufft, openmp, lapack
+# and hdf5; this installation was built with: @IMCE_PACKAGE_PROVIDERS@.
 # A requested component that is unknown or that this installation was not
 # built with is named in IMCE_NOT_FOUND_MESSAGE and leaves IMCE_FOUND false.
 @PACKAGE_INIT@
 
 set(_imce_layers "@IMCE_PACKAGE_LAYERS@")
 set(_imce_providers "@IMCE_PACKAGE_PROVIDERS@")
-set(_imce_known cuda cublas cusolver cusparse cufft openmp lapack)
+set(_imce_known cuda cublas cusolver cusparse cufft openmp lapack hdf5)
 
 # Every component this installation has is found, requested or not.
 foreach(_imce_component IN LISTS _imce_layers _imce_providers)
@@ -91,6 +91,9 @@ endforeach()
 unset(_imce_cuda)
 if("lapack" IN_LIST _imce_providers)
   find_dependency(LAPACK)
+endif()
+if("hdf5" IN_LIST _imce_providers)
+  find_dependency(HDF5 1.14 COMPONENTS C)
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/IMCETargets.cmake")

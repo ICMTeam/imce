@@ -7,7 +7,9 @@
 # (cmake/ImceBuild.cmake); sources, headers and tests/*_test.cc are added by
 # imce_add_module(); this file adds:
 #
-#   GoogleTest            linked into every test of the module (ADR 0003)
+#   GoogleTest            linked into every test of the module (ADR 0003);
+#                         with IMCE_WITH_HDF5 the HDF5 test also links
+#                         HDF5 and is compiled with IMCE_WITH_HDF5=1
 #   locales               imce.foundation.io.data.csv requires foundation.io's
 #                         locale fixture (when it is registered)
 #   imce.foundation.io.data.no_exceptions
@@ -18,21 +20,31 @@
 #                         Doxygen reports no warning for the public headers,
 #                         with foundation.core's check (registered when
 #                         Doxygen is found, as there)
-#   IMCE_WITH_HDF5        option, OFF (ADR 0016): the HDF5 provider of
-#                         this module is not provided yet (HDF5 is not in
-#                         docs/dependencies.json), so ON stops the
-#                         configuration; the IMCE formats are always built
+#   IMCE_WITH_HDF5        option, OFF by default (ADR 0016): the HDF5
+#                         provider of data files (hdf5_files.h,
+#                         src/hdf5_files.cc); the serial HDF5 C library
+#                         1.14 or later is found with FindHDF5
+#                         (docs/dependencies.json) and linked privately into
+#                         imce_foundation, which is compiled with
+#                         IMCE_WITH_HDF5=1. The IMCE formats are always
+#                         built; without the option the HDF5 functions
+#                         return kUnavailable.
 #
-# No third-party library is used.
+# No other third-party library is used.
 imce_add_module()
 
 option(IMCE_WITH_HDF5
-  "Provide HDF5 files in foundation.io (ADR 0016; not provided yet)" OFF)
+  "Build the HDF5 provider of foundation.io data files (ADR 0016)" OFF)
 if(IMCE_WITH_HDF5)
-  message(FATAL_ERROR
-    "IMCE_WITH_HDF5=ON: the HDF5 provider of foundation.io is not provided "
-    "by this build (HDF5 is not in docs/dependencies.json). The IMCE data "
-    "files of foundation/io/data are always built.")
+  find_package(HDF5 1.14 REQUIRED COMPONENTS C)
+  if(HDF5_IS_PARALLEL)
+    message(FATAL_ERROR
+      "IMCE_WITH_HDF5 needs the serial HDF5 C library; the one found is "
+      "parallel (set HDF5_ROOT)")
+  endif()
+  message(STATUS "IMCE_WITH_HDF5: HDF5 ${HDF5_VERSION}")
+  target_link_libraries(imce_foundation PRIVATE hdf5::hdf5)
+  target_compile_definitions(imce_foundation PRIVATE IMCE_WITH_HDF5=1)
 endif()
 
 if(NOT BUILD_TESTING)
@@ -47,6 +59,12 @@ foreach(_target IN LISTS _targets)
     target_link_libraries("${_target}" PRIVATE GTest::gtest_main)
     target_include_directories("${_target}" PRIVATE
       "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  endif()
+  # The HDF5 test builds its refused files with the HDF5 C library.
+  if(IMCE_WITH_HDF5 AND
+     _target STREQUAL "imce.foundation.io.data.hdf5_files_test")
+    target_link_libraries("${_target}" PRIVATE hdf5::hdf5)
+    target_compile_definitions("${_target}" PRIVATE IMCE_WITH_HDF5=1)
   endif()
 endforeach()
 

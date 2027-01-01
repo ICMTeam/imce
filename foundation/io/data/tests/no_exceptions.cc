@@ -30,6 +30,11 @@ namespace {
       !WriteDataFile("x", file).ok() || !ReadDataFile("x", 1).ok()) {
     return Status(ErrorCode::kInternal, "container");
   }
+  if (!Hdf5DataFilesAvailable() || !EncodeHdf5DataFile(file).ok() ||
+      !DecodeHdf5DataFile(*bytes).ok() || !WriteHdf5DataFile("x", file).ok() ||
+      !ReadHdf5DataFile("x", 1).ok()) {
+    return Status(ErrorCode::kInternal, "hdf5");
+  }
   if (!WriteArrayFile("x", *dataset).ok() || !ReadArrayFile("x", 1).ok() ||
       !WriteCsrMatrixFile("x", CsrMatrixData{}).ok() ||
       !ReadCsrMatrixFile("x", 1).ok() ||

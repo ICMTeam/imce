@@ -267,8 +267,8 @@ elseif(STEP STREQUAL "fftw")
 # find_package requests: each case is a request and its expected outcome.
 elseif(STEP STREQUAL "components")
   set(_found "IMCE_FOUND=1 foundation=1 kernels=1 solvers=1 engine=1")
-  set(_none "cuda=0 cublas=0 cusolver=0 cusparse=0 cufft=0 openmp=0 lapack=0")
-  set(_all cuda,cublas,cusolver,cusparse,cufft,openmp,lapack)
+  set(_none "cuda=0 cublas=0 cusolver=0 cusparse=0 cufft=0 openmp=0 lapack=0 hdf5=0")
+  set(_all cuda,cublas,cusolver,cusparse,cufft,openmp,lapack,hdf5)
   # case|arguments of find_package after IMCE (comma-separated)|pass or
   # fail|regex of the output
   set(_cases
@@ -283,11 +283,12 @@ elseif(STEP STREQUAL "components")
     "unknown OFF|REQUIRED,COMPONENTS,OFF|fail|IMCE has no component OFF\\."
     "unknown x-NOTFOUND|REQUIRED,COMPONENTS,x-NOTFOUND|fail|IMCE has no component x-NOTFOUND\\."
     "missing cuda|COMPONENTS,cuda|pass|IMCE was built without the component cuda\\..*IMCE_FOUND=0"
-    "missing providers|REQUIRED,COMPONENTS,${_all}|fail|IMCE was built without the component cuda, cublas, cusolver, cusparse, cufft, openmp, lapack\\."
+    "missing providers|REQUIRED,COMPONENTS,${_all}|fail|IMCE was built without the component cuda, cublas, cusolver, cusparse, cufft, openmp, lapack, hdf5\\."
     "both|REQUIRED,COMPONENTS,x,openmp|fail|IMCE has no component x\\. IMCE was built without the component openmp\\."
     "version 0.2|0.2,REQUIRED|fail|compatible with requested version \"0\\.2\"\\..*IMCEConfig\\.cmake, version: 0\\.1\\.0"
     "version 1.0|1.0,REQUIRED|fail|compatible with requested version \"1\\.0\"\\..*IMCEConfig\\.cmake, version: 0\\.1\\.0")
-  foreach(_provider IN ITEMS cuda cublas cusolver cusparse cufft openmp lapack)
+  foreach(_provider IN ITEMS cuda cublas cusolver cusparse cufft openmp lapack
+                            hdf5)
     list(APPEND _cases "missing ${_provider} required|REQUIRED,COMPONENTS,engine,${_provider}|fail|IMCE was built without the component ${_provider}\\.")
   endforeach()
   set(_n 0)

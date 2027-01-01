@@ -14,7 +14,7 @@ else()
   string(APPEND _line "0")
 endif()
 foreach(_c IN ITEMS foundation kernels solvers engine cuda cublas cusolver
-                   cusparse cufft openmp lapack)
+                   cusparse cufft openmp lapack hdf5)
   if(IMCE_${_c}_FOUND)
     string(APPEND _line " ${_c}=1")
   else()

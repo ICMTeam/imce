@@ -28,10 +28,10 @@
 #
 # Components of find_package(IMCE COMPONENTS ...): the layers foundation,
 # kernels, solvers and engine (always present), and the optional providers
-# cuda, cublas, cusolver, cusparse, cufft, openmp and lapack, present when
-# the build had IMCE_RUNTIME_CUDA, IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER,
-# IMCE_WITH_CUSPARSE, IMCE_WITH_CUFFT, IMCE_WITH_OPENMP or IMCE_WITH_LAPACK
-# on. A build with IMCE_WITH_FFTW on configures, with a status line, but
+# cuda, cublas, cusolver, cusparse, cufft, openmp, lapack and hdf5, present
+# when the build had IMCE_RUNTIME_CUDA, IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER,
+# IMCE_WITH_CUSPARSE, IMCE_WITH_CUFFT, IMCE_WITH_OPENMP, IMCE_WITH_LAPACK or
+# IMCE_WITH_HDF5 on. A build with IMCE_WITH_FFTW on configures, with a status line, but
 # has no install rules: its archive would carry the absolute paths of the
 # FFTW libraries, and cmake --install of it fails with that reason.
 include_guard(GLOBAL)
@@ -51,7 +51,8 @@ set(_IMCE_PACKAGE_PROVIDERS
   cusparse IMCE_WITH_CUSPARSE
   cufft IMCE_WITH_CUFFT
   openmp IMCE_WITH_OPENMP
-  lapack IMCE_WITH_LAPACK)
+  lapack IMCE_WITH_LAPACK
+  hdf5 IMCE_WITH_HDF5)
 
 # Adds the install and export rules; called once, deferred to the end of the
 # IMCE root directory.

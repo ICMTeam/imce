@@ -92,7 +92,7 @@ counted.
 | `foundation.runtime` | baseline | `foundation.core` | Memory spaces, buffers, devices, contexts, ParallelFor and ParallelReduce, synchronisation, explicit copies between spaces |
 | `foundation.array` | baseline | `foundation.core`, `foundation.runtime` | Owning arrays, borrowed views, extent, stride, layout, generic element-wise operations |
 | `foundation.linalg` | baseline | `foundation.array`, `foundation.runtime` | BLAS level 1, tridiagonal solve and needed vendor-library wrappers with shape, workspace and failure checks |
-| `foundation.io` | baseline | `foundation.core` | JSON, data reading and writing, digests, provenance |
+| `foundation.io` | baseline | `foundation.core`, `foundation.array` | JSON, data reading and writing, digests, provenance |
 | `foundation.metering` | baseline | `foundation.core`, `foundation.runtime` | Monotonic clocks, work-count helpers, host and device resource measurement |
 | `foundation.records` | baseline | `foundation.core`, `foundation.io` | Representation, versions, structural validation and serialisation of the three contracts |
 | `foundation.sparse` | baseline | `foundation.array`, `foundation.runtime` | Sparse formats, conversions and Sparse BLAS on host and device |

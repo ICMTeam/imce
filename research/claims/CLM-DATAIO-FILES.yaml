@@ -28,15 +28,30 @@ statement: 'foundation/io/data writes and reads these files on the host. Every w
   data of 1 to 4 components, written only (vtk.h). A coordinate Matrix Market matrix holds
   at most as many entries as it has positions (the lower triangle for symmetric), and the
   writer and the reader refuse the same counts. A dataset with a zero extent is empty wherever
-  the zero stands; only products of nonzero extents can overflow. HDF5 is not provided by
-  this node''s build: no HDF5 reader or writer exists yet, and IMCE_WITH_HDF5 (ADR 0016, default
-  OFF) stops the configuration when ON; the IMCE formats are always built. Every refusal named
-  in the tables and lists of the headers (container.h DecodeDataFile() and EncodeDataFile(),
-  MakeDataset(), DatasetValues(), data_files.h, append_stream.h, csv.h, matrix_market.h, vtk.h)
-  is returned with its code and message and has a test case that changes one field of an otherwise
-  valid input (for an element count or byte size above 2^62 the payload cannot be that large,
-  so those cases change the extents only), against byte images built field by field by the
-  tests (with foundation.io''s SHA-256) or texts written by hand; exceptions: failures reported
+  the zero stands; only products of nonzero extents can overflow. HDF5 files (hdf5_files.h)
+  are the optional HDF5 provider of ADR 0016: IMCE_WITH_HDF5 (default OFF) finds the serial
+  HDF5 C library 1.14 or later with FindHDF5 and links it privately; without it every HDF5
+  function but Hdf5DataFilesAvailable() returns kUnavailable with its message, tested; the
+  IMCE formats are always built. With it, a DataFile of every element type, rank 0 to 3, a
+  zero extent, every attribute type (a NaN payload and -0.0 included) and each kind, written
+  with EncodeHdf5DataFile() or WriteHdf5DataFile() and read back with DecodeHdf5DataFile()
+  or ReadHdf5DataFile(), encodes with EncodeDataFile() to the same bytes as the original (parity
+  with the IMCE container); the encoding is the same bytes when repeated; the file, read through
+  the HDF5 C library and not the decoder, has layout 1 as hdf5_files.h states it (creation
+  order of attributes and datasets, imce:format, imce:kind and imce:type, reversed dims, scalar
+  dataspace at rank 0, contiguous storage, little-endian types, the compound r and i of complex
+  types, null-padded ASCII text, no modification times); a file of layout 1 built with the
+  HDF5 C library decodes; each refusal of DecodeHdf5DataFile() listed in hdf5_files.h has
+  a test on a file built with the HDF5 C library and is returned with its code and message,
+  and EncodeHdf5DataFile() returns the refusals of EncodeDataFile() and kUnsupported for the
+  dataset names . and ... The HDF5 results hold for the recorded runs with IMCE_WITH_HDF5=ON
+  (HDF5 1.14 of the test host), not for other HDF5 builds. Every refusal named in the tables
+  and lists of the headers (container.h DecodeDataFile() and EncodeDataFile(), MakeDataset(),
+  DatasetValues(), data_files.h, append_stream.h, csv.h, matrix_market.h, vtk.h) is returned
+  with its code and message and has a test case that changes one field of an otherwise valid
+  input (for an element count or byte size above 2^62 the payload cannot be that large, so
+  those cases change the extents only), against byte images built field by field by the tests
+  (with foundation.io''s SHA-256) or texts written by hand; exceptions: failures reported
   by the operating system (kIo, and the kInvalidState of OpenAppendStream() when the file''s
   size changes between its check and its opening) are tested only where named below (EFBIG
   from the file-size limit, ENOENT, EEXIST, a directory at the path, EFBIG in a header write),
