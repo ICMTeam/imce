@@ -27,6 +27,15 @@
  * a smooth coefficient resolved by the mesh the design order in space is 2
  * at the nodes. A reaction term @f$-u/\delta@f$ adds @f$1/\delta@f$ to the
  * diagonal. The work is on the host only.
+ *
+ * Both functions also take a uniform GridAxis of kernels.mesh
+ * (tensor_grid.h): its nodes are those of the UniformMesh with its ends,
+ * cells and boundary (MakeUniformAxis() and MakeAxis() of a UniformMesh
+ * both give them), so the axis overloads make that UniformMesh, which
+ * allocates nothing, and call the UniformMesh overloads, whose results
+ * they return bit for bit. An axis without cells or not uniform is
+ * refused (ErrorCode::kInvalidArgument): the operator of this file is
+ * symmetric only on a uniform mesh.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_SPACE_SEMIDISCRETE_H_
@@ -42,6 +51,7 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/mesh/tensor_grid.h"
 #include "imce/kernels/mesh/uniform_mesh.h"
 #include "imce/kernels/quadrature/integrate.h"
 #include "imce/kernels/quadrature/rule.h"
@@ -156,6 +166,24 @@ template <Integrand F>
     sum += rule.weight(j) * static_cast<double>(f(point));
   }
   return half * sum;
+}
+
+/**
+ * @brief The UniformMesh of a uniform axis: the same ends, cells and
+ *   boundary, hence the same nodes.
+ * @param[in] axis The axis.
+ * @return The mesh; kInvalidArgument for an axis without cells or not
+ *   uniform.
+ */
+[[nodiscard]] inline Result<UniformMesh> MeshOf(const GridAxis& axis) noexcept {
+  if (axis.cells() == 0) {
+    return Status(ErrorCode::kInvalidArgument, "the axis has no cells");
+  }
+  if (!axis.uniform()) {
+    return Status(ErrorCode::kInvalidArgument, "the axis is not uniform");
+  }
+  return MakeUniformMesh(axis.lower(), axis.upper(), axis.cells(),
+                         axis.boundary());
 }
 
 }  // namespace internal_kernels_space_semidiscrete
@@ -303,6 +331,61 @@ template <Integrand F>
     averages(j) = average;
   }
   return Status::Ok();
+}
+
+/**
+ * @brief AssembleDiffusionOperator() on a uniform GridAxis: the operator of
+ *   the UniformMesh with the axis's ends, cells and boundary, bit for bit
+ *   (see the file).
+ * @param[in] axis A uniform, bounded axis of at least 2 cells.
+ * @param[in,out] coefficient As for the UniformMesh overload.
+ * @param[in] options As for the UniformMesh overload.
+ * @param[out] diagonal As for the UniformMesh overload.
+ * @param[out] off_diagonal As for the UniformMesh overload.
+ * @param[in,out] work As for the UniformMesh overload.
+ * @return As the UniformMesh overload, and kInvalidArgument for an axis
+ *   without cells or not uniform (before any other check).
+ * @note Not thread-safe for the same arguments; runs on the host only.
+ * @ingroup imce_kernels
+ */
+template <Integrand A>
+[[nodiscard]] Status AssembleDiffusionOperator(
+    const GridAxis& axis, A&& coefficient, const EllipticOptions& options,
+    const ArrayView<double, 1>& diagonal,
+    const ArrayView<double, 1>& off_diagonal, SpaceWork& work) noexcept {
+  const Result<UniformMesh> mesh =
+      internal_kernels_space_semidiscrete::MeshOf(axis);
+  if (!mesh.ok()) {
+    return mesh.status();
+  }
+  return AssembleDiffusionOperator(*mesh, coefficient, options, diagonal,
+                                   off_diagonal, work);
+}
+
+/**
+ * @brief AssembleControlVolumeAverages() on a uniform GridAxis: the
+ *   averages of the UniformMesh with the axis's ends, cells and boundary,
+ *   bit for bit (see the file).
+ * @param[in] axis A uniform, bounded axis of at least 2 cells.
+ * @param[in,out] source As for the UniformMesh overload.
+ * @param[in] options As for the UniformMesh overload.
+ * @param[out] averages As for the UniformMesh overload.
+ * @param[in,out] work As for the UniformMesh overload.
+ * @return As the UniformMesh overload, and kInvalidArgument for an axis
+ *   without cells or not uniform (before any other check).
+ * @note Not thread-safe for the same arguments; runs on the host only.
+ * @ingroup imce_kernels
+ */
+template <Integrand F>
+[[nodiscard]] Status AssembleControlVolumeAverages(
+    const GridAxis& axis, F&& source, const EllipticOptions& options,
+    const ArrayView<double, 1>& averages, SpaceWork& work) noexcept {
+  const Result<UniformMesh> mesh =
+      internal_kernels_space_semidiscrete::MeshOf(axis);
+  if (!mesh.ok()) {
+    return mesh.status();
+  }
+  return AssembleControlVolumeAverages(*mesh, source, options, averages, work);
 }
 
 }  // namespace imce

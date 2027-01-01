@@ -25,7 +25,21 @@ namespace {
       !assembled.ok()) {
     return assembled;
   }
-  return AssembleControlVolumeAverages(*mesh, f, options, s, work);
+  if (Status averaged =
+          AssembleControlVolumeAverages(*mesh, f, options, s, work);
+      !averaged.ok()) {
+    return averaged;
+  }
+  Result<GridAxis> axis = MakeUniformAxis(0.0, 1.0, d.size() + 1);
+  if (!axis.ok()) {
+    return axis.status();
+  }
+  if (Status assembled =
+          AssembleDiffusionOperator(*axis, a, options, d, o, work);
+      !assembled.ok()) {
+    return assembled;
+  }
+  return AssembleControlVolumeAverages(*axis, f, options, s, work);
 }
 
 }  // namespace
