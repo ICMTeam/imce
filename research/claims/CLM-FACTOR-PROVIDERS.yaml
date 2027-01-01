@@ -38,8 +38,11 @@ statement: 'LAPACK (host, CMake option IMCE_WITH_LAPACK) and cuSOLVER (device, I
   on every path; LAPACK refuses a 0 x (INT_MAX + 1) factor in QrApplyQ and an inverse
   output of leading dimension INT_MAX + 1 with kOverflow, the latter without writing
   A or the pivots. In the build with LAPACK (Reference LAPACK 3.11.0 interface of
-  OpenBLAS 0.3.34, g++-15) and in the CUDA release build with cuSOLVER (CUDA 13.3,
-  RTX 3060, sm_86) the parity tests pass, as do factor_test.cc and factor_checks_test.cc;
+  OpenBLAS 0.3.34, g++-15) and in the CUDA builds cuda-gcc-debug and cuda-gcc-release
+  configured with the four CUDA providers on (IMCE_WITH_CUSOLVER=ON among them; the
+  CUDA toolkit and device host compiler pinned by cmake/toolchain.json, sm_86; the
+  gpu-labelled tests in their device runs on the GPU the records name, the build and
+  the other tests in their toolkit runs) the parity tests pass, as do factor_test.cc and factor_checks_test.cc;
   in builds without a provider the parity test only checks that it is not built
   in. Agreement is within the stated bounds, not bitwise.'
 status: verified

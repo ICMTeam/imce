@@ -27,9 +27,12 @@ statement: 'sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPAR
   IMCE device kernels each satisfy the bound stated in sparse_blas.h (products gamma(k_r
   + 6), triangular solve residual gamma(k_r + 10)), evaluated in long double, and
   agree within twice the product bound, or, for the solve, within |T^-1| times the
-  sum of the two residual bounds. These tests pass in the CUDA release build with
-  IMCE_WITH_CUSPARSE=ON (CUDA 13.3, RTX 3060, sm_86); in the CUDA builds without
-  the provider and in the CPU builds the tests check the refusals. Agreement is
+  sum of the two residual bounds. These tests pass in the CUDA builds cuda-gcc-debug and cuda-gcc-release
+  configured with the four CUDA providers on (IMCE_WITH_CUSPARSE=ON among them; the
+  CUDA toolkit and device host compiler pinned by cmake/toolchain.json, sm_86), the
+  gpu-labelled tests in their device runs on the GPU the records name and the build
+  and the other tests in their toolkit runs; in the CPU builds, which have no provider,
+  the tests check the refusals. Agreement is
   within the stated bounds, not bitwise.'
 status: verified
 inputs:
