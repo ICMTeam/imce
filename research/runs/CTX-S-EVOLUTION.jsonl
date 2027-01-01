@@ -13,3 +13,4 @@
 {"commit": "a03a0c3b3462cbb70d8b1642dc426bfd54bc95b1", "context": "CTX-S-EVOLUTION", "event": "glue", "manifest_hash": "bd46f72607e12fa8d5e25040c544db79b475d91bb41ca1ee283f12654b17e20d", "time": "2026-12-26T22:39:14+00:00"}
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-S-EVOLUTION", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:40+00:00"}
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-S-EVOLUTION", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:41+00:00"}
+{"commit": "a4aa3fdcd0cc6b348e9a4ff92f088f31fb7f79df", "context": "CTX-S-EVOLUTION", "event": "evidence:fail", "note": "EVD-EVOLUTION-REVIEW-4 review by codex", "time": "2027-01-01T22:17:14+00:00"}

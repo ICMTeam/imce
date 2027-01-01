@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-EVOLUTION-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: a4aa3fdcd0cc6b348e9a4ff92f088f31fb7f79df
+command: 'imce-os review CTX-S-EVOLUTION: M1 layer-end device wording review at
+  cf98ac2'
+recorded_at: '2027-01-01T22:17:14+00:00'
+sources:
+- path: research/evidence/files/CTX-S-EVOLUTION/review-cf98ac2.md
+  sha256: 300956b2ba54b5506474974de6bc61151bf8700f8b1c6db646491e495386fd8b
+tested_inputs:
+  solvers/evolution: c12a57b1f082059e414f0420b90c7914915ff81f5fc098cc7e92337c81e86925
+  research/interfaces/parity-evolution.json: d401da28f1e5205c463c1ca208659bbc730fc20ddddd8c5c145a44260446671c
+supports:
+- CLM-EVOLUTION-COEFFICIENT
+- CLM-EVOLUTION-PARITY
+claim_specs:
+  CLM-EVOLUTION-COEFFICIENT: a895611e8117ce90f1570d1a4387a40974a8eb92f2679696ec4283e0cf760a85
+  CLM-EVOLUTION-PARITY: cbac93c94f49d9ac06210e5b77b577f2c917c202ee95e7b5cd8a88556f307fb2
+input_exports:
+  CTX-K-ESTIMATE-SPACETIME: 176d0f4ae6f20a0aa154c719785bdad96a284ac092f489255b22daf066482eb9
+  CTX-REF-C: 533c352c4abfbf741c46e2350b88a4537582c458a90e0376d9a6fab24baf9e16
+  CTX-CUDA-PROTO: 9deed67e1bc28234781f9e38270edead42c93ed9ec2b78cba8d5f285480ccd9d
+subject: edb27d25a4e17dbaed0edba92e5e20e34ee8fd3165707a648c399b68c23916d8
