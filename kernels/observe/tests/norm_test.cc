@@ -504,6 +504,14 @@ TEST(VectorNorm, ChargesTheWork) {
 // with the ends 2^-990 and 2^1023 are replaced by the domain's extremes),
 // with values of mixed signs on every cell; each overload of the GridAxis must
 // return the same bits and charge the same work as the UniformMesh overload.
+// Every counter of the work two calls charged.
+void ExpectSameWork(const ObserveWork& now, const ObserveWork& old) {
+  EXPECT_EQ(now.values_read, old.values_read);
+  EXPECT_EQ(now.samples, old.samples);
+  EXPECT_EQ(now.calls, old.calls);
+  EXPECT_EQ(now.failed_calls, old.failed_calls);
+}
+
 TEST(MeshNormOnAGridAxis, GivesTheBitsOfTheUniformMeshOverload) {
   struct Case {
     double lower;
@@ -513,8 +521,15 @@ TEST(MeshNormOnAGridAxis, GivesTheBitsOfTheUniformMeshOverload) {
     double scale;
   };
   const std::vector<Case> cases = {
+      {0.0, 1.0, 4, MeshBoundary::kPeriodic, 1.0},
+      {0.0, 1.0, 8, MeshBoundary::kPeriodic, 1.0},
       {0.0, 1.0, 16, MeshBoundary::kPeriodic, 1.0},
+      {0.0, 1.0, 64, MeshBoundary::kPeriodic, 1.0},
       {0.0, 1.0, 1000, MeshBoundary::kPeriodic, 1.0},
+      {0.0, 1.0, 1, MeshBoundary::kBounded, 1.0},
+      {0.0, 1.0, 2, MeshBoundary::kBounded, 1.0},
+      {0.0, 1.0, 10, MeshBoundary::kBounded, 1.0},
+      {0.0, 1.0, 1000, MeshBoundary::kBounded, 1.0},
       {0.0, 1.0, 7, MeshBoundary::kBounded, 1.0},
       {0.0, 1.0, 3, MeshBoundary::kBounded, 1.0},
       {0.0, 7.0, 1000, MeshBoundary::kBounded, 1e-300},
@@ -547,8 +562,7 @@ TEST(MeshNormOnAGridAxis, GivesTheBitsOfTheUniformMeshOverload) {
         EXPECT_EQ(std::bit_cast<std::uint64_t>(now.value),
                   std::bit_cast<std::uint64_t>(old.value))
             << c.cells;
-        EXPECT_EQ(now.work.values_read, old.work.values_read);
-        EXPECT_EQ(now.work.calls, old.work.calls);
+        ExpectSameWork(now.work, old.work);
       }
       const Computed old = Integral(mesh, v);
       Computed now;
@@ -558,8 +572,7 @@ TEST(MeshNormOnAGridAxis, GivesTheBitsOfTheUniformMeshOverload) {
       EXPECT_EQ(std::bit_cast<std::uint64_t>(now.value),
                 std::bit_cast<std::uint64_t>(old.value))
           << c.cells;
-      EXPECT_EQ(now.work.values_read, old.work.values_read);
-      EXPECT_EQ(now.work.calls, old.work.calls);
+      ExpectSameWork(now.work, old.work);
     }
   }
 }
@@ -597,23 +610,27 @@ TEST(MeshNormOnAGridAxis, RefusesAndChargesNothing) {
          ErrorCode::kShape, "there is one value per cell");
   expect(MeshIntegral(*axis, Vector(three), value, work), ErrorCode::kShape,
          "there is one value per cell");
-  EXPECT_EQ(MeshNorm(NormKind::kOne, *axis, Vector(x, MemorySpace::kDevice),
-                     value, work)
-                .code(),
-            ErrorCode::kMemoryAccess);
-  EXPECT_EQ(
-      MeshIntegral(*axis, Vector(x, MemorySpace::kDevice), value, work).code(),
-      ErrorCode::kMemoryAccess);
+  expect(MeshNorm(NormKind::kOne, *axis, Vector(x, MemorySpace::kDevice), value,
+                  work),
+         ErrorCode::kMemoryAccess, "the values must be in host memory");
+  expect(MeshIntegral(*axis, Vector(x, MemorySpace::kDevice), value, work),
+         ErrorCode::kMemoryAccess, "the values must be in host memory");
   EXPECT_EQ(value, -7.0);
   EXPECT_EQ(work.values_read, 0U);
+  EXPECT_EQ(work.samples, 0U);
   EXPECT_EQ(work.calls, 0U);
   EXPECT_EQ(work.failed_calls, 0U);
   ObserveWork full;
   full.values_read = kMaxCount - 1;
-  EXPECT_EQ(MeshNorm(NormKind::kTwo, *axis, Vector(x), value, full).code(),
-            ErrorCode::kOverflow);
+  expect(MeshNorm(NormKind::kTwo, *axis, Vector(x), value, full),
+         ErrorCode::kOverflow, "the work counts would overflow");
+  expect(MeshIntegral(*axis, Vector(x), value, full), ErrorCode::kOverflow,
+         "the work counts would overflow");
   EXPECT_EQ(value, -7.0);
   EXPECT_EQ(full.values_read, kMaxCount - 1);
+  EXPECT_EQ(full.samples, 0U);
+  EXPECT_EQ(full.calls, 0U);
+  EXPECT_EQ(full.failed_calls, 0U);
 }
 
 TEST(MeshNormOnAGridAxis, ANonFiniteValueFailsAndIsCharged) {
@@ -635,8 +652,10 @@ TEST(MeshNormOnAGridAxis, ANonFiniteValueFailsAndIsCharged) {
     ObserveWork work;
     EXPECT_EQ(MeshIntegral(*axis, Vector(v), value, work).code(),
               ErrorCode::kNumerical);
+    EXPECT_EQ(value, -7.0);
     EXPECT_EQ(work.values_read, 3U);
     EXPECT_EQ(work.failed_calls, 1U);
+    EXPECT_EQ(work.calls, 0U);
   }
 }
 
