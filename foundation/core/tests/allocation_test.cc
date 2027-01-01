@@ -24,7 +24,7 @@
 // GCC's __SANITIZE_THREAD__) this binary does not replace them, and what
 // needs the replacement is skipped with that reason. AddressSanitizer
 // allows the replacement.
-#if defined(__has_feature)
+#ifdef __has_feature
 #if __has_feature(leak_sanitizer) || __has_feature(thread_sanitizer)
 #define IMCE_CORE_TEST_REPLACES_ALLOCATION 0
 #endif
