@@ -599,14 +599,36 @@ elseif(STEP STREQUAL "presets")
 # block leaked under a frame the entry names is suppressed and listed under
 # "Suppressions used".
 elseif(STEP STREQUAL "suppressions")
-  file(STRINGS "${SOURCE}/cmake/package/lsan.supp" _lines)
-  set(_entries "")
-  foreach(_line IN LISTS _lines)
-    if(NOT _line MATCHES "^(#.*)?$")
-      list(APPEND _entries "${_line}")
+  # The entries of a suppression file, read as text (never as a CMake list,
+  # whose brackets and semicolons would join or split lines): every
+  # physical line but the empty ones and those starting with #, each
+  # followed by a newline.
+  function(suppression_entries _out _text)
+    string(REPLACE "\r" "<CR>" _text "${_text}")
+    set(_text "\n${_text}\n")
+    string(REGEX REPLACE "\n#[^\n]*" "\n" _text "${_text}")
+    string(REGEX REPLACE "\n\n+" "\n" _text "${_text}")
+    string(REGEX REPLACE "^\n" "" _text "${_text}")
+    set(${_out} "${_text}" PARENT_SCOPE)
+  endfunction()
+  set(_only "leak:newlocale\n")
+  # Controls: a second entry is seen, also between comments carrying
+  # brackets or a semicolon.
+  set(_control_1 "leak:newlocale\nleak:ParseJson\n")
+  set(_control_2
+      "leak:newlocale\n# Additional suppressions [\nleak:ParseJson\n# ]\n")
+  set(_control_3
+      "# a [ bracket\nleak:newlocale\n# and \; a semicolon ]\nleak:ParseJson\n")
+  foreach(_i RANGE 1 3)
+    suppression_entries(_control_entries "${_control_${_i}}")
+    if(_control_entries STREQUAL _only)
+      message(FATAL_ERROR "package_test: the entry check misses a second "
+                          "entry in control ${_i}: ${_control_${_i}}")
     endif()
   endforeach()
-  if(NOT _entries STREQUAL "leak:newlocale")
+  file(READ "${SOURCE}/cmake/package/lsan.supp" _supp)
+  suppression_entries(_entries "${_supp}")
+  if(NOT _entries STREQUAL _only)
     message(FATAL_ERROR "package_test: lsan.supp entries are '${_entries}', "
                         "expected only leak:newlocale")
   endif()

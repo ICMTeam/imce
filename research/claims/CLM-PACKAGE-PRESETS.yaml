@@ -70,13 +70,15 @@ statement: 'Presets. cmake/package/presets.json (presets version 6) defines conf
   function, module or source file name), whatever allocated it; a leak in IMCE code reached
   through such a frame would be suppressed too. The presets print the suppressions used (print_suppressions=1).
   imce.package.suppressions fails if lsan.supp contains anything but that one entry (lines
-  starting with # and empty lines aside), and, with the outer tree''s compiler and the test
-  environment of each of the two presets read from presets.json (${sourceDir} replaced by
-  the repository), shows two things only: a fixture built with -fsanitize=leak, and one built
-  with -fsanitize=address, that leaks a block allocated in main with no matching frame is
-  reported ("detected memory leaks"; exit code 23 under imce-lsan, a failure under imce-asan),
-  and a fixture leaking a block allocated under a function fixture::newlocale exits 0 and
-  prints "Suppressions used:" with newlocale.
+  starting with # and empty lines aside; the file is read as text, line by line, and three
+  controls with a second entry, two of them between comments carrying brackets or a semicolon,
+  must be seen), and, with the outer tree''s compiler and the test environment of each of
+  the two presets read from presets.json (${sourceDir} replaced by the repository), shows
+  two things only: a fixture built with -fsanitize=leak, and one built with -fsanitize=address,
+  that leaks a block allocated in main with no matching frame is reported ("detected memory
+  leaks"; exit code 23 under imce-lsan, a failure under imce-asan), and a fixture leaking
+  a block allocated under a function fixture::newlocale exits 0 and prints "Suppressions used:"
+  with newlocale.
 
 
   Baselines. tests/package/baseline/headers.txt lists 159 headers and baseline/symbols.txt
