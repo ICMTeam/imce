@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-SPARSE-REVIEW-6
+type: review
+by: codex
+verdict: fail
+commit: f7fdf7b6ef1436670ba08d12000bfea377bc5831
+command: 'imce-os review CTX-F-SPARSE: M1 layer-end device wording review at cf98ac2'
+recorded_at: '2027-01-01T22:17:03+00:00'
+sources:
+- path: research/evidence/files/CTX-F-SPARSE/review-cf98ac2.md
+  sha256: b1cb70f10afa080a88d606a66f60259e4e6e835d3f53c2e1da44ddda29a8a4d5
+tested_inputs:
+  foundation/sparse: 2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a
+  research/interfaces/sparse.json: e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2
+supports:
+- CLM-SPARSE-DEVICE
+- CLM-SPARSE-FORMATS-BLAS
+claim_specs:
+  CLM-SPARSE-DEVICE: 4a5825ed68d53cf1f88ba34aaccb9b47645fc1ae8b6f2f2c6829f442f1aa6d89
+  CLM-SPARSE-FORMATS-BLAS: 0ce99015fd62676984a13f5957dcc3f3036ce2cb2ce6caaa96f093683e723a3a
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 5fa925f44712dd79c89a138595405231b5c632af18520e68a6a0786f5fb530cd

@@ -17,3 +17,4 @@
 {"commit": "3c83b231f4735d599d7f1f7593bbdba8b65c791a", "context": "CTX-F-SPARSE", "event": "glue", "manifest_hash": "55649162f82c9c9521306c42a883431993f1d5bf7029fe36caacab63cf797505", "time": "2026-12-24T09:44:43+00:00"}
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-SPARSE", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:13+00:00"}
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-SPARSE", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:14+00:00"}
+{"commit": "f7fdf7b6ef1436670ba08d12000bfea377bc5831", "context": "CTX-F-SPARSE", "event": "evidence:fail", "note": "EVD-SPARSE-REVIEW-6 review by codex", "time": "2027-01-01T22:17:04+00:00"}
