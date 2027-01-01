@@ -66,3 +66,4 @@
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-BUILD", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:47+00:00"}
 {"commit": "ee9ac860ac6f2932252ff2c47bf18c03c7832e4a", "context": "CTX-BUILD", "event": "evidence:fail", "note": "EVD-BUILD-CUDA-DEBUG-1 test by claude", "time": "2027-01-01T14:28:32+00:00"}
 {"commit": "feaeac09894b52633589d0d24ee6e151a2544637", "context": "CTX-BUILD", "event": "evidence:fail", "note": "EVD-BUILD-CUDA-RELEASE-1 test by claude", "time": "2027-01-01T14:30:47+00:00"}
+{"commit": "fa3ecfc0f089c9d5b640c5e285cf1c145f27cfa6", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-110 test by claude", "time": "2027-01-01T15:52:55+00:00"}
