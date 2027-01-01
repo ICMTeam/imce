@@ -12,7 +12,9 @@ statement: 'imce.engine.solve.end_to_end_test runs family A end to end: for each
   and replays it with ReplayRunRecord(), which reports every group identical and no difference,
   with the replayed result equal to Solve()''s in every field of its strategy, steps, verdict
   and cost but peak memory (under AddressSanitizer, for the specification files that set a
-  memory budget, budget.memory_bytes, the replay''s identity and result are not checked and
+  memory budget, budget.memory_bytes, which all four valid files do, the replay''s identity
+  and result are not checked, so this part of the test checks no replay there; the replays
+  of the budget-stopped request and of the cancellations below are checked under it too and
   the test prints so for each such file and clock, with the run''s and the replay''s peak
   and the budget: the budget is assessed against the process''s peak resident set, which the
   sanitizer''s quarantine raises past it, about 505 MiB against 256 MiB on the test host;
