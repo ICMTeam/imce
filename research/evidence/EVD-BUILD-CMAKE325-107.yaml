@@ -1,0 +1,104 @@
+kind: Evidence
+id: EVD-BUILD-CMAKE325-107
+type: test
+by: claude
+verdict: pass
+commit: cee4c76435394cee087cfc4b5e92e17764d85e14
+command: cmake-3.25 --version && rm -rf build/min325 && CXX=g++-15 cmake-3.25 --preset
+  cpu-debug -B build/min325 -DIMCE_DEPENDENCY_OFFLINE=ON && cmake-3.25 --build build/min325
+  --parallel 32 && ctest-3.25 --test-dir build/min325 -R '^imce[.]build[.]layering'
+recorded_at: '2027-01-01T19:58:35+00:00'
+sources:
+- path: .imce-evidence/CTX-BUILD/evd-build-cmake325-107-01020352
+  sha256: 7afcaffca73d5c7513af61d2dbcca008f5e97e5a4964976ba4ff5496c5de488e
+  size: 72566
+  excerpt: '67/78 Test #517: imce.build.layering.fixture_fails.foreign_versioned_file
+    ............   Passed    0.78 sec
+
+    68/78 Test #518: imce.build.layering.fixture_fails.linked_root.fake_cache ............   Passed    0.80
+    sec
+
+    69/78 Test #519: imce.build.layering.fixture_fails.linked_root.real_spelling
+    .........   Passed    0.84 sec
+
+    70/78 Test #520: imce.build.layering.fixture_fails.linked_root.versioned_spelling
+    ....   Passed    0.81 sec
+
+    71/78 Test #521: imce.build.layering.fixture_fails.skipped_regeneration ..............   Passed    0.94
+    sec
+
+    72/78 Test #522: imce.build.layering.fixture_fails.unreadable_directory.cleanup
+    ......   Passed    0.01 sec
+
+    73/78 Test #523: imce.build.layering.fixture_passes.allowed_flags ....................   Passed    0.99
+    sec
+
+    74/78 Test #524: imce.build.layering.fixture_passes.ipo ..............................   Passed    0.78
+    sec
+
+    75/78 Test #525: imce.build.layering.fixture_passes.shared_output_directory
+    ..........   Passed    0.82 sec
+
+    76/78 Test #526: imce.build.layering.fixture_passes.generated_link_flags .............   Passed    1.14
+    sec
+
+    77/78 Test #527: imce.build.layering.fixture_passes.linked_root ......................   Passed    1.49
+    sec
+
+    78/78 Test #528: imce.build.layering.fixture_fails.missing_layer .....................   Passed    0.86
+    sec
+
+    100% tests passed, 0 tests failed out of 78
+
+    Label Time Summary:
+
+    architecture    =   3.38 sec*proc (1 test)
+
+    build           =  65.70 sec*proc (77 tests)
+
+    policy          =  65.70 sec*proc (77 tests)
+
+    Total Test time (real) =  65.80 sec
+
+    == imce-os remote 9db9c516e8f8f5c49cd2b48a8ffded83 exit 0
+
+    == imce-os remote: exit status 0, inputs digest c786d977e85ccacaa60385e8fe89a1d8647bbdab02c40749c4fc3e9196ce642f
+    on the host before and after'
+tested_inputs:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
+  CMakeLists.txt: 6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9
+  CMakePresets.json: 4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  cmake: 1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/cuda: 63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c
+  cmake/presets: 9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8
+  cmake/tests: 52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research/interfaces/build.json: 4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+supports:
+- CLM-BUILD-CHECKS
+- CLM-BUILD-FAST
+- CLM-BUILD-LAYERS
+- CLM-BUILD-NOTICE
+- CLM-BUILD-PRESETS
+- CLM-BUILD-CUDA
+claim_specs:
+  CLM-BUILD-CHECKS: babb792213bab48f054d37bd887379373b28bc78e01761a587410eb6fa3515b4
+  CLM-BUILD-FAST: 8b1a6da0f70353a0bbb848d53aff526cb15f309c9cc6ffc6904010a74602882e
+  CLM-BUILD-LAYERS: a7ce770cbca5da75c7560a568a9f16154551531817d560cd758e1123d1dd2761
+  CLM-BUILD-NOTICE: 2096b3d10903985e679aecb69dcc0653bf8a418749b49fab0a24e78820318781
+  CLM-BUILD-PRESETS: e4fcbd8a497cd30bff70d4a8ae2301821b0a81aa7f311b1c5d5b9ed52483a890
+  CLM-BUILD-CUDA: 032a108b25ed6696d1f77d3f0f89095496c2b5d20c9f94127908990c3d074a31
+config: cmake-3.25.2
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: a933042eb39ff34adf1a6537bd4c123a82ba7f6944d634b2ceafef37d4a8357e
