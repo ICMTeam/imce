@@ -1,0 +1,190 @@
+== imce-asan
+generator=Ninja
+binary=<source>/build/imce-asan
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CXX_COMPILER=clang++-21
+CMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer
+CMAKE_EXE_LINKER_FLAGS=-fsanitize=address
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+CMAKE_SHARED_LINKER_FLAGS=-fsanitize=address
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== imce-ubsan
+generator=Ninja
+binary=<source>/build/imce-ubsan
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CXX_COMPILER=clang++-21
+CMAKE_CXX_FLAGS=-fsanitize=undefined -fno-sanitize-recover -fno-omit-frame-pointer
+CMAKE_EXE_LINKER_FLAGS=-fsanitize=undefined
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+CMAKE_SHARED_LINKER_FLAGS=-fsanitize=undefined
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== imce-tsan
+generator=Ninja
+binary=<source>/build/imce-tsan
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CXX_COMPILER=clang++-21
+CMAKE_CXX_FLAGS=-fsanitize=thread
+CMAKE_EXE_LINKER_FLAGS=-fsanitize=thread
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+CMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== imce-lsan
+generator=Ninja
+binary=<source>/build/imce-lsan
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CXX_COMPILER=clang++-21
+CMAKE_CXX_FLAGS=-fsanitize=leak
+CMAKE_EXE_LINKER_FLAGS=-fsanitize=leak
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+CMAKE_SHARED_LINKER_FLAGS=-fsanitize=leak
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== imce-coverage
+generator=Ninja
+binary=<source>/build/imce-coverage
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CXX_COMPILER=g++-15
+CMAKE_CXX_FLAGS=-fprofile-arcs -ftest-coverage
+CMAKE_EXE_LINKER_FLAGS=-fprofile-arcs
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+CMAKE_SHARED_LINKER_FLAGS=-fprofile-arcs
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== imce-openmp
+generator=Ninja
+binary=<source>/build/imce-openmp
+CMAKE_BUILD_TYPE=Release
+CMAKE_CXX_COMPILER=g++-15
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+IMCE_WITH_OPENMP=ON
+== imce-cuda
+generator=Ninja
+binary=<source>/build/imce-cuda
+CMAKE_BUILD_TYPE=Release
+CMAKE_CUDA_ARCHITECTURES=86
+CMAKE_CUDA_HOST_COMPILER=g++-14
+CMAKE_CXX_COMPILER=g++-15
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_RUNTIME_CUDA=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+IMCE_WITH_CUBLAS=ON
+IMCE_WITH_CUFFT=ON
+IMCE_WITH_CUSOLVER=ON
+IMCE_WITH_CUSPARSE=ON
+== gcc-debug
+generator=Ninja
+binary=<source>/build/gcc-debug
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CXX_COMPILER=g++-15
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== gcc-release
+generator=Ninja
+binary=<source>/build/gcc-release
+CMAKE_BUILD_TYPE=Release
+CMAKE_CXX_COMPILER=g++-15
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== clang-debug
+generator=Ninja
+binary=<source>/build/clang-debug
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CXX_COMPILER=clang++-21
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== clang-release
+generator=Ninja
+binary=<source>/build/clang-release
+CMAKE_BUILD_TYPE=Release
+CMAKE_CXX_COMPILER=clang++-21
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== cuda-gcc-debug
+generator=Ninja
+binary=<source>/build/cuda-gcc-debug
+CMAKE_BUILD_TYPE=Debug
+CMAKE_CUDA_ARCHITECTURES=86
+CMAKE_CUDA_HOST_COMPILER=g++-14
+CMAKE_CXX_COMPILER=g++-15
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_RUNTIME_CUDA=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== cuda-gcc-release
+generator=Ninja
+binary=<source>/build/cuda-gcc-release
+CMAKE_BUILD_TYPE=Release
+CMAKE_CUDA_ARCHITECTURES=86
+CMAKE_CUDA_HOST_COMPILER=g++-14
+CMAKE_CXX_COMPILER=g++-15
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_PRESET_COMPILER=ON
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_RUNTIME_CUDA=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== cpu-debug
+generator=Ninja
+binary=<source>/build/cpu-debug-g++-15
+CMAKE_BUILD_TYPE=Debug
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON
+== cpu-release
+generator=Ninja
+binary=<source>/build/cpu-release-g++-15
+CMAKE_BUILD_TYPE=Release
+CMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_MAKE_PROGRAM=<source>/cmake/imce-ninja
+IMCE_DEPENDENCY_CACHE=<home>/.cache/imce/dependencies
+IMCE_REQUIRE_DOXYGEN=ON
+IMCE_WARNINGS_AS_ERRORS=ON

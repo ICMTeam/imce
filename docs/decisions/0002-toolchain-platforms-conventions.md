@@ -63,7 +63,7 @@ One row per item. The lead accepted every row on 2026-12-04.
 |---|---|---|---|
 | Operating systems supported in v1.0 | Linux x86_64 only. The GPU host runs Linux under WSL 2, so no other OS is needed. | H (Ubuntu 26.04.1, WSL 2) | accept |
 | CPU compilers and minimum versions | GCC 15 and Clang 21; each is also the minimum. CI runs on the runner label `ubuntu-26.04`, never `ubuntu-latest`. | H (GCC 15.2.0; Clang not installed); GH (GCC 15.2.0, Clang 21.1.8 on `ubuntu-26.04`); IG (C++20 needs GCC >=10, Clang >=11) | accept |
-| CUDA Toolkit and its host compiler | CUDA Toolkit 13.3, host compiler GCC 15. Driver: R610 or later, `>=610.43.02`. | H (`nvcc` V13.3.73; driver 617.42 / 615.78.05); RN (13.3 needs `>=610.43.02`); IG (13.3 supports GCC 6.x–15.x, C++20 with GCC >=10); H-cfg (`__GNUC__ > 15` rejected) | accept |
+| CUDA Toolkit and its host compiler | Superseded by the amendment of 2027-01-01 below (CUDA 12.9, host compiler GCC 14). Originally: CUDA Toolkit 13.3, host compiler GCC 15. Driver: R610 or later, `>=610.43.02`. | H (`nvcc` V13.3.73; driver 617.42 / 615.78.05); RN (13.3 needs `>=610.43.02`); IG (13.3 supports GCC 6.x–15.x, C++20 with GCC >=10); H-cfg (`__GNUC__ > 15` rejected) | accept |
 | `CMAKE_CUDA_ARCHITECTURES` | `86` | H (`nvcc --list-gpu-arch` lists `compute_86`; RTX 3060); ACP `CMakePresets.json:143` uses `"86"`; WSL (CUDA Toolkit 13.x supports Turing and later; the RTX 3060 is Ampere) | accept |
 | CMake minimum, generator | CMake 3.25 or later; Ninja | ACM; ACP `CMakePresets.json:3-5` (minimum 3.25); H (CMake 4.4.4, Ninja 1.13.2); GH (CMake 4.5.1, Ninja 1.13.2) | accept |
 | Language level | C++20 for C++ and CUDA, compiler extensions off, warnings as errors in CI | ACP `docs/architecture/decisions/0003-namespace-and-source-policy.md:19` ("Strict C++20, `CXX_EXTENSIONS=OFF`"); ACP `tests/utilities/CMakeLists.txt:5-6` (warnings as errors); PG 5.3 (`--std=c++20` is accepted) | accept |
@@ -130,6 +130,26 @@ made in it:
   a new record. So does a change of runner image.
 - The two standards are binding from this record. Benchmark sizes in unit
   S7.1 assume 6 GB of GPU memory.
+
+## Amendment of 2027-01-01: CUDA 12 on the test host (M1 layer end)
+
+The lead decided on 2026-12-28 that the GPU tests move to CUDA 12
+("GPU测试需要退化为支持CUDA 12"), and on 2026-12-30 that the switch is made
+in the M1 layer-end change; since 2026-12-27 every IMCE test runs on the
+remote test host. That host has six RTX A6000 (compute capability 8.6)
+with driver 550.67, whose CUDA support ends at 12.x, and an Ubuntu 26.04
+userland with glibc 2.43, GCC 15.2.0 and GCC 14.3.0.
+
+| Item | Decision | Reason |
+|---|---|---|
+| CUDA Toolkit | 12.9.1 (`nvcc` V12.9.86), the newest 12.x, installed as NVIDIA's redistributable archives in the test host's tool directory | Driver 550.67 runs CUDA 12 applications through CUDA's minor-version compatibility; the build embeds `sm_86` code, so no PTX of a newer toolkit is compiled by the older driver |
+| CUDA host compiler | GCC 14 (`g++-14`, `CMAKE_CUDA_HOST_COMPILER` in the `cuda` presets); the C++ compiler of every layer stays GCC 15 or Clang 21 | `nvcc` 12.9 rejects GCC later than 14 (`host_config.h`) |
+| glibc 2.41 or later | `cmake/cuda/imce_cuda12_glibc_compat.h`, force-included into every CUDA translation unit, renames glibc's six declarations of `sinpi`, `cospi` and `rsqrt` (double and float) during `nvcc`'s passes only | glibc 2.41 declares them `noexcept`, CUDA 12.9's `math_functions.h` without it, and `nvcc` stops at the conflict; the header does nothing outside `nvcc` (test `imce.build.cuda.compat_inert`) |
+| Pinned versions | `cmake/toolchain.json` pins every tool's version (`host`: GCC 15.2.0, Clang 21.1.8, CMake 4.4.4, Doxygen 1.15.0; `device`: `nvcc` 12.9.86, GCC 14.3.0). The CUDA build refuses at configuration a CUDA compiler of another major; the remote runner refuses a host whose tools report other versions | one source for the pins; a toolkit of the wrong major fails at once with a clear message (tests `imce.build.cuda.*`) |
+| `CMAKE_CUDA_ARCHITECTURES` | `86`, unchanged | the RTX A6000 is compute capability 8.6 |
+
+Only CUDA 12.9 is supported; there is no compatibility layer for CUDA 13.
+The local RTX 3060 no longer runs recorded device tests.
 
 ## Verification
 

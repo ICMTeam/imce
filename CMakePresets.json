@@ -5,59 +5,8 @@
     "minor": 25,
     "patch": 0
   },
+  "include": ["cmake/presets/base.json", "cmake/package/presets.json"],
   "configurePresets": [
-    {
-      "name": "base",
-      "hidden": true,
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "cacheVariables": {
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "IMCE_WARNINGS_AS_ERRORS": "ON",
-        "IMCE_REQUIRE_DOXYGEN": "ON",
-        "IMCE_DEPENDENCY_CACHE": "$env{HOME}/.cache/imce/dependencies",
-        "CMAKE_MAKE_PROGRAM": "${sourceDir}/cmake/imce-ninja"
-      }
-    },
-    {
-      "name": "gcc",
-      "hidden": true,
-      "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "g++-15",
-        "IMCE_PRESET_COMPILER": "ON"
-      }
-    },
-    {
-      "name": "clang",
-      "hidden": true,
-      "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++-21",
-        "IMCE_PRESET_COMPILER": "ON"
-      }
-    },
-    {
-      "name": "debug",
-      "hidden": true,
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
-      "name": "release",
-      "hidden": true,
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
-    },
-    {
-      "name": "cuda",
-      "hidden": true,
-      "cacheVariables": {
-        "IMCE_RUNTIME_CUDA": "ON",
-        "CMAKE_CUDA_ARCHITECTURES": "86",
-        "CMAKE_CUDA_HOST_COMPILER": "g++-15"
-      }
-    },
     {
       "name": "gcc-debug",
       "displayName": "CPU, GCC 15, Debug",
@@ -80,12 +29,12 @@
     },
     {
       "name": "cuda-gcc-debug",
-      "displayName": "CUDA (sm_86), GCC 15 host, Debug",
+      "displayName": "CUDA 12 (sm_86), GCC 14 host, Debug",
       "inherits": ["base", "gcc", "debug", "cuda"]
     },
     {
       "name": "cuda-gcc-release",
-      "displayName": "CUDA (sm_86), GCC 15 host, Release",
+      "displayName": "CUDA 12 (sm_86), GCC 14 host, Release",
       "inherits": ["base", "gcc", "release", "cuda"]
     },
     {
@@ -112,26 +61,6 @@
     {"name": "cpu-release", "configurePreset": "cpu-release"}
   ],
   "testPresets": [
-    {
-      "name": "base",
-      "hidden": true,
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
-      }
-    },
-    {
-      "name": "per-configuration",
-      "hidden": true,
-      "inherits": "base",
-      "filter": {
-        "exclude": {
-          "label": "^(once|docs)$"
-        }
-      }
-    },
     {"name": "gcc-debug", "inherits": "per-configuration", "configurePreset": "gcc-debug"},
     {"name": "gcc-release", "inherits": "per-configuration", "configurePreset": "gcc-release"},
     {"name": "clang-debug", "inherits": "per-configuration", "configurePreset": "clang-debug"},

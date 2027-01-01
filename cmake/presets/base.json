@@ -1,0 +1,84 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "IMCE_WARNINGS_AS_ERRORS": "ON",
+        "IMCE_REQUIRE_DOXYGEN": "ON",
+        "IMCE_DEPENDENCY_CACHE": "$env{HOME}/.cache/imce/dependencies",
+        "CMAKE_MAKE_PROGRAM": "${sourceDir}/cmake/imce-ninja"
+      }
+    },
+    {
+      "name": "gcc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++-15",
+        "IMCE_PRESET_COMPILER": "ON"
+      }
+    },
+    {
+      "name": "clang",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++-21",
+        "IMCE_PRESET_COMPILER": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "cuda",
+      "hidden": true,
+      "cacheVariables": {
+        "IMCE_RUNTIME_CUDA": "ON",
+        "CMAKE_CUDA_ARCHITECTURES": "86",
+        "CMAKE_CUDA_HOST_COMPILER": "g++-14"
+      }
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "per-configuration",
+      "hidden": true,
+      "inherits": "base",
+      "filter": {
+        "exclude": {
+          "label": "^(once|docs)$"
+        }
+      }
+    }
+  ]
+}

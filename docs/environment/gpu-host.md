@@ -38,3 +38,22 @@ Notes:
   (<https://docs.nvidia.com/cuda/wsl-user-guide/index.html>, read
   4 December 2026).
 - `nvcc --list-gpu-arch` from both toolkits lists `compute_86`.
+
+## Device runs from 2027-01-01: the remote test host
+
+Since the M1 layer-end change (ADR 0002, amendment of 2027-01-01) recorded
+device runs execute on the remote test host through `tools/imce-os remote
+run --device`, not on this machine. What they use, as the runner's log
+header records it for each run:
+
+| Item | Value |
+|---|---|
+| GPU | NVIDIA RTX A6000 (compute capability 8.6), one idle GPU per run, chosen by the runner |
+| NVIDIA driver | 550.67 |
+| CUDA Toolkit | 12.9.1 (`nvcc` release 12.9, V12.9.86), NVIDIA's redistributable archives in the host's tool directory |
+| CUDA host compiler | GCC 14.3.0 (`g++-14`) |
+| C++ compilers, CMake, Doxygen | as for the CPU runs: GCC 15.2.0, Clang 21.1.8, CMake 4.4.4, Doxygen 1.15.0 (Ubuntu 26.04 userland, glibc 2.43) |
+
+The pinned versions are in `cmake/toolchain.json`; the host name and its
+paths are kept out of the repository (`.imce/remote.env`). A test never
+names a GPU model: the claim names the device the record shows.

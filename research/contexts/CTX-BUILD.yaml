@@ -45,11 +45,20 @@ acceptance:
     is safe; presets are named by compiler and build type, with CUDA presets and one
     binary directory per preset and compiler; the dependency cache is shared between
     worktrees; a compiler cache is used when present; the Doxygen tests run in CI.'
+- id: A6
+  text: The CUDA presets build with the pinned CUDA 12 toolchain (ADR 0002, amendment
+    of 2027-01-01, from the lead decisions of 2026-12-28 and 2026-12-30), whose tool
+    versions are the ones cmake/toolchain.json pins, with its device host compiler
+    as the CUDA host compiler; a CUDA compiler of another major than the pinned one
+    is refused at configuration with a clear message; the glibc compatibility header
+    that CUDA 12 needs is force-included into CUDA translation units only and changes
+    nothing outside nvcc (a guard test).
 references:
 - docs/decisions/0002-toolchain-platforms-conventions.md
 - docs/CODING_STANDARD.md
 excluded:
-- CUDA build
+- CUDA code and device tests of the layers. CI has no CUDA job; the CUDA presets
+  run on the remote test host only. Their pinned toolchain (A6) is here.
 - Third-party libraries
 exports:
 - foundation

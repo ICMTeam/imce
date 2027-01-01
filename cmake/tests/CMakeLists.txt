@@ -483,3 +483,41 @@ foreach(_spec IN ITEMS "not_git|fail|${_not_git}|"
 endforeach()
 _imce_listing_test(bracket_root fail "unsupported root")
 _imce_listing_test(trailing_newline fail "unsupported root")
+
+# The pinned CUDA toolchain (cmake/cuda, M1 layer-end change). The glibc
+# compatibility header changes nothing outside nvcc (with this build's C++
+# compiler); the CUDA build accepts CUDA of the pinned major and refuses
+# another major or a compiler that reports no release.
+set(_cuda_step "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}"
+               -P "${PROJECT_SOURCE_DIR}/cmake/cuda/tests/ImceCudaToolchainTest.cmake")
+imce_add_expect_test(NAME imce.build.cuda.compat_inert EXPECT pass
+  REGEX "compat header inert: " COMMAND
+  "${CMAKE_COMMAND}" "-DSTEP=inert" "-DCXX=${CMAKE_CXX_COMPILER}"
+  "-DWORK=${_imce_fixture_builds}/cuda-inert" ${_cuda_step})
+foreach(_case IN ITEMS
+    "pinned_major|pass|Cuda compilation tools, release 12.9, V12.9.86|CUDA 12 accepted: Cuda compilation tools, release 12\\.9"
+    "other_major_refused|fail|Cuda compilation tools, release 13.3, V13.3.73|the[ \n]+CUDA[ \n]+build[ \n]+needs[ \n]+CUDA[ \n]+12[ \n]+\\(cmake/toolchain\\.json\\);.*nvcc[ \n]+is[ \n]+CUDA[ \n]+13\\.3"
+    "older_major_refused|fail|Cuda compilation tools, release 11.8, V11.8.89|the[ \n]+CUDA[ \n]+build[ \n]+needs[ \n]+CUDA[ \n]+12[ \n]+\\(cmake/toolchain\\.json\\);.*nvcc[ \n]+is[ \n]+CUDA[ \n]+11\\.8"
+    "no_release_refused|fail|not a CUDA compiler|the[ \n]+CUDA[ \n]+build[ \n]+needs[ \n]+CUDA[ \n]+12[ \n]+\\(cmake/toolchain\\.json\\);.*nvcc[ \n]+reports[ \n]+no[ \n]+CUDA[ \n]+release")
+  string(REPLACE "|" ";" _parts "${_case}")
+  list(GET _parts 0 _name)
+  list(GET _parts 1 _expect)
+  list(GET _parts 2 _line)
+  list(GET _parts 3 _regex)
+  imce_add_expect_test(NAME "imce.build.cuda.${_name}" EXPECT "${_expect}" ONCE
+    REGEX "${_regex}" COMMAND
+    "${CMAKE_COMMAND}" "-DSTEP=major" "-DVERSION_LINE=${_line}"
+    "-DWORK=${_imce_fixture_builds}/cuda-${_name}" ${_cuda_step})
+endforeach()
+
+# The preset files split in the M1 layer-end change (hidden building blocks
+# in cmake/presets/base.json, the package presets included by the root):
+# every configure preset resolves to the generator, binary directory and
+# cache variables it resolved to before the split, but for the CUDA host
+# compiler of the amendment of ADR 0002 (cmake/tests/presets-resolved.txt).
+imce_add_expect_test(NAME imce.build.presets_resolved EXPECT pass ONCE
+  REGEX "presets resolved as before: 15 presets" COMMAND
+  "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}"
+  "-DWORK=${_imce_fixture_builds}/presets-resolved"
+  "-DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/presets-resolved.txt"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImcePresetsResolved.cmake")

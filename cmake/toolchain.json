@@ -1,0 +1,70 @@
+{
+  "comment": "Pinned tool versions of ADR 0002 (CTX-BUILD). host: every build and test run; device: CUDA builds (the CUDA Toolkit's nvcc and the CUDA host compiler). Each tool: its version, the probe options and the exact line the probe prints on standard output. tools/imce-os remote run refuses a test host whose tools do not print these lines, and the CUDA build refuses a CUDA compiler of another major than device.nvcc (cmake/cuda/ImceCudaToolchain.cmake).",
+  "host": {
+    "g++-15": {
+      "version": "15.2.0",
+      "probe": [
+        "-dumpfullversion"
+      ],
+      "line": "15.2.0"
+    },
+    "clang++-21": {
+      "version": "21.1.8",
+      "probe": [
+        "-dumpversion"
+      ],
+      "line": "21.1.8"
+    },
+    "clang-format-21": {
+      "version": "21.1.8",
+      "probe": [
+        "--version"
+      ],
+      "line": "Ubuntu clang-format version 21.1.8 (6ubuntu1)"
+    },
+    "clang-tidy-21": {
+      "version": "21.1.8",
+      "probe": [
+        "--version"
+      ],
+      "line": "Ubuntu LLVM version 21.1.8"
+    },
+    "cmake": {
+      "version": "4.4.4",
+      "probe": [
+        "--version"
+      ],
+      "line": "cmake version 4.4.4"
+    },
+    "ctest": {
+      "version": "4.4.4",
+      "probe": [
+        "--version"
+      ],
+      "line": "ctest version 4.4.4"
+    },
+    "doxygen": {
+      "version": "1.15.0",
+      "probe": [
+        "--version"
+      ],
+      "line": "1.15.0"
+    }
+  },
+  "device": {
+    "nvcc": {
+      "version": "12.9.86",
+      "probe": [
+        "--version"
+      ],
+      "line": "Cuda compilation tools, release 12.9, V12.9.86"
+    },
+    "g++-14": {
+      "version": "14.3.0",
+      "probe": [
+        "-dumpfullversion"
+      ],
+      "line": "14.3.0"
+    }
+  }
+}

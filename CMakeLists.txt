@@ -69,6 +69,10 @@ endif()
 list(PREPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(ImceBuild)
 include(CTest)
+# The pinned CUDA toolchain of the CUDA build (cmake/cuda).
+include(cuda/ImceCudaToolchain)
+# Installation and export (cmake/package, CTX-F-PACKAGE), when present.
+include("${PROJECT_SOURCE_DIR}/cmake/package/ImcePackage.cmake" OPTIONAL)
 
 # The four layers of OS.md binding rule 6, stated here independently of
 # IMCE_LAYER_ORDER: imce.build.layering fails unless exactly these exist in
