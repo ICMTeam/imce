@@ -25,6 +25,19 @@
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
 
+// AddressSanitizer keeps freed blocks in its quarantine, so the resident
+// set does not drop after free; the drop is not checked under it.
+#if defined(__SANITIZE_ADDRESS__)
+#define IMCE_METERING_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define IMCE_METERING_ASAN 1
+#endif
+#endif
+#ifndef IMCE_METERING_ASAN
+#define IMCE_METERING_ASAN 0
+#endif
+
 namespace imce {
 namespace {
 
@@ -133,12 +146,18 @@ TEST(HostMemory, PeakAndCurrentFollowAnAllocation) {
   const Result<ByteAmount> peak_after = PeakHostMemory();
   ASSERT_TRUE(current_after.ok());
   ASSERT_TRUE(peak_after.ok());
-  // A block this large is mapped on its own and returned when freed.
-  EXPECT_LE(current_after->bytes() + kHostBlock,
-            current_during->bytes() + kHostSlack);
   EXPECT_GE(peak_after->bytes(), peak_during->bytes());
-  EXPECT_GE(peak_after->bytes() + kHostSlack,
-            current_after->bytes() + kHostBlock);
+  if (IMCE_METERING_ASAN) {
+    std::printf(
+        "AddressSanitizer: the drop of the resident set after free is not "
+        "checked (freed blocks stay in its quarantine)\n");
+  } else {
+    // A block this large is mapped on its own and returned when freed.
+    EXPECT_LE(current_after->bytes() + kHostBlock,
+              current_during->bytes() + kHostSlack);
+    EXPECT_GE(peak_after->bytes() + kHostSlack,
+              current_after->bytes() + kHostBlock);
+  }
   std::printf("host resident set %" PRIu64 " B before, %" PRIu64
               " B with the block, %" PRIu64 " B after; peak %" PRIu64
               " B before, %" PRIu64 " B after\n",
