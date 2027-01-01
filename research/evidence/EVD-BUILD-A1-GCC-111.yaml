@@ -1,0 +1,97 @@
+kind: Evidence
+id: EVD-BUILD-A1-GCC-111
+type: test
+by: claude
+verdict: pass
+commit: 1e4f5e682523d0243dfb192025d775bb78b4f224
+command: cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake
+  --build --preset gcc-debug && ctest --preset gcc-debug
+recorded_at: '2027-01-01T16:42:26+00:00'
+sources:
+- path: .imce-evidence/CTX-BUILD/evd-build-a1-gcc-111-01020004
+  sha256: b3e42ce522c305df84b6bbdcb7cf43ed6dc471af932e5238eb041b1ec247b860
+  size: 148517
+  excerpt: '487/492 Test #610: imce.package.headers ...........................................................   Passed    6.41
+    sec
+
+    488/492 Test #611: imce.package.symbols ...........................................................   Passed    0.42
+    sec
+
+    489/492 Test #612: imce.package.presets ...........................................................   Passed    8.63
+    sec
+
+    490/492 Test #613: imce.package.suppressions ......................................................   Passed    0.73
+    sec
+
+    491/492 Test #614: imce.package.headers_refused ...................................................   Passed    0.04
+    sec
+
+    492/492 Test #615: imce.package.symbols_refused ...................................................   Passed    0.49
+    sec
+
+    100% tests passed out of 492
+
+    Label Time Summary:
+
+    architecture    =  77.91 sec*proc (30 tests)
+
+    build           =  85.84 sec*proc (83 tests)
+
+    capabilities    =   8.74 sec*proc (3 tests)
+
+    engine          = 145.37 sec*proc (32 tests)
+
+    foundation      = 140.90 sec*proc (143 tests)
+
+    kernels         = 1658.41 sec*proc (140 tests)
+
+    package         =  64.25 sec*proc (12 tests)
+
+    policy          =  85.84 sec*proc (83 tests)
+
+    solvers         =  28.53 sec*proc (13 tests)
+
+    Total Test time (real) = 2225.18 sec
+
+    == imce-os remote 20cf7717b945dd89bf79d1b6ac75e13e exit 0
+
+    == imce-os remote: exit status 0, inputs digest 16bd8535de1188c1e9fb9242b4fc3983d6907a377fe1bc6b7f0c46b81968f5df
+    on the host before and after'
+tested_inputs:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
+  CMakeLists.txt: 6215d6103070fac24d55dc51590ec0fc2c491c1c57fb0ffeee9604dbd4fce6c9
+  CMakePresets.json: 4a9390b3e3dc88188eb93f4e7b153f389a9ef28ec41b1634b89197e4b1bd6ca7
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  cmake: 1594ea54deba33b60c4737ec43ec1337cc74ae0a2e0a416b9f938664e7c0dec9
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/cuda: 63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c
+  cmake/presets: 9c61b2ad763275e2dff8dba39cdd67f0dbfc9873df2e3a3943a283bd299a13a8
+  cmake/tests: 52cfce913bcd10111ac263516365810eeae36ba665650915166f2bc441a52ae4
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research/interfaces/build.json: 4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+supports:
+- CLM-BUILD-CHECKS
+- CLM-BUILD-CUDA
+- CLM-BUILD-FAST
+- CLM-BUILD-LAYERS
+- CLM-BUILD-NOTICE
+- CLM-BUILD-PRESETS
+claim_specs:
+  CLM-BUILD-CHECKS: babb792213bab48f054d37bd887379373b28bc78e01761a587410eb6fa3515b4
+  CLM-BUILD-CUDA: 45a279a28bc4a8d66c2488e96deba7679dde42a295e40e74f87fd63dc6f04be0
+  CLM-BUILD-FAST: 761d44afb4fa7b7c4811fcc8a85e7bfbd5f71bfbedd7c737f9357621904d8b0b
+  CLM-BUILD-LAYERS: a7ce770cbca5da75c7560a568a9f16154551531817d560cd758e1123d1dd2761
+  CLM-BUILD-NOTICE: 2096b3d10903985e679aecb69dcc0653bf8a418749b49fab0a24e78820318781
+  CLM-BUILD-PRESETS: e4fcbd8a497cd30bff70d4a8ae2301821b0a81aa7f311b1c5d5b9ed52483a890
+config: gcc-15
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: d77c19456bae49a09c2f33cc73ca5da32145f38887e1baf64b5f9e9d8d136b6a
