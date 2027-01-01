@@ -25,7 +25,7 @@ statement: foundation/random provides SobolSequence (1 to 1024 dimensions, the d
   that they equal sequential calls of a copy of the engine (fresh, part-way through
   a block, and at counters that carry and wrap) for every length from 0 to 64 and
   from 4095 to 4099; in the CUDA builds cuda-gcc-debug and cuda-gcc-release (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified
-  in the runner''s log header of the cited device runs, sm_86)
+  in the runner's log header of the cited device runs, sm_86)
   on the GPU the cited device runs record (the gpu-labelled tests run in the device runs,
   the build and the tests carrying none of the once, docs and gpu labels in the toolkit runs) the device fills of these cases and of 1000003 elements,
   copied back, are bit-identical to the host fills, and imce.foundation.random.fill_mixed.cuda
