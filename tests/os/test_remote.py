@@ -576,18 +576,24 @@ class PinnedTools(RemoteCase):
                 self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
                 self.assertNotIn("== command output", self.output(log))
                 self.assertFalse(mark.exists())
-        # A NUL byte inside the line: compared byte for byte, no match (F109).
-        write(other, "imce-fake-cc", "#!/bin/sh\nprintf '15.2.\\0000\\n'\n")
-        (other / "imce-fake-cc").chmod(0o755)
-        self.assertEqual(subprocess.run([str(other / "imce-fake-cc")], capture_output=True)
-                         .stdout, b"15.2.\x000\n")
-        mark = self.base / "ran-nul"
-        log = ".imce-evidence/CTX-CORE/pin-nul.log"
-        self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
-            **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
-        self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
-        self.assertNotIn("== command output", self.output(log))
-        self.assertFalse(mark.exists())
+        # A NUL byte in the output is refused by name (F109), inside the
+        # version, right after it, and followed by more text.
+        for n, (fmt, data) in enumerate((("15.2.\\0000\\n", b"15.2.\x000\n"),
+                                         ("15.2.0\\000\\n", b"15.2.0\x00\n"),
+                                         ("15.2.0\\000other\\n", b"15.2.0\x00other\n"))):
+            with self.subTest(nul=data):
+                write(other, "imce-fake-cc", f"#!/bin/sh\nprintf '{fmt}'\n")
+                (other / "imce-fake-cc").chmod(0o755)
+                self.assertEqual(subprocess.run([str(other / "imce-fake-cc")],
+                                                capture_output=True).stdout, data)
+                mark = self.base / f"ran-nul-{n}"
+                log = f".imce-evidence/CTX-CORE/pin-nul-{n}.log"
+                self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
+                    **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
+                self.assertIn(f"imce-fake-cc on the host printed: byte 0x00 at offset "
+                              f"{data.index(0)}", self.output(log))
+                self.assertNotIn("== command output", self.output(log))
+                self.assertFalse(mark.exists())
         # Several lines, one of them the pin, and much output after it: passes.
         write(other, "imce-fake-cc", "#!/bin/sh\necho banner\necho 15.2.0\n"
                                      "seq 1 200000\n")
@@ -600,7 +606,7 @@ class PinnedTools(RemoteCase):
         log = ".imce-evidence/CTX-CORE/pin-nothing.log"
         self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
             **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
-        self.assertIn("does not print the pinned line '15.2.0'", self.output(log))
+        self.assertIn("imce-fake-cc on the host printed nothing", self.output(log))
         self.assertNotIn("== command output", self.output(log))
         self.assertFalse(mark.exists())
         # Standard error never satisfies a pin.
@@ -611,7 +617,9 @@ class PinnedTools(RemoteCase):
         self.assertIn("does not print the pinned line", self.output(self.LOG2))
         self.assertFalse(mark.exists())
         # A failing probe, even one printing the line, and a missing tool.
-        for n, body in enumerate(('#!/bin/sh\necho 15.2.0\nexit 3\n', None)):
+        for n, (body, word) in enumerate((
+                ('#!/bin/sh\necho 15.2.0\nexit 3\n', "imce-fake-cc failed on the host (exit 3)"),
+                (None, "pinned tool imce-fake-cc is missing on the host"))):
             tool = other / "imce-fake-cc"
             if body is None:
                 tool.unlink()
@@ -622,7 +630,8 @@ class PinnedTools(RemoteCase):
             log = f".imce-evidence/CTX-CORE/pin-fail-{n}.log"
             self.assertEqual(self.run_remote(f"touch {mark}", log=log, env={
                 **self.env, "IMCE_REMOTE_PATH": str(other)}), RUNNER_FAILURE)
-            self.assertIn("pinned tool imce-fake-cc is missing or failed", self.output(log))
+            self.assertIn(word, self.output(log))
+            self.assertNotIn("== command output", self.output(log))
             self.assertFalse(mark.exists())
 
     def test_a_missing_or_malformed_pin_file_is_refused_before_anything_starts(self) -> None:
@@ -725,6 +734,60 @@ class PinnedTools(RemoteCase):
         self.assertFalse(mark.exists())
 
 
+class PinVerdict(unittest.TestCase):
+    """remote.pin_verdict on hand-written captured bytes: the closed byte
+    set (printable ASCII, tab, LF), exit 0, one LF-separated line equal to
+    the pinned line."""
+
+    def test_table(self) -> None:
+        line = "15.2.0"
+        cases = (  # output, status, None for a pass or the refusal's words
+            (b"15.2.0\n", "0", None),
+            (b"15.2.0", "0", None),  # a last line without LF
+            (b"banner\n15.2.0\nmore\n", "0", None),
+            (b"a\tb\n15.2.0\n", "0", None),
+            (b"15.2.0\n", "3", "failed on the host (exit 3)"),
+            (b"15.2.0\n", "missing", "is missing on the host"),
+            (b"15.2.0\n", "", "no exit status captured"),
+            (b"15.2.0\n", "0\n", "no exit status captured"),
+            (b"", "0", "printed nothing"),
+            (b"\n", "0", "does not print the pinned line '15.2.0'"),
+            (b"15.2.1\n", "0", "does not print the pinned line"),
+            (b" 15.2.0\n", "0", "does not print the pinned line"),
+            (b"15.2.0 \n", "0", "does not print the pinned line"),
+            (b"15.2.0\x00other\n", "0", "byte 0x00 at offset 6"),
+            (b"15.2.\x000\n", "0", "byte 0x00 at offset 5"),
+            (b"15.2.0\x00\n", "0", "byte 0x00 at offset 6"),
+            (b"15.2.0\r\n", "0", "byte 0x0d at offset 6"),
+            (b"x\x1b[0m\n15.2.0\n", "0", "byte 0x1b at offset 1"),
+            (b"15.2.0\n\xc3\xa9\n", "0", "byte 0xc3 at offset 7"),
+            (b"15.2.0\n\x7f\n", "0", "byte 0x7f at offset 7"))
+        for output, status, word in cases:
+            with self.subTest(output=output, status=status):
+                if word is None:
+                    remote.pin_verdict("imce-fake-cc", line, output, status)
+                    continue
+                with self.assertRaises(StateError) as caught:
+                    remote.pin_verdict("imce-fake-cc", line, output, status)
+                self.assertIn(word, str(caught.exception))
+
+    def test_the_cli_reads_the_files_and_decodes_the_line(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out, st = Path(tmp) / "o", Path(tmp) / "s"
+            out.write_bytes(b"15.2.0\x00\n")
+            st.write_text("0")
+            args = ["imce-fake-cc", "15.2.0".encode().hex(), str(out), str(st)]
+            self.assertEqual(remote.gpu_command("pin-check", args), 1)
+            out.write_bytes(b"x\n15.2.0\n")
+            self.assertEqual(remote.gpu_command("pin-check", args), 0)
+            for bad in (["imce-fake-cc", "-x", str(out), str(st)],
+                        ["imce-fake-cc", "3g", str(out), str(st)],
+                        ["imce-fake-cc", "31", "o", str(st)],
+                        ["imce-fake-cc", "31", str(out)]):
+                with self.subTest(args=bad):
+                    self.assertEqual(remote.gpu_command("pin-check", bad), 1)
+
+
 def rows(*table: tuple[int, int, int]) -> str:
     return "".join(f"{i}, {u}, {m}\n" for i, u, m in table)
 
@@ -785,7 +848,9 @@ class GpuSelection(unittest.TestCase):
         idle = rows((0, 0, 0), (1, 0, 0)).encode()
         self.assertEqual(remote.select_gpu([idle] * 3), 0)
         for samples, word in (([idle, idle, idle + b"\n"], "GPU sample 3: a malformed row"),
-                              ([idle, b"0, 0, \xff\n", idle], "GPU sample 2: not UTF-8")):
+                              ([idle, b"0, 0, \xff\n", idle], "GPU sample 2: byte 0xff"),
+                              ([idle, b"0, 0, 0\r\n", idle], "GPU sample 2: byte 0x0d"),
+                              ([idle, b"0, 0, 0\x00\n", idle], "GPU sample 2: byte 0x00")):
             with self.subTest(word=word), self.assertRaises(StateError) as caught:
                 remote.select_gpu(samples)
             self.assertIn(word, str(caught.exception))

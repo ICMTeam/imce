@@ -77,15 +77,19 @@ and its ``--config`` names the flags (for example
 Pinned tools: ``cmake/toolchain.json`` at the commit run is the only pin
 source. It maps each tool, under ``host`` for every run and under
 ``device`` for device runs, to ``{"version", "probe", "line"}``: before
-the command one helper (``_PIN_CHECK``) runs where the command runs
-(inside the wrapper for a device run, host pins included): it runs
-``<tool> <probe...>``, and the tool's standard output must hold ``line`` as
-one whole line, exactly; the tool's standard error goes to the log and
-counts for nothing. The helper's exit status is the verdict, so nothing
-the wrapper itself prints can satisfy a pin. The tool's output reaches
-the comparison byte for byte (a NUL byte inside the line is another line).
-A missing or failing tool, no output or another output is a runner
-failure (exit 255) before the command. A malformed file (a name given twice at any level included) is
+the command a capture helper (``_PIN_CAPTURE``) runs where the command
+runs (inside the wrapper for a device run, host pins included): it runs
+``<tool> <probe...>`` with standard input closed and writes the tool's
+standard output, unchanged, and its exit status to two files in the run's
+own directory on the host (which the command's work tree, below the same
+root, requires the wrapper to show); the tool's standard error goes to
+the log and counts for nothing. Nothing is matched by a shell tool: the
+runner's own Python (``imce-os remote pin-check`` on the host) decides on
+the bytes with ``pin_verdict``: the tool must have exited 0, printed
+something, printed only bytes of the closed set printable ASCII
+(0x20-0x7E), tab and LF (NUL, CR, other control bytes and non-ASCII are
+refused by name), and one of the LF-separated lines must equal ``line``.
+Anything else is a runner failure (exit 255) before the command. A malformed file (a name given twice at any level included) is
 refused before anything starts.
 
 Trust boundary: the pins detect drift of the host toolchain (a tool whose
@@ -102,7 +106,8 @@ and ``nvidia-smi`` through the host's GPU wrapper
 directory is written ``<gpu-wrapper-dir>`` in the log). It takes three
 samples of every GPU one second apart, each written to a file in the
 run's own directory on the host, and chooses with ``select_gpu`` (run on
-the host as ``imce-os remote select-gpu`` on those files, read as bytes): every row of every
+the host as ``imce-os remote select-gpu`` on those files, read as bytes of
+the same closed set): every row of every
 sample must parse, each index once, the same GPUs in every sample; a GPU
 is idle when its utilisation is 0 and at most 512 MiB of its memory are in
 use in every sample; the lowest idle index is taken (among
@@ -154,17 +159,15 @@ _REMOTE_PATH = re.compile(r"^/[A-Za-z0-9._/+-]*$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 # Tools named in the header when the host has them (first output line).
 _PROBES = ("c++", "g++", "clang++", "cmake", "ctest", "ninja", "doxygen", "python3")
-# One pin check, run where the command runs: $1 is the pinned line, the
-# rest the tool and its probe. Exit 0: the tool's standard output holds the
-# line; 3: the tool is missing or failed; 4: another or no output. The
-# output goes through a pipe straight to grep, byte for byte (no shell
-# variable, which would drop NUL bytes); grep reads all of it (no -q, so
-# the tool never sees a closed pipe), and PIPESTATUS keeps the tool's and
-# grep's statuses apart.
-_PIN_CHECK = ('l=$1; shift; command -v "$1" >/dev/null 2>&1 || exit 3; '
-              '"$@" </dev/null | grep -Fx -- "$l" >/dev/null; '
-              's=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] || exit 3; '
-              '[ "${s[1]}" = 0 ] || exit 4')
+# The capture of one pin probe, run where the command runs: $1 and $2 are
+# the output and status files, the rest the tool and its probe. It only
+# captures (the tool's standard output redirected to the file, unchanged;
+# its status, or "missing"); pin_verdict decides.
+_PIN_CAPTURE = ('o=$1; s=$2; shift 2; if command -v "$1" >/dev/null 2>&1; then '
+                '"$@" </dev/null >"$o"; printf %s "$?" >"$s"; '
+                'else : >"$o"; printf missing >"$s"; fi')
+# The bytes a probe or GPU query may print: printable ASCII, tab and LF.
+_ALLOWED = frozenset(range(0x20, 0x7F)) | {0x09, 0x0A}
 _PROBE_SCRIPT = ('for t in "$@"; do command -v "$t" >/dev/null 2>&1 && '
                  'echo "$t: $("$t" --version 2>&1 | head -n 1)"; done; '
                  'command -v nvcc >/dev/null 2>&1 && echo "nvcc: $(nvcc --version 2>&1 | '
@@ -298,12 +301,32 @@ _IDENTITY = re.compile(r"^([0-9]{1,3}), ([^ ,][^,]*), ([0-9]+(?:\.[0-9]+)+)$")
 
 
 def _text(data: bytes | str, what: str) -> str:
-    if isinstance(data, str):
-        return data
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        raise StateError(f"{what}: not UTF-8 text") from None
+    """``data`` as text when every byte is printable ASCII, tab or LF;
+    refuses the first other byte by value and offset."""
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    for at, byte in enumerate(raw):
+        if byte not in _ALLOWED:
+            raise StateError(f"{what}: byte 0x{byte:02x} at offset {at} (only printable "
+                             "ASCII, tab and LF)")
+    return raw.decode("ascii")
+
+
+def pin_verdict(tool: str, line: str, output: bytes, status: str) -> None:
+    """The verdict of one pin probe from its captured bytes: passes only
+    when the tool exited 0, printed something, printed only printable ASCII,
+    tab and LF, and one LF-separated line of its output equals ``line``.
+    Raises StateError naming the case otherwise."""
+    if status == "missing":
+        raise StateError(f"pinned tool {tool} is missing on the host")
+    if not re.fullmatch(r"0|[1-9][0-9]{0,2}", status):
+        raise StateError(f"pinned tool {tool}: no exit status captured")
+    if status != "0":
+        raise StateError(f"pinned tool {tool} failed on the host (exit {status})")
+    if not output:
+        raise StateError(f"{tool} on the host printed nothing, not the pinned line {line!r}")
+    text = _text(output, f"{tool} on the host printed")
+    if line not in text.split("\n"):
+        raise StateError(f"{tool} on the host does not print the pinned line {line!r}")
 
 
 def select_gpu(samples: list[bytes | str], only: str | None = None) -> int:
@@ -365,11 +388,13 @@ def gpu_identity(output: bytes | str, gpu: int) -> str:
 
 
 def gpu_command(action: str, args: list[str], only: str | None = None) -> int:
-    """``imce-os remote select-gpu [--only N] FILE1 FILE2 FILE3`` and
-    ``imce-os remote gpu-identity N FILE``, run on the host by the device
-    script on the files the queries wrote (absolute paths, read as bytes, so
-    no query output is changed by the shell or read as an option): prints
-    the result, or the reason on standard error with exit 1."""
+    """``imce-os remote select-gpu [--only N] FILE1 FILE2 FILE3``,
+    ``imce-os remote gpu-identity N FILE`` and ``imce-os remote pin-check
+    TOOL LINE-HEX OUT STATUS``, run on the host by the run's script on the
+    files the queries and probes wrote (absolute paths, read as bytes, so no
+    output is changed by the shell or read as an option; the pinned line
+    travels hex-encoded): prints the result, or the reason on standard
+    error with exit 1."""
     def read(path: str) -> bytes:
         if not path.startswith("/"):
             raise StateError(f"{action}: query files are absolute paths")
@@ -378,7 +403,15 @@ def gpu_command(action: str, args: list[str], only: str | None = None) -> int:
         except OSError:
             raise StateError(f"{action}: the query file is missing") from None
     try:
-        if action == "select-gpu":
+        if action == "pin-check":
+            if (len(args) != 4 or not _TOOL.fullmatch(args[0])
+                    or not re.fullmatch(r"(?:[0-9a-f]{2}){1,200}", args[1])):
+                raise StateError("pin-check: a tool, the pinned line in hex and two files")
+            line = bytes.fromhex(args[1]).decode("ascii", "strict")
+            pin_verdict(args[0], line, read(args[2]),
+                        _text(read(args[3]), "pin-check: the status file"))
+            print(f"pinned: {args[0]}: {line}")
+        elif action == "select-gpu":
             if only is not None and not re.fullmatch(r"[0-9]{1,3}", only):
                 raise StateError("--only: a GPU index")
             print(select_gpu([read(a) for a in args], only))
@@ -386,7 +419,7 @@ def gpu_command(action: str, args: list[str], only: str | None = None) -> int:
             if len(args) != 2 or not re.fullmatch(r"[0-9]{1,3}", args[0]):
                 raise StateError("gpu-identity: a GPU index and the query file")
             print(gpu_identity(read(args[1]), int(args[0])))
-    except (StateError, IndexError) as error:
+    except (StateError, IndexError, UnicodeDecodeError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
@@ -457,12 +490,12 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
     if device:
         wrap = q(conf["IMCE_REMOTE_DEVICE_WRAPPER"]) + " "
         only = conf.get("IMCE_REMOTE_GPU", "")
-        g = f"{r}/gpu/{token}"  # this run's query files
+        g = f"{r}/probe/{token}"  # this run's query files
         query = (f"{wrap}nvidia-smi --query-gpu=index,utilization.gpu,memory.used "
                  "--format=csv,noheader,nounits </dev/null 9>&-")
         lines += [
             f"[ -x {wrap.strip()} ] || fail 'no GPU wrapper on the host'",
-            f"rm -rf {q(g)} && mkdir -p {q(g)} || fail 'no directory for the GPU queries'",
+            f"rm -rf {q(g)} && mkdir -p {q(g)} || fail 'no directory for the queries'",
             # Each sample is the query's standard output, kept byte for byte
             # in a file; its standard error goes to the log. select-gpu
             # decides (remote.select_gpu).
@@ -481,7 +514,6 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
             "fail \"the identity query of GPU $gpu failed\"",
             f"ident=$({osr} remote gpu-identity \"$gpu\" {q(g + '/identity')} 2>&1 9>&-) || "
             "fail \"$ident\"",
-            f"rm -rf {q(g)}",
             "export CUDA_VISIBLE_DEVICES=$gpu",
         ]
     for name, value in envs:
@@ -504,19 +536,24 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
                      "name,driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'")
     for name, value in envs:
         lines.append(f"echo {q(f'configure environment: {name}={value}')}")
-    for tool, probe, line in pinned:
-        # One helper, where the command runs, captures the tool's standard
-        # output and compares it; its exit status is the verdict, so the
-        # wrapper's own output takes no part (_PIN_CHECK).
-        call = " ".join(q(a) for a in [line, tool, *probe])
+    pd = f"{r}/probe/{token}"
+    if pinned and not device:
+        lines.append(f"rm -rf {q(pd)} && mkdir -p {q(pd)} || fail 'no directory for the queries'")
+    for n, (tool, probe, line) in enumerate(pinned, 1):
+        # The capture runs where the command runs and only writes files;
+        # the runner's Python decides on their bytes (pin_verdict), so no
+        # shell tool and none of the wrapper's output takes part.
+        out, st = f"{pd}/pin-{n}.out", f"{pd}/pin-{n}.status"
+        call = " ".join(q(a) for a in [out, st, tool, *probe])
         lines += [
-            f"{wrap}bash -c {q(_PIN_CHECK)} pin {call} </dev/null 9>&-",
-            "c=$?",
-            f"[ $c = 0 ] || {{ [ $c = 4 ] && "
-            f"fail {q(f'{tool} on the host does not print the pinned line {line!r}')}; "
-            f"fail {q(f'pinned tool {tool} is missing or failed on the host')}; }}",
-            f"echo {q(f'pinned: {tool}: {line}')}",
+            f"{wrap}bash -c {q(_PIN_CAPTURE)} pin {call} </dev/null 9>&- || "
+            f"fail {q(f'the probe of {tool} could not be captured')}",
+            f"v=$({osr} remote pin-check {q(tool)} {line.encode('ascii').hex()} {q(out)} "
+            f"{q(st)} 2>&1 9>&-) || fail \"$v\"",
+            'echo "$v"',
         ]
+    if pinned or device:
+        lines.append(f"rm -rf {q(pd)}")
     lines += [
         f"d=$({begin} 2>&1 9>&-)",
         f"[ \"$d\" = {digest} ] || fail \"the host's inputs digest differs from the local "

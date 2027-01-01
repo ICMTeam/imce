@@ -319,7 +319,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
 def cmd_remote(args: argparse.Namespace) -> int:
     """Runs one command on the remote test host at HEAD; exits with its status."""
     from . import remote
-    if args.action in ("select-gpu", "gpu-identity"):
+    if args.action in ("select-gpu", "gpu-identity", "pin-check"):
         return remote.gpu_command(args.action, args.values or [], args.only)
     if not args.cmd or not args.log or not args.tested:
         raise StateError("remote run needs --cmd, --log and --tested")
@@ -431,10 +431,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--save", help="result: copy the output to this new file under .imce-evidence/")
     p.set_defaults(func=cmd_queue)
     p = sub.add_parser("remote", help="run a command on the remote test host at HEAD")
-    p.add_argument("action", choices=["run", "select-gpu", "gpu-identity"],
-                   help="run; select-gpu and gpu-identity are run on the host by a device run")
+    p.add_argument("action", choices=["run", "select-gpu", "gpu-identity", "pin-check"],
+                   help="run; select-gpu, gpu-identity and pin-check are run on the host by a run")
     p.add_argument("values", nargs="*",
-                   help="select-gpu: the three sample files; gpu-identity: N and the query file")
+                   help="select-gpu: the three sample files; gpu-identity: N and the query file; "
+                        "pin-check: tool, pinned line in hex, output and status files")
     p.add_argument("--only", help="select-gpu: choose among this GPU index alone")
     p.add_argument("--cmd", help="the command, as passed to evidence add --cmd")
     p.add_argument("--log", help="new output file under .imce-evidence/")

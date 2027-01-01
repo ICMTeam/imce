@@ -153,29 +153,56 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   twice at any level, a malformed device table on a device run) are refused before anything
   starts, and that a name given twice (the host table, a tool in both orders with conflicting
   pins, and each pin field with the same value, each valid once read as one value) is refused
-  naming it. That a run checks each pinned tool (host, and device for a device run) with one
-  helper that runs its probe where the command runs and requires the probe''s standard output
-  to hold the pinned line exactly, the helper''s exit status being the verdict, and that for
-  a table of outputs other than that line (other versions, longer or shorter versions, added
-  spaces, a blank line, no output at all, the line on standard error only, the line from a
-  probe that fails) and for a missing tool the run is a runner failure (255) that does not
-  run the command. The pins detect drift of the host toolchain (a changed or missing tool
-  version), on the assumption that the wrapper executes its arguments and passes on their
-  exit status and that the host is not adversarial; resistance to a host or wrapper that forges
-  output is not claimed. That remote.select_gpu, on a table of hand-written sample sets, takes
-  the lowest-numbered GPU whose utilisation is 0 and memory in use at most 512 MiB in each
-  of three samples (GPUs busy in only the first, second or third sample, the 512 MiB limit
-  itself, utilisation without memory, rows out of index order, a restriction to IMCE_REMOTE_GPU),
-  and refuses another number of samples, no GPU idle in all three (one idle in each sample
-  included), a busy or absent named GPU, an empty sample, and samples with a blank, short,
-  textual or differently spaced row, a GPU given twice or other GPUs than the first sample;
-  and that remote.gpu_identity accepts exactly one row of index, a name not starting with
-  a space and a dotted driver version for the chosen index, refusing a table of other outputs;
-  both also take the query output as bytes (a trailing blank row and text that is not UTF-8
-  refused). That a device run runs the command, the toolchain probes of the header (the inside
-  versions of g++ and nvcc appear, the outside ones do not) and the pin checks, host pins
-  included (a host pin that holds only outside the wrapper is refused, one that holds only
-  inside passes), through the host''s GPU wrapper, takes three samples there, each written
+  naming it. That a run checks each pinned tool (host, and device for a device run) in two
+  steps: a capture helper, run where the command runs, only writes the probe''s standard output,
+  unchanged, and its exit status to files in the run''s directory on the host; the runner''s
+  own Python (remote.pin_verdict, run there as imce-os remote pin-check) decides on those
+  bytes, so no shell text tool takes part in the decision. Its table, each row a test on hand-written
+  bytes (PinVerdict) and the runs through the fake host below:
+
+
+  | Captured | Verdict |
+
+  |---|---|
+
+  | exit status other than 0 (3, a probe that also prints the line) or the tool missing |
+  refused: "failed on the host (exit N)" or "is missing on the host" |
+
+  | no status captured or a malformed one | refused |
+
+  | no output at all | refused: "printed nothing" |
+
+  | a byte outside printable ASCII (0x20-0x7E), tab and LF: NUL inside or after the version
+  (b"15.2.\x000\n", b"15.2.0\x00\n", b"15.2.0\x00other\n"), CR LF line ends, an escape sequence,
+  DEL, non-ASCII | refused naming the byte and its offset |
+
+  | only allowed bytes, no LF-separated line equal to the pinned line (other, longer or shorter
+  versions, added spaces, a blank line, the line on standard error only) | refused: "does
+  not print the pinned line" |
+
+  | only allowed bytes, one line equal to the pinned line (alone, without a final LF, among
+  other lines, before 200000 more lines) | passes; the header says "pinned: <tool>: <line>"
+  |
+
+
+  Every refusal is a runner failure (255) that does not run the command. The pins detect drift
+  of the host toolchain (a changed or missing tool version), on the assumption that the wrapper
+  executes its arguments and passes on their exit status and that the host is not adversarial;
+  resistance to a host or wrapper that forges output is not claimed. That remote.select_gpu,
+  on a table of hand-written sample sets, takes the lowest-numbered GPU whose utilisation
+  is 0 and memory in use at most 512 MiB in each of three samples (GPUs busy in only the first,
+  second or third sample, the 512 MiB limit itself, utilisation without memory, rows out of
+  index order, a restriction to IMCE_REMOTE_GPU), and refuses another number of samples, no
+  GPU idle in all three (one idle in each sample included), a busy or absent named GPU, an
+  empty sample, and samples with a blank, short, textual or differently spaced row, a GPU
+  given twice or other GPUs than the first sample; and that remote.gpu_identity accepts exactly
+  one row of index, a name not starting with a space and a dotted driver version for the chosen
+  index, refusing a table of other outputs; both also take the query output as bytes of the
+  same closed set (a trailing blank row, and a NUL, a CR or a non-ASCII byte, refused by value
+  and offset). That a device run runs the command, the toolchain probes of the header (the
+  inside versions of g++ and nvcc appear, the outside ones do not) and the pin checks, host
+  pins included (a host pin that holds only outside the wrapper is refused, one that holds
+  only inside passes), through the host''s GPU wrapper, takes three samples there, each written
   to a file that select-gpu reads, runs on the GPU select_gpu chooses with CUDA_VISIBLE_DEVICES
   set to it and names that GPU''s identity row in the header, and that a refused choice, a
   failing sample, a failing or malformed identity query (a trailing blank sample row, a trailing

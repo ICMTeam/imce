@@ -455,9 +455,11 @@ the log writes the remote root as `<remote>`. Before the command the
 runner runs each tool pinned in `cmake/toolchain.json` at that commit
 (`host`, and `device` for a device run) with its pinned probe arguments,
 and fails (exit 255) unless the tool's standard output holds the pinned
-line exactly, so no record carries another toolchain. One helper runs the
-probe and compares its output where the command runs, and its exit status
-is the verdict. The pins detect drift of the host toolchain (a changed or
+line exactly, so no record carries another toolchain. A helper where the
+command runs only captures the probe's output and status in files; the
+runner's own Python decides on those bytes (printable ASCII, tab and LF
+only, exit 0, one line equal to the pinned line), so no shell text tool
+takes part. The pins detect drift of the host toolchain (a changed or
 missing tool); they assume that the wrapper runs its arguments and passes
 on their exit status and that the host is not adversarial, and claim no
 resistance to a host or wrapper that forges output. `--configure-env
