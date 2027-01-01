@@ -16,3 +16,4 @@
 {"commit": "92cb9ce3f504b1e43856fc9d0ee40b9629b92931", "context": "CTX-K-LINOP", "event": "glue", "manifest_hash": "7bdaf124f39cb2ed76be5dc2f59d9f85481a4f783e6706c1fd11226986b1cea3", "time": "2026-12-27T13:01:53+00:00"}
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-LINOP", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:23+00:00"}
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-LINOP", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:23+00:00"}
+{"commit": "c6c10927e7ca8c6e582b12db97f9997c8d486725", "context": "CTX-K-LINOP", "event": "evidence:fail", "note": "EVD-LINOP-REVIEW-5 review by codex", "time": "2027-01-01T22:17:09+00:00"}
