@@ -10,11 +10,12 @@ statement: 'foundation.metering measures peak host memory and device allocation 
   the measured resident set, and its peak over a baseline at most 8 MiB above the resident
   set, by that much (within 8 MiB) and that freeing it lowers the resident set while the peak
   keeps it (the drop of the resident set after free is not checked under AddressSanitizer,
-  whose quarantine keeps freed blocks; the test prints that it skipped it); and, in a build
-  with the CUDA runtime on the device, that the measured device total equals the total the
-  runtime reports, used is total - free, and a 256 MiB device buffer raises the measured use
-  by between 256 and 320 MiB, while a build or machine without a device reports the kUnavailable
-  of the runtime (a CUDA build fails the test instead).'
+  whose quarantine keeps freed blocks, and the upper bounds of the rise are not checked under
+  ThreadSanitizer, whose shadow memory of the written block is resident too; the test prints
+  which it skipped); and, in a build with the CUDA runtime on the device, that the measured
+  device total equals the total the runtime reports, used is total - free, and a 256 MiB device
+  buffer raises the measured use by between 256 and 320 MiB, while a build or machine without
+  a device reports the kUnavailable of the runtime (a CUDA build fails the test instead).'
 status: verified
 inputs:
 - foundation/metering

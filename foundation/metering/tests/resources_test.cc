@@ -37,6 +37,19 @@
 #ifndef IMCE_METERING_ASAN
 #define IMCE_METERING_ASAN 0
 #endif
+// ThreadSanitizer maps shadow memory for every byte the test writes, which
+// the resident set counts too (about three times the block on the test
+// host), so the upper bounds of the rise are not checked under it.
+#if defined(__SANITIZE_THREAD__)
+#define IMCE_METERING_TSAN 1
+#elif defined(__has_feature)
+#if __has_feature(thread_sanitizer)
+#define IMCE_METERING_TSAN 1
+#endif
+#endif
+#ifndef IMCE_METERING_TSAN
+#define IMCE_METERING_TSAN 0
+#endif
 
 namespace imce {
 namespace {
@@ -131,13 +144,19 @@ TEST(HostMemory, PeakAndCurrentFollowAnAllocation) {
   ASSERT_TRUE(peak_during.ok());
   EXPECT_GE(current_during->bytes() + kHostSlack,
             current_before->bytes() + kHostBlock);
-  EXPECT_LE(current_during->bytes(),
-            current_before->bytes() + kHostBlock + kHostSlack);
   EXPECT_GE(peak_during->bytes() + kHostSlack, current_during->bytes());
   EXPECT_GE(peak_during->bytes() + kHostSlack,
             peak_before->bytes() + kHostBlock);
-  EXPECT_LE(peak_during->bytes(),
-            peak_before->bytes() + kHostBlock + kHostSlack);
+  if (IMCE_METERING_TSAN) {
+    std::printf(
+        "ThreadSanitizer: the upper bounds of the rise are not checked (its "
+        "shadow memory of the written block is resident too)\n");
+  } else {
+    EXPECT_LE(current_during->bytes(),
+              current_before->bytes() + kHostBlock + kHostSlack);
+    EXPECT_LE(peak_during->bytes(),
+              peak_before->bytes() + kHostBlock + kHostSlack);
+  }
   // Keep the block alive and written until here.
   EXPECT_EQ(block[kHostBlock - 1], std::byte{0x5a});
 
