@@ -61,6 +61,7 @@ using internal_engine_solve_test::ReadFile;
 using internal_engine_solve_test::Recorder;
 using internal_engine_solve_test::Replace;
 using internal_engine_solve_test::String;
+using internal_engine_solve_test::Unsigned;
 using internal_engine_solve_test::WorkClock;
 using internal_engine_solve_test::WriteFile;
 
@@ -238,6 +239,15 @@ TEST(EndToEnd, EverySpecificationFileToAReplayableRecord) {
         EXPECT_EQ(clock.accepted, steps);
         EXPECT_EQ(clock.clock.Now(), std::chrono::microseconds(steps));
         EXPECT_EQ(result.charges.wall_time, std::chrono::microseconds(steps));
+        // The stored record holds that time too (checked directly, not only
+        // through the replay, which AddressSanitizer runs leave unchecked
+        // for memory-budgeted files).
+        const Json& charges =
+            Member(Member(Get(outcome->record), "run"), "charges");
+        EXPECT_EQ(Unsigned(Member(charges, "wall_time_ns")),
+                  static_cast<std::uint64_t>(
+                      std::chrono::nanoseconds(std::chrono::microseconds(steps))
+                          .count()));
       }
       ExpectStoredAndReplayable(
           cards, *outcome,
