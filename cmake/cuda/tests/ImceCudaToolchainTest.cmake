@@ -19,8 +19,14 @@
 #     identified version, before CMake tests the compiler (no continued);
 #     pinned_major (12.9.86) must be identified, pass the check and go on
 #     to CMake's test of the compiler (continued, no IMCE diagnostic);
-#     user_override passes a CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA of its own
-#     and must be refused by name before the identification.
+#     other_major_undetermined is other_major without the implicit link
+#     line in the fake's verbose output: identified, CMake cannot complete
+#     its determination, and the configuration must fail without the IMCE
+#     diagnostic and before CMake tests the compiler; user_override and
+#     user_override_same pass a CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA of their
+#     own (another file; ImceCudaCheck.cmake itself) and must be refused by
+#     name before the identification. The IMCE diagnostic is compared in
+#     full, with the pin read from cmake/toolchain.json and the fake's path.
 #   cmake -DSTEP=flags -DSOURCE=<repository> -DWORK=<dir> -P <this>
 #     checks the CUDA flags imce_cuda_compat_flags() sets: the include of the
 #     header first, then the user's flags from the cache entry, else from
@@ -78,14 +84,19 @@ if(STEP STREQUAL "inert")
     message(FATAL_ERROR "compat_inert failed (exit ${_rc})")
   endif()
 elseif(STEP STREQUAL "configure")
-  if(CASE STREQUAL "other_major")
+  # The pinned version the diagnostic names, read from cmake/toolchain.json
+  # (the major is stated above from ADR 0002).
+  file(READ "${SOURCE}/cmake/toolchain.json" _pins)
+  string(JSON _pin GET "${_pins}" device nvcc version)
+  if(CASE STREQUAL "other_major" OR CASE STREQUAL "other_major_undetermined")
     set(_version 13.3.73)
   elseif(CASE STREQUAL "older_major")
     set(_version 11.8.89)
-  elseif(CASE STREQUAL "pinned_major" OR CASE STREQUAL "user_override")
+  elseif(CASE STREQUAL "pinned_major" OR CASE STREQUAL "user_override" OR
+         CASE STREQUAL "user_override_same")
     set(_version 12.9.86)
   else()
-    message(FATAL_ERROR "CASE must be other_major, older_major, pinned_major or user_override")
+    message(FATAL_ERROR "CASE must be other_major, other_major_undetermined, older_major, pinned_major, user_override or user_override_same")
   endif()
   string(REPLACE "." ";" _parts "${_version}")
   list(GET _parts 0 _major)
@@ -95,6 +106,13 @@ elseif(STEP STREQUAL "configure")
   file(REMOVE_RECURSE "${WORK}/tree" "${_root}" "${WORK}/identified" "${WORK}/continued")
   file(MAKE_DIRECTORY "${_root}/bin" "${_root}/nvvm/libdevice" "${_root}/lib64")
   set(_fake "${_root}/bin/nvcc")
+  # The implicit link line of nvcc's verbose output; other_major_undetermined
+  # leaves it out, so CMake identifies the compiler but cannot complete its
+  # determination.
+  set(_link_line "  echo '#$ \"${CXX}\" -o \"a.out\" CMakeCUDACompilerId.o -L\"${_root}/lib64\" -lcudart_static'\n")
+  if(CASE STREQUAL "other_major_undetermined")
+    set(_link_line "")
+  endif()
   file(WRITE "${_fake}"
     "#!/bin/sh\n"
     "for a in \"$@\"; do\n"
@@ -118,7 +136,7 @@ elseif(STEP STREQUAL "configure")
     "  echo '#$ PATH=${_root}/bin'\n"
     "  echo '#$ LIBRARIES=  -L\"${_root}/lib64\"'\n"
     "  echo '#$ INCLUDES=\"-I${_root}/include\"'\n"
-    "  echo '#$ \"${CXX}\" -o \"a.out\" CMakeCUDACompilerId.o -L\"${_root}/lib64\" -lcudart_static'\n"
+    "${_link_line}"
     "  exec \"${CXX}\" -x c++ -D__NVCC__ -D__CUDACC__ -D__CUDACC_VER_MAJOR__=${_major}"
     " -D__CUDACC_VER_MINOR__=${_minor} -D__CUDACC_VER_BUILD__=${_build} \"$src\" -o a.out\n"
     "fi\n"
@@ -130,6 +148,8 @@ elseif(STEP STREQUAL "configure")
   if(CASE STREQUAL "user_override")
     file(WRITE "${WORK}/user-rules.cmake" "# a user's CUDA rules override\n")
     set(_extra "-DCMAKE_USER_MAKE_RULES_OVERRIDE_CUDA=${WORK}/user-rules.cmake")
+  elseif(CASE STREQUAL "user_override_same")
+    set(_extra "-DCMAKE_USER_MAKE_RULES_OVERRIDE_CUDA=${SOURCE}/cmake/cuda/ImceCudaCheck.cmake")
   endif()
   execute_process(
     COMMAND "${CMAKE_COMMAND}" -S "${SOURCE}" -B "${WORK}/tree" -G Ninja
@@ -139,24 +159,38 @@ elseif(STEP STREQUAL "configure")
             "-DCMAKE_CUDA_COMPILER=${_fake}" ${_extra}
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
   string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${_out}")
-  set(_diagnostic "the CUDA build needs CUDA ${_adr_major} \\(cmake/toolchain\\.json, ${_adr_major}\\.[0-9.]+\\); CMake identified")
-  if(CASE STREQUAL "user_override")
+  # The whole diagnostic, with the pin of ADR 0002 and the fake's path,
+  # compared as a literal substring of the output with whitespace runs
+  # folded to one space (CMake wraps messages).
+  set(_diagnostic "the CUDA build needs CUDA ${_adr_major} (cmake/toolchain.json, ${_pin}); "
+                  "CMake identified NVIDIA ${_version} (${_fake})")
+  string(JOIN "" _diagnostic ${_diagnostic})
+  string(REGEX REPLACE "[ \t\r\n]+" " " _diagnostic "${_diagnostic}")
+  string(FIND "${_flat}" "${_diagnostic}" _at)
+  if(CASE STREQUAL "user_override" OR CASE STREQUAL "user_override_same")
     if(_rc EQUAL 0 OR EXISTS "${WORK}/identified" OR
        NOT _flat MATCHES "the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA itself")
       message(FATAL_ERROR "a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA was not refused by name "
                           "before the identification:\n${_out}")
     endif()
     message("a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
+  elseif(CASE STREQUAL "other_major_undetermined")
+    if(_rc EQUAL 0 OR NOT EXISTS "${WORK}/identified" OR EXISTS "${WORK}/continued" OR
+       _flat MATCHES "the CUDA build needs CUDA")
+      message(FATAL_ERROR "CUDA ${_version} without a complete determination did not end "
+                          "with CMake's own error alone:\n${_out}")
+    endif()
+    message("CUDA ${_version} identified, determination incomplete: CMake's own error")
   elseif(CASE STREQUAL "pinned_major")
     if(NOT EXISTS "${WORK}/identified" OR NOT EXISTS "${WORK}/continued" OR
-       _flat MATCHES "${_diagnostic}")
+       _flat MATCHES "the CUDA build needs CUDA")
       message(FATAL_ERROR "CUDA ${_version} was not identified and let through to "
                           "CMake's test of the compiler:\n${_out}")
     endif()
     message("CUDA ${_version} identified and let through")
   else()
     if(_rc EQUAL 0 OR NOT EXISTS "${WORK}/identified" OR EXISTS "${WORK}/continued" OR
-       NOT _flat MATCHES "${_diagnostic} NVIDIA ${_major}\\.${_minor}\\.${_build}")
+       _at EQUAL -1)
       message(FATAL_ERROR "CUDA ${_version} was not refused right after the identification "
                           "with the IMCE diagnostic:\n${_out}")
     endif()

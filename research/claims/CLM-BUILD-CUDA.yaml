@@ -9,17 +9,19 @@ statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-rele
   sets, before any layer enables CUDA, CMAKE_CUDA_FLAGS to -Xcompiler=-include,cmake/cuda/imce_cuda12_glibc_compat.h
   followed by the user''s CUDA flags, so every CUDA compilation, CMake''s identification of
   the CUDA compiler included, has the header force-included; and names cmake/cuda/ImceCudaCheck.cmake
-  as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, which CMake includes right after it has identified
-  the CUDA compiler and before it tests it. A CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA the user
-  gives is refused by name ("the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA itself"),
-  not chained.
+  as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, which CMake (4.4.4, the pinned version) includes
+  once it has completed its determination of the CUDA compiler and before it tests it: the
+  first point at which IMCE code runs after that determination. Any value CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA
+  already has (a user''s cache entry or variable, even one naming ImceCudaCheck.cmake) is
+  refused by name ("the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA itself"), not
+  chained.
 
 
-  Major check, on what CMake identified (CMAKE_CUDA_COMPILER_ID and CMAKE_CUDA_COMPILER_VERSION),
+  Major check, on what CMake determined (CMAKE_CUDA_COMPILER_ID and CMAKE_CUDA_COMPILER_VERSION),
   against the major of device.nvcc in cmake/toolchain.json (12):
 
 
-  | CMake identifies | Configure |
+  | Once CMake has completed its CUDA compiler determination, it found | Configure |
 
   |---|---|
 
@@ -30,23 +32,26 @@ statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-rele
   | NVIDIA nvcc of major 12 | continues |
 
 
-  When CMake cannot identify the CUDA compiler at all (for example a toolkit that rejects
-  the host compiler), configure ends with CMake''s own error; an IMCE diagnostic in that case
-  is not claimed.
+  When CMake cannot complete that determination (for example a toolkit that rejects the host
+  compiler), its own error ends the configure; an IMCE diagnostic in that case is not claimed.
 
 
   Tests, on the production path: imce.build.cuda.configure_other_major, _older_major and _pinned_major
   configure the repository''s root with IMCE_RUNTIME_CUDA on and a fake nvcc that CMake identifies
-  (a toolkit tree whose nvcc prints nvcc''s version and toolkit lines and compiles CMake''s
-  identification source, and only that source, with the C++ compiler and the macros nvcc of
-  that version defines; any other invocation fails): for 13.3.73 and 11.8.89 the fake is identified
-  and the configuration fails with that message naming the identified version before CMake
-  tests the compiler; for 12.9.86 it is identified, passes the check and reaches CMake''s
-  test of the compiler, with no IMCE diagnostic. imce.build.cuda.configure_user_override shows
-  a user''s CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name before the identification.
-  imce.build.cuda.flags shows the CUDA flags set to the include alone, to the include followed
-  by CUDAFLAGS, and to the include followed by an existing cache entry (which takes precedence
-  over CUDAFLAGS).
+  and determines (a toolkit tree whose nvcc prints nvcc''s version and toolkit lines and compiles
+  CMake''s identification source, and only that source, with the C++ compiler and the macros
+  nvcc of that version defines, printing the implicit information of nvcc''s verbose output;
+  any other invocation fails): for 13.3.73 and 11.8.89 the configuration fails, before CMake
+  tests the compiler, with the whole diagnostic (pinned version read from cmake/toolchain.json,
+  the identified version and the fake''s path, compared as a literal text); for 12.9.86 it
+  passes the check and reaches CMake''s test of the compiler, with no IMCE diagnostic. imce.build.cuda.configure_other_major_undetermined
+  uses the 13.3.73 fake without the implicit link line: CMake identifies it but cannot complete
+  its determination, and the configuration fails before CMake tests the compiler without the
+  IMCE diagnostic. imce.build.cuda.configure_user_override and _user_override_same show a
+  user''s CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, naming another file or ImceCudaCheck.cmake
+  itself, refused by name before the identification. imce.build.cuda.flags shows the CUDA
+  flags set to the include alone, to the include followed by CUDAFLAGS, and to the include
+  followed by an existing cache entry (which takes precedence over CUDAFLAGS).
 
 
   Compatibility header. In the recorded runs imce.build.cuda.compat_inert shows, with the

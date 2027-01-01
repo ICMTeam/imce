@@ -496,14 +496,18 @@ imce_add_expect_test(NAME imce.build.cuda.compat_inert EXPECT pass
 
 # On the production path (the repository's root configured with
 # IMCE_RUNTIME_CUDA on and a fake nvcc that CMake identifies): a CUDA of
-# another major is refused right after the identification with the IMCE
-# diagnostic, the pinned major is let through to CMake's test of the
-# compiler, and a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA is refused.
+# another major is refused with the IMCE diagnostic once CMake has completed
+# its determination, one CMake cannot complete ends with CMake's own error,
+# the pinned major is let through to CMake's test of the compiler, and a
+# user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA (even ImceCudaCheck.cmake) is
+# refused.
 foreach(_case IN ITEMS
     "other_major|CUDA 13\\.3\\.73 identified and refused"
     "older_major|CUDA 11\\.8\\.89 identified and refused"
+    "other_major_undetermined|CUDA 13\\.3\\.73 identified, determination incomplete: CMake's own error"
     "pinned_major|CUDA 12\\.9\\.86 identified and let through"
-    "user_override|a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
+    "user_override|a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name"
+    "user_override_same|a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
   string(REPLACE "|" ";" _parts "${_case}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _regex)

@@ -11,17 +11,20 @@
 #   not reach the identification, which then fails on glibc 2.41 or later):
 #   CUDA 12's math header and glibc 2.41 or later declare six functions
 #   differently (see the header);
-# - refuses, right after CMake has identified the CUDA compiler, one that
-#   CMake identifies as another compiler than NVIDIA's nvcc or as a CUDA of
+# - refuses, once CMake has completed its determination of the CUDA
+#   compiler (in CMake 4.4.4, the pinned version: its identification and
+#   the extraction of the compiler's implicit information), a compiler that
+#   CMake determined as another compiler than NVIDIA's nvcc or as a CUDA of
 #   another major than the pinned nvcc in cmake/toolchain.json
 #   (device.nvcc.version): "the CUDA build needs CUDA <major>
 #   (cmake/toolchain.json, <pinned version>); CMake identified <id>
 #   <version> (<compiler>)". The check is ImceCudaCheck.cmake, named as
-#   CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, which CMake includes after the
-#   identification and before it tests the compiler; it reads CMake's own
-#   CMAKE_CUDA_COMPILER_ID and CMAKE_CUDA_COMPILER_VERSION and does not
-#   select or run the compiler itself. When CMake cannot identify the CUDA
-#   compiler at all, the configuration ends with CMake's own error.
+#   CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA: the first point at which IMCE code
+#   runs after that determination (before CMake tests the compiler). It
+#   reads CMake's own CMAKE_CUDA_COMPILER_ID and CMAKE_CUDA_COMPILER_VERSION
+#   and does not select or run the compiler itself. When CMake cannot
+#   complete the determination, the configuration ends with CMake's own
+#   error and no IMCE diagnostic.
 #
 # The CUDA host compiler is the preset's CMAKE_CUDA_HOST_COMPILER (g++-14:
 # CUDA 12 accepts GCC up to 14), while the C++ compiler of every layer stays
@@ -62,13 +65,14 @@ function(_imce_check_enabled_cuda)
 endfunction()
 
 # Prepares a directory for enable_language(CUDA), in the caller's scope:
-# names ImceCudaCheck.cmake as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA (a value
-# the user gave for that variable is refused by name, not chained) and sets
+# names ImceCudaCheck.cmake as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA (any value
+# the variable already has, a user's cache entry or a normal variable, even
+# one naming ImceCudaCheck.cmake, is refused by name, not chained) and sets
 # CMAKE_CUDA_FLAGS (imce_cuda_compat_flags()). Call it before
 # enable_language(CUDA); the root calls it when IMCE_RUNTIME_CUDA is on.
 macro(imce_cuda_setup)
-  if(DEFINED CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA AND
-     NOT CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA STREQUAL "${IMCE_CUDA_CHECK}")
+  if(DEFINED CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA OR
+     DEFINED CACHE{CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA})
     message(FATAL_ERROR "the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA "
                         "itself (cmake/cuda/ImceCudaCheck.cmake); it is already "
                         "'${CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA}'")

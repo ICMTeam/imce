@@ -2,8 +2,9 @@
 # The CUDA compiler check of the CUDA build (CTX-BUILD, M1 layer-end change).
 # cmake/cuda/ImceCudaToolchain.cmake names this file as
 # CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, so CMake includes it inside
-# enable_language(CUDA) after it has identified the compiler and before it
-# tests it. It fails unless CMake identified NVIDIA's nvcc of the major of
+# enable_language(CUDA) once it has completed its determination of the
+# compiler (identification and implicit information) and before it tests
+# it: the first point at which IMCE code runs after that determination. It fails unless CMake identified NVIDIA's nvcc of the major of
 # the pinned nvcc in cmake/toolchain.json (device.nvcc.version). It reads
 # only what CMake identified; it selects and runs nothing.
 file(READ "${CMAKE_CURRENT_LIST_DIR}/../toolchain.json" _imce_check_pins)
