@@ -252,13 +252,16 @@ elseif(STEP STREQUAL "cuda_install")
   # CUDA_ARCH comes with commas in place of the list separators.
   string(REPLACE "," ";" _arch "${CUDA_ARCH}")
   # link_entries(<out> <text>): the entries of the INTERFACE_LINK_LIBRARIES
-  # of IMCE::foundation in an IMCETargets.cmake text, $<LINK_ONLY:x> read as x.
+  # of IMCE::foundation in an IMCETargets.cmake text, each $<LINK_ONLY:x>
+  # read as x; any other generator expression (which could hold a
+  # conditional group) gives the single entry UNSUPPORTED.
   function(link_entries out text)
     string(REGEX MATCH "set_target_properties\\(IMCE::foundation PROPERTIES[^)]*INTERFACE_LINK_LIBRARIES \"([^\"]*)\"" _m "${text}")
-    set(_list "${CMAKE_MATCH_1}")
-    string(REPLACE "\\$<LINK_ONLY:" "" _list "${_list}")
-    string(REPLACE "$<LINK_ONLY:" "" _list "${_list}")
-    string(REPLACE ">" "" _list "${_list}")
+    string(REPLACE "\\$<" "$<" _list "${CMAKE_MATCH_1}")
+    string(REGEX REPLACE "\\$<LINK_ONLY:([^$<>;]*)>" "\\1" _list "${_list}")
+    if(_list MATCHES "[$<>]")
+      set(_list UNSUPPORTED)
+    endif()
     set(${out} "${_list}" PARENT_SCOPE)
   endfunction()
   # link_names(<out> <command>): the file names of the arguments of a link
@@ -282,6 +285,11 @@ elseif(STEP STREQUAL "cuda_install")
      OR "CUDA::cufft" IN_LIST _control)
     message(FATAL_ERROR "package_test: link_entries control gave ${_control}")
   endif()
+  link_entries(_control "set_target_properties(IMCE::foundation PROPERTIES\n  INTERFACE_LINK_LIBRARIES \"CUDA::cublas;\\$<$<CONFIG:Debug>:CUDA::cudart;CUDA::cufft>\"\n)")
+  if(NOT _control STREQUAL "UNSUPPORTED")
+    message(FATAL_ERROR "package_test: link_entries conditional control gave "
+                        "${_control}")
+  endif()
   link_names(_control "/usr/bin/g++ a.o -o x /opt/c/lib64/libcufft_static.a /opt/c/lib64/libcudart.so.12 -lrt")
   if(NOT _control STREQUAL "cufft_static;cudart" OR "cufft" IN_LIST _control)
     message(FATAL_ERROR "package_test: link_names control gave ${_control}")
@@ -292,11 +300,15 @@ elseif(STEP STREQUAL "cuda_install")
   set(_moved "${WORK}/prefix-cuda-moved")
   file(REMOVE_RECURSE "${_tree}" "${_cuda_prefix}" "${_moved}"
        "${WORK}/consumer-cuda" "${WORK}/components-cuda")
-  run("configure with CUDA" "${CMAKE_COMMAND}" -S "${SOURCE}" -B "${_tree}"
+  # The architectures go through an initial cache file, so that a list of
+  # them reaches the nested configure whole.
+  file(WRITE "${WORK}/cuda-init.cmake"
+       "set(CMAKE_CUDA_ARCHITECTURES \"${_arch}\" CACHE STRING \"\")\n")
+  run("configure with CUDA" "${CMAKE_COMMAND}" -C "${WORK}/cuda-init.cmake"
+      -S "${SOURCE}" -B "${_tree}"
       ${_common} -DBUILD_TESTING=OFF -DIMCE_RUNTIME_CUDA=ON
       -DIMCE_WITH_CUBLAS=ON -DIMCE_WITH_CUSOLVER=ON -DIMCE_WITH_CUSPARSE=ON
-      -DIMCE_WITH_CUFFT=ON "-DCMAKE_CUDA_HOST_COMPILER=${CUDA_HOST}"
-      "-DCMAKE_CUDA_ARCHITECTURES=${_arch}")
+      -DIMCE_WITH_CUFFT=ON "-DCMAKE_CUDA_HOST_COMPILER=${CUDA_HOST}")
   run("build with CUDA" "${CMAKE_COMMAND}" --build "${_tree}")
   run("install with CUDA" "${CMAKE_COMMAND}" --install "${_tree}"
       --prefix "${_cuda_prefix}")

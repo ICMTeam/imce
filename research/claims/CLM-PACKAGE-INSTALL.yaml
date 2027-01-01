@@ -29,8 +29,8 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
 
   install or export rule of IMCE but one that makes cmake --install fail with
 
-  "ImcePackage: " and the same reason. The FFTW part (the exception to the install above)
-  is not installed at all: the
+  "ImcePackage: " and the same reason. The FFTW-enabled build (the exception to the install
+  above) cannot be installed: the
 
   foundation archive links the FFTW libraries found at configuration, so its exported
 
@@ -43,9 +43,11 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
 
   The twelve tests imce.package.* registered in CPU builds (all below but cuda_install) pass
   on the remote test host in the recorded rounds of the presets cpu-debug and cpu-release
-  with g++-15 and with clang++-21. Each nested project they configure uses the outer tree''s
-  compiler, build type and Ninja, with default IMCE options except where a test below names
-  others (fftw, cuda_install); all files
+  with g++-15 and with clang++-21. The installation, consumer, component and header projects
+  these tests configure use the outer tree''s compiler, build type and Ninja, with default
+  IMCE options except where a test below names others (fftw, cuda_install); the preset test
+  configures the six non-CUDA presets with their own settings, as CLM-PACKAGE-PRESETS describes;
+  all files
 
   are written below <build>/cmake/tests/fixtures/package, which imce.build.layering does
 
@@ -117,28 +119,31 @@ statement: 'Route. Since the M1 layer-end change the root CMakeLists.txt include
   reports the five CUDA components present and openmp, lapack and hdf5 absent. With the CUDA
   components: registered only in a CUDA build tree, imce.package.cuda_install configures a
   nested tree with IMCE_RUNTIME_CUDA, IMCE_WITH_CUBLAS, IMCE_WITH_CUSOLVER, IMCE_WITH_CUSPARSE
-  and IMCE_WITH_CUFFT on (with the outer tree''s CUDA host compiler and architectures), builds
-  it and installs it into an empty prefix; the exported IMCE::foundation links CUDA::cudart,
-  CUDA::cublas, CUDA::cusolver, CUDA::cusparse and CUDA::cufft; on a relocated copy, find_package(IMCE
-  REQUIRED COMPONENTS engine cuda cublas cusolver cusparse cufft) finds the four layers and
-  the five CUDA components and not openmp, lapack or hdf5, a request of cuda with hdf5 fails
-  with "IMCE was built without the component hdf5.", and the find_package consumer builds,
-  the link entries of the exported IMCE::foundation hold each of these targets as a whole
-  entry, the executable''s link command names libcudart, libcublas, libcusolver, libcusparse
-  and libcufft by whole file name (lib<name>.a or lib<name>.so[.<n>]; controls show CUDA::cufft_static
-  and libcufft_static.a are not taken for cuFFT), the component requests and the consumer
-  find the relocated copy (IMCE_DIR), all in the outer build type, and it runs printing "imce
-  consumer: ok". The foundation archive calls the CUDA runtime and the provider libraries
-  from host code, and the other layers use its interface (the CUDA translation units of the
-  build are tests, which the nested tree leaves out); the consumer is a host program, and
-  no GPU computation is made or claimed: linking against the CUDA provider libraries is what
-  the record shows. The add_subdirectory route is shown for the default build only. The record
-  is a toolkit record on the test host (remote run --toolkit, no GPU visible to the command;
-  the CUDA toolkit and host compiler pinned by cmake/toolchain.json, identified in the runner''s
-  log header) that configures and builds the preset imce-cuda and runs its package-labelled
-  tests. The refusals of the components test on the default installation (COMPONENTS cuda,
-  and REQUIRED engine with each CUDA provider, each refused by name) are the negative controls
-  of the component check, and the hdf5 request above is one on the CUDA installation.
+  and IMCE_WITH_CUFFT on (with the outer tree''s CUDA host compiler, and its architectures
+  through an initial cache file), builds it and installs it into an empty prefix; the exported
+  IMCE::foundation links CUDA::cudart, CUDA::cublas, CUDA::cusolver, CUDA::cusparse and CUDA::cufft;
+  on a relocated copy, find_package(IMCE REQUIRED COMPONENTS engine cuda cublas cusolver cusparse
+  cufft) finds the four layers and the five CUDA components and not openmp, lapack or hdf5,
+  a request of cuda with hdf5 fails with "IMCE was built without the component hdf5.", and
+  the find_package consumer builds, the link entries of the exported IMCE::foundation hold
+  each of these targets as a whole entry, the executable''s link command names libcudart,
+  libcublas, libcusolver, libcusparse and libcufft by whole file name (lib<name>.a or lib<name>.so[.<n>...];
+  controls show CUDA::cufft_static and libcufft_static.a are not taken for cuFFT, and that
+  an exported property holding any generator expression other than $<LINK_ONLY:target> is
+  refused rather than read, so a conditional group cannot pass as a whole entry), the component
+  requests and the consumer find the relocated copy (IMCE_DIR), all in the outer build type,
+  and it runs printing "imce consumer: ok". The foundation archive calls the CUDA runtime
+  and the provider libraries from host code, and the other layers use its interface (the CUDA
+  translation units of the build are tests, which the nested tree leaves out); the consumer
+  is a host program, and no GPU computation is made or claimed: linking against the CUDA provider
+  libraries is what the record shows. The add_subdirectory route is shown for the default
+  build only. The record is a toolkit record on the test host (remote run --toolkit, no GPU
+  visible to the command; the CUDA toolkit and host compiler pinned by cmake/toolchain.json,
+  identified in the runner''s log header) that configures and builds the preset imce-cuda
+  and runs its package-labelled tests. The refusals of the components test on the default
+  installation (COMPONENTS cuda, and REQUIRED engine with each CUDA provider, each refused
+  by name) are the negative controls of the component check, and the hdf5 request above is
+  one on the CUDA installation.
 
 
   The claim is what these tests show in the environment of the recorded runs; it is
