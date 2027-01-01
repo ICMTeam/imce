@@ -96,8 +96,8 @@ statement: 'kernels/algebra/eigen (eigen.h) gives SolveEigen(), for float and do
   inner tolerance (1e-4 float, 1e-12 double) nearest 0.7 (3) converges to the wanted
   pairs in double, and in float either converges to them or ends with kNumerical,
   kInnerSolve and an inner outcome other than converged, never OK with a pair that
-  is not wanted (each value within 1/32 of its wanted eigenvalue, the wanted ones
-  1/16 from every other) or whose reported residual misses its criterion (decided
+  is not wanted (each value strictly within 1/32 of its wanted eigenvalue, each wanted
+  eigenvalue at least 1/16 from every other eigenvalue) or whose reported residual misses its criterion (decided
   independently) (the float default is a known limit, not
   reachable for every operator, stated in eigen.h); power iteration
   finds 7 (imaginary part 0) and inverse iteration with sigma = -5.5 finds -6; with

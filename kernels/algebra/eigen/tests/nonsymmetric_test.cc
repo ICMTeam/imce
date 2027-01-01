@@ -155,9 +155,9 @@ TYPED_TEST(Nonsymmetric, DefaultInnerToleranceConvergesOrReportsTheInnerSolve) {
     // Each reported residual meets its criterion, decided independently.
     EXPECT_TRUE(CheckCall<T>(s.a, nullptr, run.out, run.status, run.report,
                              TauR<T>(), 0.0));
-    // The wanted eigenvalues 11/16, 12/16, 10/16 are 1/16 apart from each
-    // other and from every other eigenvalue: each returned value lies
-    // strictly within 1/32 of its own.
+    // Each wanted eigenvalue (11/16, 12/16, 10/16) is at least 1/16 from
+    // every other eigenvalue, so the open discs of radius 1/32 around them
+    // are disjoint: each returned value lies strictly within 1/32 of its own.
     ASSERT_EQ(wanted.size(), 3U);
     for (index_t j = 0; j < 3; ++j) {
       EXPECT_LT(
