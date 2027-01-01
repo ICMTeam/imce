@@ -676,6 +676,10 @@ TEST(Profiler, AnUnallocatableTraceBufferIsRefused) {
 }
 
 TEST(Profiler, DisabledProfilerRecordsNothingAndDoesNotAllocate) {
+  if (!internal_profile_allocation_counter::CountingAvailable()) {
+    GTEST_SKIP() << "this sanitizer's runtime defines the global allocation "
+                    "functions, so the test cannot count allocations";
+  }
   ManualClock clock;
   const ScriptedProbe probe({Measured(1)}, {Measured(1)});
   ProfilerOptions options;

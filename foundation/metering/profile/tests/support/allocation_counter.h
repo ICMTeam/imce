@@ -11,6 +11,12 @@
 
 namespace imce::internal_profile_allocation_counter {
 
+/// Whether this binary counts allocations: false under the standalone
+/// LeakSanitizer and ThreadSanitizer, whose runtimes define the global
+/// allocation functions, so that they are not replaced (and nothing is
+/// counted).
+[[nodiscard]] bool CountingAvailable() noexcept;
+
 /// Starts counting the calling thread's allocations from zero.
 void StartCounting() noexcept;
 

@@ -6,6 +6,25 @@
 #include <cstdlib>
 #include <new>
 
+// The standalone LeakSanitizer and ThreadSanitizer runtimes define the
+// global allocation functions themselves, so a second definition does not
+// link: under them (Clang's leak_sanitizer and thread_sanitizer features,
+// GCC's __SANITIZE_THREAD__) this binary does not replace them, and what
+// needs the replacement is skipped with that reason. AddressSanitizer
+// allows the replacement.
+#if defined(__has_feature)
+#if __has_feature(leak_sanitizer) || __has_feature(thread_sanitizer)
+#define IMCE_PROFILE_TEST_REPLACES_ALLOCATION 0
+#endif
+#endif
+#if !defined(IMCE_PROFILE_TEST_REPLACES_ALLOCATION) && \
+    defined(__SANITIZE_THREAD__)
+#define IMCE_PROFILE_TEST_REPLACES_ALLOCATION 0
+#endif
+#ifndef IMCE_PROFILE_TEST_REPLACES_ALLOCATION
+#define IMCE_PROFILE_TEST_REPLACES_ALLOCATION 1
+#endif
+
 namespace imce::internal_profile_allocation_counter {
 namespace {
 
@@ -13,6 +32,10 @@ thread_local bool counting = false;
 thread_local std::int64_t allocations = 0;
 
 }  // namespace
+
+bool CountingAvailable() noexcept {
+  return IMCE_PROFILE_TEST_REPLACES_ALLOCATION != 0;
+}
 
 void StartCounting() noexcept {
   allocations = 0;
@@ -26,6 +49,7 @@ std::int64_t StopCounting() noexcept {
 
 }  // namespace imce::internal_profile_allocation_counter
 
+#if IMCE_PROFILE_TEST_REPLACES_ALLOCATION
 namespace {
 
 // Counts one allocation of the calling thread while it counts.
@@ -151,4 +175,5 @@ void operator delete[](void* memory, std::align_val_t /*alignment*/,
                        const std::nothrow_t& /*tag*/) noexcept {
   Release(memory);
 }
+#endif  // IMCE_PROFILE_TEST_REPLACES_ALLOCATION
 // NOLINTEND(misc-new-delete-overloads)
