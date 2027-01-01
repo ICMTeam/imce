@@ -1,0 +1,78 @@
+kind: Evidence
+id: EVD-EXEC-CLANG-RELEASE-10
+type: test
+by: claude
+verdict: pass
+commit: d7ced218013e46cc6b9b4c6d66d15bd533051864
+command: 'rm -rf build/clang-release && TIMEFORMAT=''IMCE CPU total elapsed: %3R
+  seconds'' && time { cmake --preset clang-release --fresh -DIMCE_DEPENDENCY_OFFLINE=ON
+  && cmake --build --preset clang-release --parallel 32 && ctest --preset clang-release
+  -j 16; }'
+recorded_at: '2027-01-01T21:03:05+00:00'
+sources:
+- path: .imce-evidence/CTX-ARCH-TESTS/evd-arch-tests-clang-release-25-01020456
+  sha256: c7e25c181d84fa15ae08b3e28cb13189816a52a31ac1c0670184f7e0d7525479
+  size: 148662
+  excerpt: '488/492 Test #611: imce.package.symbols ...........................................................   Passed    0.13
+    sec
+
+    489/492 Test #612: imce.package.presets ...........................................................   Passed    6.18
+    sec
+
+    490/492 Test #613: imce.package.suppressions ......................................................   Passed    0.99
+    sec
+
+    491/492 Test #614: imce.package.headers_refused ...................................................   Passed    0.02
+    sec
+
+    492/492 Test #615: imce.package.symbols_refused ...................................................   Passed    0.12
+    sec
+
+    100% tests passed out of 492
+
+    Label Time Summary:
+
+    architecture    = 250.75 sec*proc (30 tests)
+
+    build           =  77.15 sec*proc (83 tests)
+
+    capabilities    =  14.20 sec*proc (3 tests)
+
+    engine          = 624.87 sec*proc (32 tests)
+
+    foundation      = 519.65 sec*proc (143 tests)
+
+    kernels         = 1891.90 sec*proc (140 tests)
+
+    package         =  80.49 sec*proc (12 tests)
+
+    policy          =  77.15 sec*proc (83 tests)
+
+    solvers         = 195.15 sec*proc (13 tests)
+
+    Total Test time (real) = 284.08 sec
+
+    IMCE CPU total elapsed: 370.466 seconds
+
+    == imce-os remote 3b19f22fa0f3423a846c97205a77158d exit 0
+
+    == imce-os remote: exit status 0, inputs digest bd45e8d164ff9cc0ef4a546f86621ea2d4aab7f2d258a039d60958f73a411cd0
+    on the host before and after'
+tested_inputs:
+  docs/OS.md: f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be
+  docs/decisions/0012-hybrid-execution.md: 17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae
+  foundation/prototypes/adr0012: 658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82
+  research/interfaces/execution.json: f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af
+  foundation: fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb
+supports:
+- CLM-EXEC-ADR
+- CLM-EXEC-INTERFACE
+- CLM-EXEC-PROTOTYPE
+claim_specs:
+  CLM-EXEC-ADR: d02227136b569c3b4a34cd942b1361123dbf79ff9ca2f775af6615cb747e7e69
+  CLM-EXEC-INTERFACE: 9047af259afafb05329d42232810948ad0389c6cceb7df6c95e4031e29e4d44f
+  CLM-EXEC-PROTOTYPE: ce31705f3af4604989443227920aea6b5f95f247b5b87fd124638e2b899c2c7e
+config: clang-21
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+subject: f2f85691aaef6865d704f65abd80c66c0d199c1b44555f9064434a863930b285
