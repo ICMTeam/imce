@@ -11,11 +11,16 @@
 #   not reach the identification, which then fails on glibc 2.41 or later):
 #   CUDA 12's math header and glibc 2.41 or later declare six functions
 #   differently (see the header);
-# - refuses, at the end of the configuration, a CUDA compiler whose major
-#   version is not the major of the pinned nvcc in cmake/toolchain.json
-#   (device.nvcc.version): "the CUDA build needs CUDA <major> (cmake/toolchain.json);
-#   <compiler> is CUDA <version>". The compiler is the one the layers
-#   enabled (CMAKE_CUDA_COMPILER), so the check sees what the build uses.
+# - refuses a CUDA compiler whose major version is not the major of the
+#   pinned nvcc in cmake/toolchain.json (device.nvcc.version): "the CUDA
+#   build needs CUDA <major> (cmake/toolchain.json); <compiler> is CUDA
+#   <version>". The check runs twice: here, before any layer enables CUDA,
+#   on the compiler CMake will select (CMAKE_CUDA_COMPILER, else the CUDACXX
+#   environment variable, else nvcc on the path), so that the compiler is
+#   only asked for its version and CMake's identification, which can fail
+#   on a compiler of another major, never runs on it; and at the end of the
+#   configuration on the compiler the layers enabled (CMAKE_CUDA_COMPILER),
+#   so the check also sees what the build uses.
 #
 # The CUDA host compiler is the preset's CMAKE_CUDA_HOST_COMPILER (g++-14:
 # CUDA 12 accepts GCC up to 14), while the C++ compiler of every layer stays
@@ -70,7 +75,34 @@ function(_imce_check_enabled_cuda)
   imce_check_cuda_major("${CMAKE_CUDA_COMPILER}")
 endfunction()
 
+# The CUDA compiler enable_language(CUDA) will select, as CMake selects it
+# (CMAKE_CUDA_COMPILER, a path or a name on the path; else CUDACXX; else
+# nvcc on the path), or "" when there is none (enable_language then fails).
+function(_imce_selected_cuda_compiler out)
+  if(CMAKE_CUDA_COMPILER)
+    set(_name "${CMAKE_CUDA_COMPILER}")
+  elseif(DEFINED ENV{CUDACXX} AND NOT "$ENV{CUDACXX}" STREQUAL "")
+    set(_name "$ENV{CUDACXX}")
+  else()
+    set(_name nvcc)
+  endif()
+  if(IS_ABSOLUTE "${_name}")
+    set(_found "${_name}")
+  else()
+    find_program(_found NAMES "${_name}" NO_CACHE)
+  endif()
+  if(NOT _found)
+    set(_found "")
+  endif()
+  set(${out} "${_found}" PARENT_SCOPE)
+endfunction()
+
 if(IMCE_RUNTIME_CUDA)
+  _imce_selected_cuda_compiler(_imce_cuda_selected)
+  if(_imce_cuda_selected)
+    imce_check_cuda_major("${_imce_cuda_selected}")
+  endif()
+  unset(_imce_cuda_selected)
   imce_cuda_compat_flags()
   cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL _imce_check_enabled_cuda)
 endif()

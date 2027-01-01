@@ -10,12 +10,12 @@
 // names, with the __DECL_SIMD_ macros of every suffix glibc spells; CUDA's
 // declarations are then the only ones of these names. Everywhere else
 // (host compilers, the final host compilation of nvcc's output, which has
-// no __CUDACC__) the header does nothing.
-#ifndef IMCE_CMAKE_CUDA_IMCE_CUDA12_GLIBC_COMPAT_H_
-#define IMCE_CMAKE_CUDA_IMCE_CUDA12_GLIBC_COMPAT_H_
-
+// no __CUDACC__) the header does nothing and defines nothing, its include
+// guard included (the guard lies inside the nvcc condition).
 #if defined(__CUDACC__) && defined(__CUDACC_VER_MAJOR__) && \
     __CUDACC_VER_MAJOR__ == 12
+#ifndef IMCE_CMAKE_CUDA_IMCE_CUDA12_GLIBC_COMPAT_H_
+#define IMCE_CMAKE_CUDA_IMCE_CUDA12_GLIBC_COMPAT_H_
 #include <features.h>
 #if __GLIBC_PREREQ(2, 41)
 #define IMCE_CUDA12_GLIBC_COMPAT 1
@@ -62,7 +62,6 @@
 #undef cospif
 #undef rsqrt
 #undef rsqrtf
-#endif
-#endif
-
+#endif  // __GLIBC_PREREQ(2, 41)
 #endif  // IMCE_CMAKE_CUDA_IMCE_CUDA12_GLIBC_COMPAT_H_
+#endif  // __CUDACC__ with CUDA 12

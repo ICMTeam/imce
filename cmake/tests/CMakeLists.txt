@@ -491,7 +491,7 @@ _imce_listing_test(trailing_newline fail "unsupported root")
 set(_cuda_step "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}"
                -P "${PROJECT_SOURCE_DIR}/cmake/cuda/tests/ImceCudaToolchainTest.cmake")
 imce_add_expect_test(NAME imce.build.cuda.compat_inert EXPECT pass
-  REGEX "compat header inert: " COMMAND
+  REGEX "host macros unchanged by the header: [0-9]+ macros.*compat header inert: " COMMAND
   "${CMAKE_COMMAND}" "-DSTEP=inert" "-DCXX=${CMAKE_CXX_COMPILER}"
   "-DWORK=${_imce_fixture_builds}/cuda-inert" ${_cuda_step})
 foreach(_case IN ITEMS
@@ -507,6 +507,27 @@ foreach(_case IN ITEMS
   imce_add_expect_test(NAME "imce.build.cuda.${_name}" EXPECT "${_expect}" ONCE
     REGEX "${_regex}" COMMAND
     "${CMAKE_COMMAND}" "-DSTEP=major" "-DVERSION_LINE=${_line}"
+    "-DWORK=${_imce_fixture_builds}/cuda-${_name}" ${_cuda_step})
+endforeach()
+
+# On the production path (the repository's root configured with
+# IMCE_RUNTIME_CUDA on and a fake CUDA compiler that fails when asked to
+# compile): a compiler of another major is refused before CMake's
+# identification runs on it; one of the pinned major reaches the
+# identification (the control that the fake is asked to compile).
+foreach(_case IN ITEMS
+    "configure_pinned_reaches_identification|Cuda compilation tools, release 12.9, V12.9.86|CUDA 12 reaches the identification \\(control\\)"
+    "configure_other_major_refused_early|Cuda compilation tools, release 13.3, V13.3.73|refused before the identification: Cuda compilation tools, release 13\\.3"
+    "configure_older_major_refused_early|Cuda compilation tools, release 11.8, V11.8.89|refused before the identification: Cuda compilation tools, release 11\\.8")
+  string(REPLACE "|" ";" _parts "${_case}")
+  list(GET _parts 0 _name)
+  list(GET _parts 1 _line)
+  list(GET _parts 2 _regex)
+  imce_add_expect_test(NAME "imce.build.cuda.${_name}" EXPECT pass ONCE
+    REGEX "${_regex}" COMMAND
+    "${CMAKE_COMMAND}" "-DSTEP=configure" "-DVERSION_LINE=${_line}"
+    "-DCXX=${CMAKE_CXX_COMPILER}" "-DMAKE=${CMAKE_MAKE_PROGRAM}"
+    "-DDEPCACHE=${IMCE_DEPENDENCY_CACHE}"
     "-DWORK=${_imce_fixture_builds}/cuda-${_name}" ${_cuda_step})
 endforeach()
 
