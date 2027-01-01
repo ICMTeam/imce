@@ -47,14 +47,14 @@ retired_failures:
     repair). EVD-BUILD-CI-110 records the same workflow on the content of the 2027-01-01 M1
     layer end and is the successor now.
 - failure: EVD-BUILD-WERROR-CONTROL-6
-  successor: EVD-BUILD-WERROR-CONTROL-111
+  successor: EVD-BUILD-WERROR-CONTROL-112
   reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
     whose command runs at least everything the failed command checked, with the same compiler
     family and build type and every option of the failed text that changes what is checked;
     options that change only speed or location (-j, --timeout, build directory, CXX naming
     the same compiler) do not matter. The failed record configured a GCC debug tree with IMCE_WARNINGS_AS_ERRORS=OFF
     and required imce.build.werror.fixture_fails to fail; the successor does exactly that
-    with the gcc-debug preset (g++-15, debug).'
+    with the gcc-debug preset (g++-15, debug), and its output (--output-on-failure) shows exactly that one test run and failed, the unused-variable warning, and ImceExpect reporting that the command succeeded.'
 - failure: EVD-BUILD-A1-GCC-69
   successor: EVD-BUILD-CPU-DEBUG-GCC-1
   reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
@@ -101,7 +101,7 @@ evidence:
 - EVD-BUILD-A1-GCC-112
 - EVD-BUILD-ONCE-112
 - EVD-BUILD-ONCE-WARM-112
-- EVD-BUILD-WERROR-CONTROL-111
+- EVD-BUILD-WERROR-CONTROL-112
 - EVD-BUILD-RELEASE-GCC-112
 - EVD-BUILD-A1-CLANG-112
 - EVD-BUILD-RELEASE-CLANG-112
