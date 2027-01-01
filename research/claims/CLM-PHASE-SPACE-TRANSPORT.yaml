@@ -14,7 +14,7 @@ statement: 'kernels.phase_space (kernels/phase_space/include/imce/kernels/phase_
   with g++-15 15.2.0, clang++-21 21.1.8, CMake 4.4.4 and Doxygen 1.15.0; the log
   of each build records the version of the compiler its command selects, of CMake
   and of Doxygen) and in the CUDA builds cuda-gcc-debug and cuda-gcc-release (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86)
-  on the GPU the cited device records name, on the same host (the gpu-labelled tests in their device runs on the GPU the records name, the build and the other tests in their toolkit runs), where it is built from tests/cuda/transport_test.cu,
+  on the GPU the cited device records name, on the same host (the gpu-labelled tests in their device runs on the GPU the records name, the build and the tests carrying none of the once, docs and gpu labels in their toolkit runs), where it is built from tests/cuda/transport_test.cu,
   which includes the same source, compiled by nvcc, and registered as .transport
   and .transport.cuda. It reads the frozen D1 rows and exact moment of benchmarks/references/D/expected.json,
   the digests, time, CFL, grids and target of research/interfaces/ref-D.json and

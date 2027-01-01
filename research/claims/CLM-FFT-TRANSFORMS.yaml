@@ -79,8 +79,7 @@ statement: 'foundation/fft provides, for float and double, the unscaled discrete
   no test makes a provider fail). In a g++-15 release build with FFTW (on the remote
   test host) and in the CUDA builds cuda-gcc-debug and cuda-gcc-release configured
   with FFTW and cuFFT on (with the other CUDA providers and HDF5; the FFTW 3.3 release
-  the log records, cuFFT of the CUDA toolkit pinned by cmake/toolchain.json; their builds
-  and tests without the gpu label in their toolkit runs, their gpu-labelled tests in
+  the log records, cuFFT of the CUDA toolkit pinned by cmake/toolchain.json; their builds and the tests carrying none of the once, docs and gpu labels in their toolkit runs, their gpu-labelled tests in
   their device runs on the GPU the records name), the
   tests imce.foundation.fft.fft, .trig_transform and .mixed.cuda above run with
   the provider of each space selected by default, so their statements hold for the

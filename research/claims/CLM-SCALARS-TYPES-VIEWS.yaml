@@ -58,7 +58,7 @@ statement: 'foundation/array/scalars gives arrays the scalar types float, double
   with g++-15 and with clang++-21, which include the repository''s clang-format,
   clang-tidy and SPDX checks and every test of foundation and foundation.array,
   and the CUDA builds (cuda-gcc-debug and cuda-gcc-release, with the CUDA toolkit
-  pinned by cmake/toolchain.json; their builds and tests without the gpu label in their
+  pinned by cmake/toolchain.json; their builds and the tests carrying none of the once, docs and gpu labels in their
   toolkit runs, their gpu-labelled tests in their device runs on the GPU the records
   name), in which nvcc compiles the headers through the layer''s umbrella header,
   pass the tests of foundation.runtime, foundation.array and this module. The module''s

@@ -31,7 +31,7 @@ statement: 'sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPAR
   configured with the four CUDA providers on (IMCE_WITH_CUSPARSE=ON among them; the
   CUDA toolkit and device host compiler pinned by cmake/toolchain.json, sm_86), the
   gpu-labelled tests in their device runs on the GPU the records name and the build
-  and the other tests in their toolkit runs; in the CPU builds, which have no provider,
+  and the tests carrying none of the once, docs and gpu labels in their toolkit runs; in the CPU builds, which have no provider,
   the tests check the refusals. Agreement is
   within the stated bounds, not bitwise.'
 status: verified

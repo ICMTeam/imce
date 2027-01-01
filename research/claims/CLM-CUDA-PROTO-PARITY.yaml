@@ -12,7 +12,8 @@ statement: 'The two conformance prototypes of ADR 0012 item 7, written in founda
   (the presets cuda-gcc-debug and cuda-gcc-release with -DIMCE_RUNTIME_CUDA=ON and sm_86,
   built with the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and
   identified in the runner''s log header of the cited device runs) on the GPU those runs
-  record; in each of the two builds, the build and the tests without the gpu label are covered
+  record; in each of the two builds, the build and the tests carrying none of the once, docs
+  and gpu labels are covered
   by its toolkit run (no GPU) and the gpu-labelled tests by its device run on the GPU the
   record names, where the target is built from tests/cuda/parity_test.cu, which
   includes the same parity_test.cc, compiled by nvcc, and is registered as .parity

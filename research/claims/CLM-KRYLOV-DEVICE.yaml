@@ -23,7 +23,7 @@ statement: 'In a CUDA build, SolveKrylov (krylov.h, compiled by nvcc) solves wit
   whose operator and vectors are in device memory returns kUnavailable without calling
   the operator (imce.kernels.algebra.krylov.device). This passes on the GPU the cited device records name
   (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86) in the cuda-gcc-debug and cuda-gcc-release
-  presets (the gpu-labelled tests in their device runs on the GPU the records name, the build and the other tests in their toolkit runs). Iteration counts on
+  presets (the gpu-labelled tests in their device runs on the GPU the records name, the build and the tests carrying none of the once, docs and gpu labels in their toolkit runs). Iteration counts on
   the device are not claimed to equal the host''s.'
 status: verified
 inputs:

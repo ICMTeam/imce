@@ -29,7 +29,7 @@ statement: 'The routines of CLM-BLAS23-ROUTINES run in the memory space of their
   pinned by cmake/toolchain.json and identified in the runner''s log header, sm_86),
   in the cuda-gcc-debug and cuda-gcc-release presets, each configured with the four
   CUDA providers on (IMCE_WITH_CUBLAS=ON among them; the gpu-labelled tests in the
-  device runs, the build and the other tests in the toolkit runs), the test sources are compiled by nvcc (tests/cuda/<name>_test.cu, registered as
+  device runs, the build and the tests carrying none of the once, docs and gpu labels in the toolkit runs), the test sources are compiled by nvcc (tests/cuda/<name>_test.cu, registered as
   imce.foundation.linalg.blas23.<name>.cuda, labelled gpu), and every exact test
   of CLM-BLAS23-ROUTINES passes on each path, cuBLAS included (the same exact results,
   so the stated semantics hold through the provider for these cases). blas23_parity_test.cc
