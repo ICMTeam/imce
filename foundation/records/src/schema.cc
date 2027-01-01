@@ -430,8 +430,9 @@ class Validator {
   Status Apply(const RecordValue& instance, const RecordValue& schema,
                const std::string& base, const std::string& pointer) {
     if (depth_ >= kMaxSchemaNesting) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "validation nests more than 4096 schema applications");
+      return Status(
+          ErrorCode::kInvalidArgument,
+          "validation nests more than kMaxSchemaNesting schema applications");
     }
     ++depth_;
     const Status status = ApplyHere(instance, schema, base, pointer);

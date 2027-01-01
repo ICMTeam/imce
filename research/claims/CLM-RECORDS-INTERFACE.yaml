@@ -2,13 +2,28 @@ kind: Claim
 id: CLM-RECORDS-INTERFACE
 context: CTX-F-RECORDS
 acceptance: A2
-statement: research/interfaces/records.json lists every contract version foundation.records
-  implements (contract_versions ["0.1.0"]) and the schema digest of each version
-  (schema_sha256 by version, 70031ae0e8004d6bbbae041a7ade3bca87af6ab7504d4058188a41bb9f1aa37f
-  for 0.1.0). imce.foundation.records.contracts_test checks that the versions equal
-  ContractVersions(), that each digest equals SchemaDigest() computed from the schema
-  files built into the library, and that the 0.1.0 digest and version agree with
-  research/interfaces/contracts.json.
+statement: 'research/interfaces/records.json lists every contract version foundation.records
+  implements (contract_versions ["0.1.0"]) and the schema digest of each version (schema_sha256
+  by version, 70031ae0e8004d6bbbae041a7ade3bca87af6ab7504d4058188a41bb9f1aa37f for 0.1.0).
+  imce.foundation.records.contracts_test checks that the versions equal ContractVersions(),
+  that each digest equals SchemaDigest() computed from the schema files built into the library,
+  and that the 0.1.0 digest and version agree with research/interfaces/contracts.json.
+
+
+  Nesting limit (M1 layer end). SchemaRegistry::Validate refuses a validation that nests more
+  than kMaxSchemaNesting = 256 schema applications (kInvalidArgument, "validation nests more
+  than kMaxSchemaNesting schema applications"), a $ref cycle that never moves into the instance
+  included. The limit bounds the stack of the recursive validator to a budget of 1 MiB. The
+  guarantee is the tested one: imce.foundation.records.schema (NestingLimitFitsTheStackBudget)
+  validates, on a thread with a 2 MiB stack, a chain of exactly 256 applications through each
+  of $ref, allOf, anyOf, oneOf, not, if, properties and items, and expects 257 and a $ref
+  cycle refused with that message, in each recorded configuration. Per-application stack use
+  was measured on the recorded toolchains (a $ref chain, M1 layer end): about 2.9 KB under
+  AddressSanitizer with clang++-21, 0.7 KB with g++-15 Release and 0.43 KB with g++-15 Debug;
+  these are measurements, not a bound for other compilers or options. The deepest nesting
+  the records and engine tests reach (every shipped record schema and specification file)
+  is 10 applications. The earlier limit, 4096, did not fit a 2 MiB stack even without a sanitizer
+  (g++-15 Release: about 2.9 MB at the limit).'
 status: verified
 inputs:
 - foundation/records

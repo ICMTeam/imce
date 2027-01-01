@@ -59,9 +59,20 @@ inline constexpr std::string_view kSchemaDialect =
 
 /**
  * @brief The deepest nesting of schema applications in one validation.
+ *
+ * Validation recurses once per nested application, so the limit bounds its
+ * stack. The budget is 1 MiB at the limit, tested on a thread with a 2 MiB
+ * stack: a chain of exactly this many applications through each applicator
+ * keyword validates there in every recorded configuration. Measured on the
+ * recorded toolchains (M1 layer end, a `$ref` chain): about 2.9 KB per
+ * application under AddressSanitizer (clang++-21), 0.7 KB with g++-15
+ * Release and 0.43 KB with g++-15 Debug; these are measurements, not a
+ * bound for other compilers or options. The deepest nesting the records
+ * and engine tests reach (every shipped record schema and specification
+ * file) is 10 applications.
  * @ingroup imce_foundation
  */
-inline constexpr int kMaxSchemaNesting = 4096;
+inline constexpr int kMaxSchemaNesting = 256;
 
 /**
  * @brief One violated constraint of a document.

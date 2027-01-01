@@ -7,6 +7,8 @@
 // grammar (with patterns generated at random from it) and the refusals.
 #include "imce/foundation/records/schema.h"
 
+#include <pthread.h>
+
 #include <cstddef>
 #include <cstdio>
 #include <string>
@@ -119,6 +121,141 @@ TEST(SchemaRegistry, RefusalsAndLimits) {
       empty->ValidateDocument(*MakeRecordObject());
   ASSERT_TRUE(document.ok());
   EXPECT_EQ(ViolationsText(*document), "/contract\tcontract\n");
+}
+
+// A chain through one applicator keyword: the schema urn:t:chain is
+// {"$ref": "#/$defs/h0"}, each hop h<i> leads to h<i+1> through the keyword
+// and the last is {"type": "null"}. A validation of the chain's instance
+// nests 2 + (sum of the hops' applications) schema applications: the root,
+// h0, and per hop the applications from h<i> to h<i+1> (`per`: 1 for a
+// plain $ref hop, 2 when the keyword applies the {"$ref"} subschema, 3 for
+// not of not). Plain $ref hops first make up the rest, so the chain nests
+// exactly `applications`.
+struct Applicator {
+  const char* name;
+  const char* before;  // the hop's text up to the {"$ref"} of the next hop
+  const char* after;   // and after it
+  int per;
+  const char* instance_open;  // one level of the instance per keyword hop
+  const char* instance_close;
+};
+
+constexpr Applicator kRefHop{"$ref", "", "", 1, "", ""};
+constexpr Applicator kApplicators[] = {
+    kRefHop,
+    {"allOf", R"({"allOf":[)", "]}", 2, "", ""},
+    {"anyOf", R"({"anyOf":[)", "]}", 2, "", ""},
+    {"oneOf", R"({"oneOf":[)", "]}", 2, "", ""},
+    {"not", R"({"not":{"not":)", "}}", 3, "", ""},
+    {"if", R"({"if":)", R"(,"then":{}})", 2, "", ""},
+    {"properties", R"({"properties":{"a":)", "}}", 2, R"({"a":)", "}"},
+    {"items", R"({"items":)", "}", 2, "[", "]"},
+};
+
+struct Chain {
+  std::string schemas;
+  std::string instance;
+};
+
+Chain ChainOf(const Applicator& kind, int applications) {
+  const int rest = applications - 2;
+  const int hops = rest / kind.per;
+  const int pads = rest - (hops * kind.per);
+  Chain chain;
+  chain.schemas =
+      R"([{"$schema":"https://json-schema.org/draft/2020-12/schema",)"
+      R"("$id":"urn:t:chain","$ref":"#/$defs/h0","$defs":{)";
+  const int total = pads + hops;
+  for (int i = 0; i < total; ++i) {
+    const Applicator& hop = i < pads ? kRefHop : kind;
+    const std::string next =
+        R"({"$ref":"#/$defs/h)" + std::to_string(i + 1) + "\"}";
+    chain.schemas += "\"h" + std::to_string(i) + "\":";
+    chain.schemas += std::string(hop.before) + next + hop.after + ",";
+  }
+  chain.schemas += "\"h" + std::to_string(total) + R"(":{"type":"null"}}}])";
+  for (int i = 0; i < hops; ++i) {
+    chain.instance += kind.instance_open;
+  }
+  chain.instance += "null";
+  for (int i = 0; i < hops; ++i) {
+    chain.instance += kind.instance_close;
+  }
+  return chain;
+}
+
+// The stack of the thread the limit test validates on: the budget the
+// limit must fit in every recorded configuration (schema.h), smaller than
+// the default stack of a thread.
+constexpr std::size_t kTestStackBytes = std::size_t{2} << 20U;
+
+struct DeepValidation {
+  const SchemaRegistry* registry = nullptr;
+  const RecordValue* instance = nullptr;
+  bool validated = false;
+  bool valid = false;
+};
+
+void* ValidateDeep(void* argument) {
+  auto* job = static_cast<DeepValidation*>(argument);
+  const Result<std::vector<RecordViolation>> found =
+      job->registry->Validate(*job->instance, "urn:t:chain");
+  job->validated = found.ok();
+  job->valid = found.ok() && found->empty();
+  return nullptr;
+}
+
+// The nesting limit, for each applicator keyword: a chain of exactly
+// kMaxSchemaNesting applications validates on a thread with a
+// kTestStackBytes stack; one more application, and a $ref cycle, are
+// refused with the limit's name.
+TEST(SchemaRegistry, NestingLimitFitsTheStackBudget) {
+  EXPECT_EQ(kMaxSchemaNesting, 256);
+  for (const Applicator& kind : kApplicators) {
+    SCOPED_TRACE(kind.name);
+    const Chain at_limit_text = ChainOf(kind, kMaxSchemaNesting);
+    const Result<SchemaRegistry> at_limit = RegistryOf(at_limit_text.schemas);
+    ASSERT_TRUE(at_limit.ok()) << at_limit.status().message();
+    const Result<RecordValue> instance = ReadRecordText(at_limit_text.instance);
+    ASSERT_TRUE(instance.ok()) << instance.status().message();
+    DeepValidation job{&*at_limit, &*instance};
+    // <pthread.h> provides it (glibc defines it in a private header).
+    // NOLINTNEXTLINE(misc-include-cleaner)
+    pthread_attr_t attributes;
+    ASSERT_EQ(pthread_attr_init(&attributes), 0);
+    ASSERT_EQ(pthread_attr_setstacksize(&attributes, kTestStackBytes), 0);
+    // <pthread.h> provides it (glibc defines it in a private header).
+    // NOLINTNEXTLINE(misc-include-cleaner)
+    pthread_t thread;
+    ASSERT_EQ(pthread_create(&thread, &attributes, &ValidateDeep, &job), 0);
+    ASSERT_EQ(pthread_join(thread, nullptr), 0);
+    ASSERT_EQ(pthread_attr_destroy(&attributes), 0);
+    EXPECT_TRUE(job.validated);
+    EXPECT_TRUE(job.valid);
+
+    const Chain beyond_text = ChainOf(kind, kMaxSchemaNesting + 1);
+    const Result<SchemaRegistry> beyond = RegistryOf(beyond_text.schemas);
+    ASSERT_TRUE(beyond.ok()) << beyond.status().message();
+    const Result<RecordValue> beyond_instance =
+        ReadRecordText(beyond_text.instance);
+    ASSERT_TRUE(beyond_instance.ok());
+    const Result<std::vector<RecordViolation>> refused =
+        beyond->Validate(*beyond_instance, "urn:t:chain");
+    EXPECT_EQ(refused.status().code(), ErrorCode::kInvalidArgument);
+    EXPECT_EQ(
+        refused.status().message(),
+        "validation nests more than kMaxSchemaNesting schema applications");
+  }
+
+  const Result<SchemaRegistry> loop = RegistryOf(
+      R"([{"$schema":"https://json-schema.org/draft/2020-12/schema",)"
+      R"("$id":"urn:t:loop","$ref":"#"}])");
+  ASSERT_TRUE(loop.ok());
+  const Result<std::vector<RecordViolation>> cycle =
+      loop->Validate(RecordValue::Null(), "urn:t:loop");
+  EXPECT_EQ(cycle.status().code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(cycle.status().message(),
+            "validation nests more than kMaxSchemaNesting schema applications");
 }
 
 // Counted repetition is expanded, within a limit of this implementation
