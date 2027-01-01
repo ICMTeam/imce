@@ -29,6 +29,13 @@ using internal_blas::Matrix;
 template <class T>
 constexpr T kUnitRoundoff = std::numeric_limits<T>::epsilon() / 2;
 
+// The machine epsilon of T (the spacing of T at 1), the scale of the
+// negligibility tests of the Jacobi and Hessenberg QR iterations below.
+template <class T>
+constexpr T MachineEpsilon() noexcept {
+  return std::numeric_limits<T>::epsilon();
+}
+
 // ------------------------------------------------------------ utilities
 
 // The largest magnitude of the elements of `a` (of its lower triangle when
@@ -795,7 +802,7 @@ bool OneSidedJacobi(Matrix<T> w, Matrix<T> v) noexcept {
 // when kMaxSweeps sweeps do not converge.
 template <class T>
 bool SymmetricJacobi(Matrix<T> s, Matrix<T> v) noexcept {
-  const T eps = std::numeric_limits<T>::epsilon();
+  const T eps = MachineEpsilon<T>();
   const index_t n = s.rows;
   for (int sweep = 0; sweep < kMaxSweeps; ++sweep) {
     bool rotated = false;
@@ -869,7 +876,7 @@ struct Francis {
 // The largest l <= nn with a negligible h(l, l-1) (set to zero), or 0.
 template <class T>
 index_t SmallSubdiagonal(Matrix<T> h, index_t nn, T norm) noexcept {
-  const T eps = std::numeric_limits<T>::epsilon();
+  const T eps = MachineEpsilon<T>();
   for (index_t l = nn; l >= 1; --l) {
     T s = std::abs(h(l - 1, l - 1)) + std::abs(h(l, l));
     if (s == 0) {
@@ -922,7 +929,7 @@ struct ShiftVector {
 template <class T>
 std::pair<index_t, ShiftVector<T>> StartRow(Matrix<T> h, index_t l, index_t nn,
                                             T x, T y, T w) noexcept {
-  const T eps = std::numeric_limits<T>::epsilon();
+  const T eps = MachineEpsilon<T>();
   index_t m = nn - 2;
   ShiftVector<T> v;
   for (;; --m) {
