@@ -35,7 +35,29 @@ namespace {
       !gradient.ok()) {
     return gradient;
   }
-  return RecoverSolution(*mesh, u, 0.5, value);
+  if (Status solution = RecoverSolution(*mesh, u, 0.5, value);
+      !solution.ok()) {
+    return solution;
+  }
+  Result<GridAxis> axis = MakeUniformAxis(0.0, 1.0, q.size());
+  if (!axis.ok()) {
+    return axis.status();
+  }
+  if (Status solved =
+          SolveElliptic(*axis, a, f, 0.0, 0.0, options, u, q, s, work);
+      !solved.ok()) {
+    return solved;
+  }
+  if (Status flux = RecoverFlux(*axis, q, f, options, 0.5, value, work);
+      !flux.ok()) {
+    return flux;
+  }
+  if (Status gradient =
+          RecoverGradient(*axis, q, a, f, options, 0.5, value, work);
+      !gradient.ok()) {
+    return gradient;
+  }
+  return RecoverSolution(*axis, u, 0.5, value);
 }
 
 }  // namespace
