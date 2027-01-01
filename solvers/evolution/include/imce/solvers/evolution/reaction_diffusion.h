@@ -86,7 +86,7 @@
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/foundation/runtime/parallel.h"
-#include "imce/kernels/mesh/uniform_mesh.h"
+#include "imce/kernels/mesh/tensor_grid.h"
 #include "imce/kernels/space/elliptic.h"
 #include "imce/kernels/space/semidiscrete.h"
 #include "imce/kernels/space/work.h"
@@ -460,14 +460,22 @@ enum HostVector : std::uint8_t {
  * @param[in] request The checked request.
  * @param[in] vectors The host vectors.
  * @param[in,out] work Gains the assembly work.
- * @return OK, or the failure of the assembly (kNumerical).
+ * @return OK, the failure of the axis's allocation, or the failure of the
+ *   assembly (kNumerical).
  */
 [[nodiscard]] inline Status Assemble(
     const EvolutionRequest& request,
     const std::array<Buffer<double>, kHostVectors>& vectors,
     SpaceWork& work) noexcept {
-  // Two or more cells of the unit interval: the mesh is valid.
-  const UniformMesh mesh = *MakeUniformMesh(0.0, 1.0, request.cells);
+  // Two to 2^20 cells of the unit interval: the axis is valid, and its
+  // nodes, those of the UniformMesh of the same cells, give the semidiscrete
+  // functions' results bit for bit (semidiscrete.h). It owns its nodes, so
+  // making it can fail to allocate.
+  const Result<GridAxis> made = MakeUniformAxis(0.0, 1.0, request.cells);
+  if (!made.ok()) {
+    return made.status();
+  }
+  const GridAxis& mesh = *made;
   const double epsilon = request.epsilon;
   const EllipticOptions options;
   if (Status s = AssembleDiffusionOperator(
