@@ -7,7 +7,8 @@ modules: []
 inputs:
 - CTX-BUILD
 question: Which execution model gives fixed foundation primitives, a required CPU-only
-  build and explicit device transfers with nvcc 13.3 on the RTX 3060?
+  build and explicit device transfers with the CUDA toolkit cmake/toolchain.json pins,
+  on the GPU of the test host?
 outputs:
   paths:
   - foundation/prototypes/adr0012
@@ -15,8 +16,10 @@ outputs:
   - research/interfaces/execution.json
 acceptance:
 - id: A1
-  text: The prototype builds and runs on CPU, compiles and runs with CUDA, and the
-    device run log on the RTX 3060 is kept as evidence.
+  text: The prototype builds and runs on CPU, compiles and runs with CUDA (the toolkit
+    cmake/toolchain.json pins), and a device record of the run binds the runner's raw
+    log (GPU, driver, toolchain, command and commit in its header) by digest, size and
+    excerpt, its configuration naming the toolkit and the GPU that header records.
 - id: A2
   text: ADR 0012 is decided from that evidence and set Accepted or rejected with
     an alternative; the layer rule text is updated accordingly.

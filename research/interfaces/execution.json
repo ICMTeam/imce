@@ -37,6 +37,7 @@
   "cpu_only_build_required": true,
   "parity_required": true,
   "parity_scope": "paths a method card declares device-capable; per gate as in ADR 0012 item 6 (M3 one device-resident path of family C, M4 the released kinetic and phase-space transport paths)",
+  "toolchain_note": "historical: the environment of the ADR 0012 decision run; current runs use the toolchain cmake/toolchain.json pins and the GPU their device records name",
   "toolchain": {
     "cuda": "13.3",
     "host_compiler": "g++-15",

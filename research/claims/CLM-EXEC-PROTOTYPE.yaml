@@ -8,15 +8,16 @@ inputs:
 statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build
   and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build with the
   presets gcc-debug and clang-debug (configure, build, ctest --preset <p>) in the recorded
-  rounds on the test host, without a CUDA toolkit. The stand-alone CUDA build of the same
-  directory (the CUDA toolkit and device host compiler that cmake/toolchain.json pins, as
-  the cited device record''s header and verbose build show, with the glibc compatibility
-  header of cmake/cuda force-included into the host compilation through CMAKE_CUDA_FLAGS
-  as the IMCE CUDA presets do, and sm_86) compiles the same sources, the upper- layer ones
-  included, with nvcc, and its tests pass with --require-device on the GPU the cited
-  device record names: prototype A gives [2, 4, 8] and prototype B gives [1.5, 1, 1.5, 2]
-  bit for bit on host and device after explicit completion and copy-back, a view of the
-  wrong memory space listed in a call, host access to device memory through
+  rounds on the test host, without using a CUDA toolkit. The stand-alone CUDA build of the
+  same directory (the CUDA toolkit and device host compiler that cmake/toolchain.json
+  pins, as the runner''s log header of the cited device run shows and the record''s
+  configuration names, with the glibc compatibility header of cmake/cuda force-included
+  into the host compilation through CMAKE_CUDA_FLAGS as the IMCE CUDA presets do, and
+  sm_86) compiles the same sources, the upper-layer ones included, with nvcc, and its 18
+  tests pass, the prototype executable with --require-device, on the GPU the cited device
+  record''s configuration names: prototype A gives [2, 4, 8] and prototype B gives [1.5,
+  1, 1.5, 2] bit for bit on host and device after explicit completion and copy-back, a
+  view of the wrong memory space listed in a call, host access to device memory through
   Buffer::HostData and copies of unequal size are rejected (View::operator[] does not
   check the space), and the upper-layer sources pass upper_is_vendor_free, a conservative
   textual scan, line by line, of exactly these spellings: the only include accepted is a
@@ -29,8 +30,11 @@ statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
   for exactly its marked lines (among them includes after an inline /* */ comment, after a
   multi-line comment, after a comment with an unmatched bracket, after a string or raw
   string holding /* and after a digit separator). The scan claims only these spellings,
-  not every way vendor code could be written. The device run log, with nvidia-smi, the
-  toolchain, the command and the commit, is kept as device evidence.'
+  not every way vendor code could be written. The device evidence is the record of that
+  run (remote run --device): it binds the runner''s raw log, whose header gives the GPU,
+  its driver, the toolchain, the command and the commit, by digest, size and an excerpt
+  (the raw log itself may be deleted later), and its configuration names the toolkit and
+  the GPU that header records.'
 evidence:
 - EVD-EXEC-CPU-GCC-9
 - EVD-EXEC-CPU-CLANG-9

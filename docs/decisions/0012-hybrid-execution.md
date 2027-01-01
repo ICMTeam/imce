@@ -92,7 +92,7 @@ verifies items 1–3, the gate table and those records before the node is
 glued. The records replace the separate log directory and the S0.3 hold
 named in the draft.
 
-What the prototypes show:
+What the prototypes showed in the decision run (historical environment: the `cpu-debug` preset, CUDA 13.3, GCC 15, the RTX 3060; the current re-verification environment is the one the records cited by CLM-EXEC-PROTOTYPE name):
 
 | Item | How |
 |---|---|
@@ -118,8 +118,9 @@ interface); no failing device launch is provoked. Performance is excluded.
   CTX-OS, re-verified for this change). `docs/CODING_STANDARD.md` 3.9
   (kernels written once against the execution interface of L1, no device
   `#ifdef` outside `foundation/`) agrees with items 1–3 and is not changed;
-  no node owns it. The current `docs/PLAN.md` has no layer rule for device
-  code (the PLAN 5.2 and PLAN 10 wording quoted above is from `b5df06b`).
+  no node owns it. `docs/PLAN.md` states that only foundation calls vendor
+  libraries (ADR 0012); binding rule 6 is the fuller execution-layer rule
+  (the PLAN 5.2 and PLAN 10 wording quoted above is from `b5df06b`).
 - `research/interfaces/execution.json` records the memory spaces, the
   primitives, the annotation and the device-code location rule. The
   runtime node (CTX-F-RUNTIME) and the CUDA prototypes node
@@ -138,7 +139,8 @@ outside `foundation/`), S3.4 and F3.
 - S3.2 fixtures: a kernels file that uses the exported annotation passes;
   one that includes a CUDA header, calls `cudaMalloc` or uses `<<<` fails.
 - CI builds the CPU-only preset on every PR.
-- F3.2 evidence shows both prototypes on CPU and on the RTX 3060 at a
+- F3.2 evidence shows both prototypes on CPU and on a GPU (in the decision
+  run the RTX 3060; now the GPU the device record names) at a
   lead-authorised SHA.
 - Here: `ctest` runs `imce.foundation.prototypes.adr0012*` in every CPU
   preset; the device result is recorded from the stand-alone CUDA build of
