@@ -6,8 +6,12 @@ statement: 'The CPU and CUDA paths of foundation.linalg agree on the same inputs
   The operations run in the space of their vectors through ParallelFor and ParallelReduce
   of foundation.runtime (Dot and Asum as sums in an unspecified order on the device;
   Nrm2, Iamax and SolveTridiagonal as one sequential work item), and the same test
-  sources run in both spaces: in the CUDA build of these tests (-DIMCE_RUNTIME_CUDA=ON,
-  CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, each
+  sources run in both spaces: in the CUDA builds of these tests (the presets
+  cuda-gcc-debug and cuda-gcc-release with -DIMCE_RUNTIME_CUDA=ON and sm_86, built with
+  the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified
+  in the runner''s log header of the cited device runs) on the GPU those runs record; in each of the two builds, the build and the tests without the gpu label are covered
+  by its toolkit run (no GPU) and the gpu-labelled tests by its device run on the GPU the
+  record names, each
   test target is built from tests/cuda/<name>_test.cu, which includes the same <name>_test.cc,
   compiled by nvcc and registered as imce.foundation.linalg.<name>.cuda (both labelled
   gpu); there the InSpace cases of CLM-LINALG-NUMPY pass on device vectors against

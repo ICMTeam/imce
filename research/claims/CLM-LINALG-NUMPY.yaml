@@ -38,7 +38,7 @@ statement: 'foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot
   element and keeps a NaN first element, and gives -1 for an empty vector; the same
   vector twice is accepted by Swap (unchanged), Axpy and Dot; an empty system is
   solved. They pass in cpu-debug and cpu-release with g++-15 and with clang++-21
-  and, for host and device, in the CUDA build on the RTX 3060 (CLM-LINALG-SPACES).
+  and, for host and device, in the device runs of the CUDA builds on the recorded GPU (CLM-LINALG-SPACES).
   The tests are what these cases show; they are not a proof of the absence of other
   defects.'
 status: verified
