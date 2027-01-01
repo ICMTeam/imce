@@ -272,9 +272,9 @@ TEST(SolveEllipticOnAGridAxis, ShowsOrderTwoAtTheNodesOnAGradedAxis) {
     EXPECT_TRUE(s.status.ok()) << s.status.message();
     double error = 0.0;
     for (index_t i = 0; i <= cells; ++i) {
-      error =
-          std::fmax(error, std::fabs(s.solution[static_cast<std::size_t>(i)] -
-                                     Manufactured::U(axis.Node(i))));
+      const double u = s.solution[static_cast<std::size_t>(i)];
+      EXPECT_TRUE(std::isfinite(u)) << cells << " " << i;
+      error = std::fmax(error, std::fabs(u - Manufactured::U(axis.Node(i))));
     }
     return error;
   };

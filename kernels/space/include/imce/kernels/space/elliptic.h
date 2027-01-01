@@ -551,12 +551,15 @@ template <EllipticMesh M>
   for (const auto& [vector, size] :
        {std::pair{&solution, mesh.nodes()}, std::pair{&flux, mesh.cells()},
         std::pair{&scratch, mesh.nodes()}}) {
-    if (Status checked = CheckVector(*vector, size); !checked.ok()) {
+    if (Status checked =
+            internal_kernels_space_elliptic_axis::CheckVector(*vector, size);
+        !checked.ok()) {
       return checked;
     }
   }
-  if (Overlap(solution, flux) || Overlap(solution, scratch) ||
-      Overlap(flux, scratch)) {
+  if (internal_kernels_space_elliptic_axis::Overlap(solution, flux) ||
+      internal_kernels_space_elliptic_axis::Overlap(solution, scratch) ||
+      internal_kernels_space_elliptic_axis::Overlap(flux, scratch)) {
     return Status(ErrorCode::kInvalidArgument,
                   "the solution, flux and scratch vectors share memory");
   }
@@ -564,7 +567,7 @@ template <EllipticMesh M>
 }
 
 /**
- * @brief SolveElliptic() on either mesh type (see the file).
+ * @brief SolveElliptic() on a GridAxis (see the file).
  *
  * Runs on the calling thread and completes before it returns. With
  * @f$N@f$ = `mesh.cells()`, `solution` has @f$N + 1@f$ elements, `flux`
@@ -574,7 +577,7 @@ template <EllipticMesh M>
  * @f$q_i@f$; `scratch` is overwritten. On ErrorCode::kNumerical the three
  * vectors are unspecified; on the checks before it they are unchanged and
  * `work` is not updated.
- * @param[in] mesh The mesh (UniformMesh or GridAxis).
+ * @param[in] mesh The axis.
  * @param[in,out] coefficient @f$a@f$: an lvalue callable as `a(x)` for a
  *   `double` lvalue `x`; it must be positive and finite at every
  *   quadrature point.
@@ -609,7 +612,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
                            const ArrayView<double, 1>& flux,
                            const ArrayView<double, 1>& scratch,
                            SpaceWork& work) noexcept {
-  const Result<QuadratureRule> rule = MakeRule(mesh, options);
+  const Result<QuadratureRule> rule =
+      internal_kernels_space_elliptic_axis::MakeRule(mesh, options);
   if (!rule.ok()) {
     return rule.status();
   }
@@ -617,7 +621,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
     return Status(ErrorCode::kInvalidArgument,
                   "a Dirichlet value is not finite");
   }
-  if (Status checked = CheckSolveVectors(mesh, solution, flux, scratch);
+  if (Status checked = internal_kernels_space_elliptic_axis::CheckSolveVectors(
+          mesh, solution, flux, scratch);
       !checked.ok()) {
     return checked;
   }
@@ -629,7 +634,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
     work.linear_unknowns += mesh.cells() - 1;
     solution(0) = left_value;
     solution(mesh.cells()) = right_value;
-    status = SolveTridiagonal(mesh.cells(), solution, flux, scratch);
+    status = internal_kernels_space_elliptic_axis::SolveTridiagonal(
+        mesh.cells(), solution, flux, scratch);
   }
   if (!status.ok()) {
     ++work.failed_elliptic_solves;
@@ -638,8 +644,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
 }
 
 /**
- * @brief RecoverFlux() on either mesh type (see the file).
- * @param[in] mesh The mesh (UniformMesh or GridAxis).
+ * @brief RecoverFlux() on a GridAxis (see the file).
+ * @param[in] mesh The axis.
  * @param[in] flux The @f$N@f$ cell fluxes, in host memory.
  * @param[in,out] source @f$f@f$, as for SolveElliptic().
  * @param[in] options The quadrature rule (as for the solve).
@@ -657,11 +663,14 @@ template <EllipticMesh M, Integrand F>
                                    const ArrayView<double, 1>& flux, F& source,
                                    const EllipticOptions& options, double x,
                                    double& value, SpaceWork& work) noexcept {
-  const Result<QuadratureRule> rule = MakeRule(mesh, options);
+  const Result<QuadratureRule> rule =
+      internal_kernels_space_elliptic_axis::MakeRule(mesh, options);
   if (!rule.ok()) {
     return rule.status();
   }
-  if (Status checked = CheckVector(flux, mesh.cells()); !checked.ok()) {
+  if (Status checked =
+          internal_kernels_space_elliptic_axis::CheckVector(flux, mesh.cells());
+      !checked.ok()) {
     return checked;
   }
   const Result<index_t> cell = mesh.Locate(x);
@@ -680,8 +689,8 @@ template <EllipticMesh M, Integrand F>
 }
 
 /**
- * @brief RecoverGradient() on either mesh type (see the file).
- * @param[in] mesh The mesh (UniformMesh or GridAxis).
+ * @brief RecoverGradient() on a GridAxis (see the file).
+ * @param[in] mesh The axis.
  * @param[in] flux The @f$N@f$ cell fluxes, in host memory.
  * @param[in,out] coefficient @f$a@f$, as for SolveElliptic().
  * @param[in,out] source @f$f@f$, as for SolveElliptic().
@@ -722,8 +731,8 @@ template <EllipticMesh M, Integrand A, Integrand F>
 }
 
 /**
- * @brief RecoverSolution() on either mesh type (see the file).
- * @param[in] mesh The mesh (UniformMesh or GridAxis).
+ * @brief RecoverSolution() on a GridAxis (see the file).
+ * @param[in] mesh The axis.
  * @param[in] solution The @f$N + 1@f$ node values, in host memory.
  * @param[in] x The point, in @f$[a, b]@f$.
  * @param[out] value The interpolant at @f$x@f$; changed only on success.
@@ -745,7 +754,9 @@ template <EllipticMesh M>
     return Status(ErrorCode::kInvalidArgument,
                   "the elliptic problem needs a bounded mesh");
   }
-  if (Status checked = CheckVector(solution, mesh.nodes()); !checked.ok()) {
+  if (Status checked = internal_kernels_space_elliptic_axis::CheckVector(
+          solution, mesh.nodes());
+      !checked.ok()) {
     return checked;
   }
   const Result<index_t> cell = mesh.Locate(x);
