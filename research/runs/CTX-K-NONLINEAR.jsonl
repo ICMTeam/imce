@@ -15,3 +15,5 @@
 {"commit": "e0216cebb66f0497938ac5411f9f515511598241", "context": "CTX-K-NONLINEAR", "event": "claim:seal", "note": "CLM-NONLINEAR-SOLVERS", "time": "2026-12-29T13:53:54+00:00"}
 {"commit": "e0216cebb66f0497938ac5411f9f515511598241", "context": "CTX-K-NONLINEAR", "event": "claim:seal", "note": "CLM-NONLINEAR-BRACKET-AGREE", "time": "2026-12-29T13:53:55+00:00"}
 {"commit": "e0216cebb66f0497938ac5411f9f515511598241", "context": "CTX-K-NONLINEAR", "event": "glue", "manifest_hash": "e3bbd862f74643ab6c93d603312376124d94d7810bdef963bcac1bfabeb337d1", "time": "2026-12-29T13:54:02+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-NONLINEAR", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:29+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-NONLINEAR", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:29+00:00"}

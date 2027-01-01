@@ -13,3 +13,5 @@
 {"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "evidence:pass", "note": "EVD-PERF-REVIEW-5 review by codex", "time": "2026-12-31T20:27:50+00:00"}
 {"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "claim:seal", "note": "CLM-PERF", "time": "2026-12-31T20:27:50+00:00"}
 {"commit": "b7e518ee52146f44c430e99b5d610f50a5d7f79f", "context": "CTX-F-PERF", "event": "glue", "manifest_hash": "4b4043633f8decff43b7a876fd333940484bc501e260f8b7d5c4e8533ca15e03", "time": "2026-12-31T20:27:57+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-PERF", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:07+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-PERF", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:08+00:00"}

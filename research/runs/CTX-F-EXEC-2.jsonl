@@ -33,3 +33,5 @@
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "claim:seal", "note": "CLM-EXEC2-REPRODUCIBLE", "time": "2026-12-25T13:19:58+00:00"}
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "claim:seal", "note": "CLM-EXEC2-EXTENSIBLE", "time": "2026-12-25T13:19:59+00:00"}
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "glue", "manifest_hash": "c38c9f946a8433ef088a73f751ecb0f1cae5539d5358b859e23c1f1ecf4f1e00", "time": "2026-12-25T13:20:07+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-EXEC-2", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:07:59+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-EXEC-2", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:00+00:00"}

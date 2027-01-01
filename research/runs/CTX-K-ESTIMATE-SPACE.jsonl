@@ -9,3 +9,5 @@
 {"commit": "bad663b6b462596acddf4764b71fefda7e35506c", "context": "CTX-K-ESTIMATE-SPACE", "event": "claim:seal", "note": "CLM-ESTIMATE-SPACE-CONTROL", "time": "2026-12-23T02:39:56+00:00"}
 {"commit": "bad663b6b462596acddf4764b71fefda7e35506c", "context": "CTX-K-ESTIMATE-SPACE", "event": "claim:seal", "note": "CLM-ESTIMATE-SPACE-MODEL", "time": "2026-12-23T02:39:57+00:00"}
 {"commit": "bad663b6b462596acddf4764b71fefda7e35506c", "context": "CTX-K-ESTIMATE-SPACE", "event": "glue", "manifest_hash": "cf56c83b35390db00fce59b5715cbf414926fef880d592f49594a792cbd9bdfc", "time": "2026-12-23T02:39:58+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-ESTIMATE-SPACE", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:18+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-ESTIMATE-SPACE", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:19+00:00"}

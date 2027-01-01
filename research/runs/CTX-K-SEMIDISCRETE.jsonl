@@ -1,2 +1,4 @@
 {"commit": "bee52902f9d1ce7cf399648b271c74da205a867f", "context": "CTX-K-SEMIDISCRETE", "event": "evidence:fail", "note": "EVD-SEMIDISCRETE-REVIEW-5 review by codex", "time": "2027-01-01T09:09:46+00:00"}
 {"commit": "95df83125d3216eda0bb1adbc69244b3084fe898", "context": "CTX-K-SEMIDISCRETE", "event": "evidence:fail", "note": "EVD-SEMIDISCRETE-REVIEW-6 review by codex", "time": "2027-01-01T09:42:58+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-SEMIDISCRETE", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:36+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-SEMIDISCRETE", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:36+00:00"}

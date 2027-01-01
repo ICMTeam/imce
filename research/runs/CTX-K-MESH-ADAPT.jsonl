@@ -13,3 +13,5 @@
 {"commit": "589932bbac6fba24d412cc02fd48fdacb604e726", "context": "CTX-K-MESH-ADAPT", "event": "claim:seal", "note": "CLM-MESH-ADAPT-BISECTION", "time": "2026-12-30T00:45:15+00:00"}
 {"commit": "589932bbac6fba24d412cc02fd48fdacb604e726", "context": "CTX-K-MESH-ADAPT", "event": "claim:seal", "note": "CLM-MESH-ADAPT-RED-GREEN", "time": "2026-12-30T00:45:15+00:00"}
 {"commit": "589932bbac6fba24d412cc02fd48fdacb604e726", "context": "CTX-K-MESH-ADAPT", "event": "glue", "manifest_hash": "dad4c5ac0bf6c8ec53371c8f53a2e9c74f68b9443d4fe6ae2752ad60001df8e2", "time": "2026-12-30T00:45:25+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-MESH-ADAPT", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:24+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-MESH-ADAPT", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:24+00:00"}

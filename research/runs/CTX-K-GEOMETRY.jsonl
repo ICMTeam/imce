@@ -33,3 +33,5 @@
 {"commit": "5dceb6aefe758ddde131eb990e99e9ca0c9abb78", "context": "CTX-K-GEOMETRY", "event": "claim:seal", "note": "CLM-GEOMETRY-CONTRACT", "time": "2026-12-27T09:38:20+00:00"}
 {"commit": "5dceb6aefe758ddde131eb990e99e9ca0c9abb78", "context": "CTX-K-GEOMETRY", "event": "claim:seal", "note": "CLM-GEOMETRY-SHAPES", "time": "2026-12-27T09:38:21+00:00"}
 {"commit": "5dceb6aefe758ddde131eb990e99e9ca0c9abb78", "context": "CTX-K-GEOMETRY", "event": "glue", "manifest_hash": "3a30877191b8c7f6fb7583f979ff0616e7c09abe7b58893b920c23e0965076f2", "time": "2026-12-27T09:38:22+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-GEOMETRY", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:20+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-GEOMETRY", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:21+00:00"}

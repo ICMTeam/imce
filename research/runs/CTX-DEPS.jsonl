@@ -55,3 +55,5 @@
 {"commit": "7ee08b34ec68919e207835f55947dcf1e5171d78", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-FETCH", "time": "2026-12-25T04:04:42+00:00"}
 {"commit": "7ee08b34ec68919e207835f55947dcf1e5171d78", "context": "CTX-DEPS", "event": "glue", "manifest_hash": "ea03d5ee7409cd9b6f5028805945739bd6c9ccd44372db05b6d8806d06168984", "time": "2026-12-25T04:04:44+00:00"}
 {"commit": "289b7681ab46febf132d2a25f46a150a20157d22", "context": "CTX-DEPS", "event": "evidence:fail", "note": "EVD-DEPS-REVIEW-11 review by codex", "time": "2027-01-01T08:58:45+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-DEPS", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:07:49+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-DEPS", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:49+00:00"}

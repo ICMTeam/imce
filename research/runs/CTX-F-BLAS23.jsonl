@@ -22,3 +22,5 @@
 {"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "claim:seal", "note": "CLM-BLAS23-DEVICE", "time": "2026-12-25T18:40:38+00:00"}
 {"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "claim:seal", "note": "CLM-BLAS23-ROUTINES", "time": "2026-12-25T18:40:39+00:00"}
 {"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "glue", "manifest_hash": "01539361f231de7438f893b32aac9f3959147170a3cd08875e2964b8bc1b6a5f", "time": "2026-12-25T18:40:40+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-BLAS23", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:07:56+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-BLAS23", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:56+00:00"}

@@ -13,3 +13,5 @@
 {"commit": "cac7bdf073837bf8f3ddb861df8135390adc59e9", "context": "CTX-E-ADAPTER", "event": "claim:seal", "note": "CLM-ADAPTER-FAMILY", "time": "2026-12-27T05:35:41+00:00"}
 {"commit": "cac7bdf073837bf8f3ddb861df8135390adc59e9", "context": "CTX-E-ADAPTER", "event": "claim:seal", "note": "CLM-ADAPTER-FALLBACK", "time": "2026-12-27T05:35:42+00:00"}
 {"commit": "cac7bdf073837bf8f3ddb861df8135390adc59e9", "context": "CTX-E-ADAPTER", "event": "glue", "manifest_hash": "3c420da64584d880944d094a01b57a7b6aed7e0f37a2434671b364ed6c14c85e", "time": "2026-12-27T05:35:47+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-E-ADAPTER", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:07:50+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-E-ADAPTER", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:51+00:00"}

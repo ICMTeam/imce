@@ -12,3 +12,5 @@
 {"commit": "e75e560caec39676ba02ba0de2777e11f5774ae3", "context": "CTX-F-BANDED", "event": "claim:seal", "note": "CLM-BANDED-SOLVES", "time": "2026-12-23T09:39:24+00:00"}
 {"commit": "e75e560caec39676ba02ba0de2777e11f5774ae3", "context": "CTX-F-BANDED", "event": "claim:seal", "note": "CLM-BANDED-DEVICE", "time": "2026-12-23T09:39:25+00:00"}
 {"commit": "e75e560caec39676ba02ba0de2777e11f5774ae3", "context": "CTX-F-BANDED", "event": "glue", "manifest_hash": "d91e44e43129a0bb6490cd3f6c00a741eda80e4ed15c82fd4e0cd1196a6b5811", "time": "2026-12-23T09:39:28+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-BANDED", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:07:55+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-BANDED", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:55+00:00"}

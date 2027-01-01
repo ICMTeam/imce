@@ -1,2 +1,4 @@
 {"commit": "cfcc22834adf07d8adf95e77ca146ddfe59383fc", "context": "CTX-K-OBSERVE", "event": "evidence:fail", "note": "EVD-OBSERVE-REVIEW-6 review by codex", "time": "2027-01-01T09:09:33+00:00"}
 {"commit": "954a6158c4d2f91514e2d63af50b5a28df73ab4b", "context": "CTX-K-OBSERVE", "event": "evidence:fail", "note": "EVD-OBSERVE-REVIEW-7 review by codex", "time": "2027-01-01T09:42:45+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-OBSERVE", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:30+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-OBSERVE", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:30+00:00"}

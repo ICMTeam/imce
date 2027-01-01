@@ -21,3 +21,5 @@
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-DEVICE-6 test by claude", "time": "2026-12-25T13:19:39+00:00"}
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-SCALARS", "event": "claim:seal", "note": "CLM-SCALARS-TYPES-VIEWS", "time": "2026-12-25T13:19:57+00:00"}
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-SCALARS", "event": "glue", "manifest_hash": "3bdf53143fd41e3daf692638beb9d8f90e08ce934199aa3a2b8d9bc2b9978a92", "time": "2026-12-25T13:20:06+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-SCALARS", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:12+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-SCALARS", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:13+00:00"}

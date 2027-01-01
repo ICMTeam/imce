@@ -22,3 +22,5 @@
 {"commit": "02279bf401242e64cf01127c3719f64bcec0bcb4", "context": "CTX-K-MESH-GRID", "event": "claim:seal", "note": "CLM-MESH-GRID-TENSOR", "time": "2026-12-28T17:49:38+00:00"}
 {"commit": "02279bf401242e64cf01127c3719f64bcec0bcb4", "context": "CTX-K-MESH-GRID", "event": "claim:seal", "note": "CLM-MESH-GRID-BOUNDARY", "time": "2026-12-28T17:49:38+00:00"}
 {"commit": "02279bf401242e64cf01127c3719f64bcec0bcb4", "context": "CTX-K-MESH-GRID", "event": "glue", "manifest_hash": "c35a68c91932e1b36d270def6a2ba3a3fd2ce61bcbaba4339e95ca639c8cad65", "time": "2026-12-28T17:49:40+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-MESH-GRID", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:25+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-MESH-GRID", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:26+00:00"}

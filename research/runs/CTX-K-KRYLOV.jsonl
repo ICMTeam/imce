@@ -17,3 +17,5 @@
 {"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "claim:seal", "note": "CLM-KRYLOV-METHODS", "time": "2026-12-28T23:02:53+00:00"}
 {"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "claim:seal", "note": "CLM-KRYLOV-DEVICE", "time": "2026-12-28T23:02:54+00:00"}
 {"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "glue", "manifest_hash": "ca9802a2e46abacf16707ec3b0c0798904a3355df379cbb3724251ac813d3f67", "time": "2026-12-28T23:03:01+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-KRYLOV", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:22+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-KRYLOV", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:22+00:00"}

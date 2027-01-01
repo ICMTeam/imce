@@ -1,0 +1,2 @@
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-ESTIMATE-ODE", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:46+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-ESTIMATE-ODE", "event": "reopen-reason", "note": "M1 layer-end change: consumer of CTX-F-METERING, whose exports this branch changes; its results bind them. Re-verification only, no edits to its files (lead, 2027-01-01).", "time": "2027-01-01T13:08:47+00:00"}

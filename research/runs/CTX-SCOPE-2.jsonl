@@ -59,3 +59,5 @@
 {"commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-MANIFEST", "time": "2026-12-28T15:50:51+00:00"}
 {"commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-PORTMAP", "time": "2026-12-28T15:50:52+00:00"}
 {"commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb", "context": "CTX-SCOPE-2", "event": "glue", "manifest_hash": "70d6906fd95485b37b531af63839e029904c1990c859320c4725d8aeb82d2dda", "time": "2026-12-28T15:50:53+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-SCOPE-2", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:41+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-SCOPE-2", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:42+00:00"}

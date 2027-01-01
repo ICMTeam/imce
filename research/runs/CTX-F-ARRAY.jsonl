@@ -10,3 +10,5 @@
 {"commit": "1fd26923757e32c0ebb0b82b494b50fb274472f5", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-REFUSALS", "time": "2026-12-23T01:21:43+00:00"}
 {"commit": "1fd26923757e32c0ebb0b82b494b50fb274472f5", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-INTERFACE", "time": "2026-12-23T01:21:43+00:00"}
 {"commit": "1fd26923757e32c0ebb0b82b494b50fb274472f5", "context": "CTX-F-ARRAY", "event": "glue", "manifest_hash": "a39f26b6f01a0877900c4bc44ee742447df73f04896e01f28650cbe16ea71520", "time": "2026-12-23T01:21:44+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-ARRAY", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:07:53+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-ARRAY", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:54+00:00"}

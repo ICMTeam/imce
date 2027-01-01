@@ -28,3 +28,5 @@
 {"commit": "bc3d00261e57e7a57e0154f33a069e4026defe48", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-FFTW-4 test by claude", "time": "2026-12-27T19:37:28+00:00"}
 {"commit": "772ef72201ea6f2de667f7c833dc0cde6b0174d7", "context": "CTX-F-FFT", "event": "claim:seal", "note": "CLM-FFT-TRANSFORMS", "time": "2026-12-27T19:44:40+00:00"}
 {"commit": "772ef72201ea6f2de667f7c833dc0cde6b0174d7", "context": "CTX-F-FFT", "event": "glue", "manifest_hash": "3cbd4300be2e2e7fb5ef03fb58db73503e798ddc4551fdaf7e381190380c68fd", "time": "2026-12-27T19:44:45+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-FFT", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:02+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-FFT", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:02+00:00"}

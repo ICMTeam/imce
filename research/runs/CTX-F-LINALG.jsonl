@@ -21,3 +21,5 @@
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-SPACES", "time": "2026-12-25T13:20:00+00:00"}
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-CHECKS", "time": "2026-12-25T13:20:00+00:00"}
 {"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "glue", "manifest_hash": "dfb520f374568cda8aa00c2d59bcad82d24cd046b0349a973ce865760c91e5e2", "time": "2026-12-25T13:20:08+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-LINALG", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:04+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-LINALG", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:05+00:00"}

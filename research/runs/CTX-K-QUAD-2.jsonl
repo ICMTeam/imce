@@ -10,3 +10,5 @@
 {"commit": "a6cc24131406687daf047782a03c4658e839b393", "context": "CTX-K-QUAD-2", "event": "claim:seal", "note": "CLM-QUAD2-RULES", "time": "2026-12-28T03:28:15+00:00"}
 {"commit": "a6cc24131406687daf047782a03c4658e839b393", "context": "CTX-K-QUAD-2", "event": "claim:seal", "note": "CLM-QUAD2-INDEPENDENT", "time": "2026-12-28T03:28:15+00:00"}
 {"commit": "a6cc24131406687daf047782a03c4658e839b393", "context": "CTX-K-QUAD-2", "event": "glue", "manifest_hash": "0991e542037df7404d1002dec5299e4fb4215f264f88c3ce4660edb6232a7650", "time": "2026-12-28T03:28:21+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-QUAD-2", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:34+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-K-QUAD-2", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:35+00:00"}

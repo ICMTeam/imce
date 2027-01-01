@@ -8,3 +8,5 @@
 {"commit": "8c4da51c4b67597fb785ae06516ae1d4e8c1a66e", "context": "CTX-F-CONFIG", "event": "evidence:pass", "note": "EVD-CONFIG-RELEASE-CLANG-1 test by claude", "time": "2026-12-31T12:05:53+00:00"}
 {"commit": "6be31f2786208c9f2996fc2fdd444c90ee72bd4a", "context": "CTX-F-CONFIG", "event": "claim:seal", "note": "CLM-CONFIG", "time": "2026-12-31T12:06:29+00:00"}
 {"commit": "6be31f2786208c9f2996fc2fdd444c90ee72bd4a", "context": "CTX-F-CONFIG", "event": "glue", "manifest_hash": "e857b9c94d7980839e6ba715545575fd250b9167c44ce95a45aebbe7065fcd31", "time": "2026-12-31T12:06:34+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-CONFIG", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:07:57+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-CONFIG", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:58+00:00"}

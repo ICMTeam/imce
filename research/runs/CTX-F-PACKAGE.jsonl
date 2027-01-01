@@ -17,3 +17,5 @@
 {"commit": "8c3b8d19321e3cf4d92364ded0e8433ce5deb836", "context": "CTX-F-PACKAGE", "event": "evidence:fail", "note": "EVD-PACKAGE-REVIEW-9 review by codex", "time": "2027-01-01T08:11:24+00:00"}
 {"commit": "8b45f99c1289cb8307d3dc0d55beb69cb8ffb772", "context": "CTX-F-PACKAGE", "event": "evidence:fail", "note": "EVD-PACKAGE-REVIEW-10 review by codex", "time": "2027-01-01T08:21:19+00:00"}
 {"commit": "9ec72de38c9cbc6497501ba868a5fa603ff3660f", "context": "CTX-F-PACKAGE", "event": "evidence:fail", "note": "EVD-PACKAGE-REVIEW-11 review by codex", "time": "2027-01-01T08:27:04+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-PACKAGE", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:06+00:00"}
+{"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-PACKAGE", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:07+00:00"}
