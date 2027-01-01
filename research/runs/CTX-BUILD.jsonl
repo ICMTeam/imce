@@ -67,3 +67,4 @@
 {"commit": "ee9ac860ac6f2932252ff2c47bf18c03c7832e4a", "context": "CTX-BUILD", "event": "evidence:fail", "note": "EVD-BUILD-CUDA-DEBUG-1 test by claude", "time": "2027-01-01T14:28:32+00:00"}
 {"commit": "feaeac09894b52633589d0d24ee6e151a2544637", "context": "CTX-BUILD", "event": "evidence:fail", "note": "EVD-BUILD-CUDA-RELEASE-1 test by claude", "time": "2027-01-01T14:30:47+00:00"}
 {"commit": "fa3ecfc0f089c9d5b640c5e285cf1c145f27cfa6", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-110 test by claude", "time": "2027-01-01T15:52:55+00:00"}
+{"commit": "8509b195d2ee3aa71dc492b7cfd1870f19c5d141", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-CUDA-DEBUG-2 test by claude", "time": "2027-01-01T15:54:30+00:00"}
