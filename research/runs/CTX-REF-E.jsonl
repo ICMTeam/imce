@@ -20,3 +20,4 @@
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-REF-E", "event": "status:active", "implementer": "claude", "time": "2027-01-01T13:08:39+00:00"}
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-REF-E", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:40+00:00"}
 {"commit": "0a2f12ba0c6437a6eadc33fb5d0ff26a6a8cc3ec", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-CHECK-5 test by claude", "time": "2027-01-01T14:03:36+00:00"}
+{"commit": "b30240c8b805e02415641dc65bc3f28333ffcade", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-MUTATION-5 test by claude", "time": "2027-01-01T14:11:59+00:00"}
