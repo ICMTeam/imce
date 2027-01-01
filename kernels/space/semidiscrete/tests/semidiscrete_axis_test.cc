@@ -29,7 +29,6 @@
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/mesh/tensor_grid.h"
 #include "imce/kernels/mesh/uniform_mesh.h"
-#include "imce/kernels/space/elliptic.h"
 #include "imce/kernels/space/semidiscrete.h"
 #include "imce/kernels/space/work.h"
 
@@ -73,7 +72,9 @@ TEST(SemidiscreteOnAGridAxis, GivesTheBitsOfTheUniformMeshOverloads) {
   const auto constant = [](double&) { return 3.0; };
   const auto linear = [](double& x) { return 1.0 + x; };
   const auto wavy = [](double& x) { return 2.0 + std::sin(20.0 * x); };
-  const auto cubic = [](double& x) { return ((x - 0.3) * x + 2.0) * x - 1.0; };
+  const auto cubic = [](double& x) {
+    return ((((x - 0.3) * x) + 2.0) * x) - 1.0;
+  };
   for (const extent_t cells : {2, 3, 8, 64, 1000}) {
     for (const auto& [lower, upper] :
          {std::pair{0.0, 1.0}, std::pair{-0.3, 0.7}}) {
@@ -150,10 +151,23 @@ TEST(SemidiscreteOnAGridAxis, RefusesBeforeWork) {
   ASSERT_TRUE(periodic.ok());
   ASSERT_TRUE(one.ok());
   ASSERT_TRUE(eight.ok());
+  // An axis MakeUniformAxis() accepts and MakeUniformMesh() refuses.
+  Result<GridAxis> fine = MakeUniformAxis(1.0 - 0x1p-53, 1.0 + 0x1p-52, 2);
+  ASSERT_TRUE(fine.ok()) << fine.status().message();
+  ASSERT_FALSE(MakeUniformMesh(1.0 - 0x1p-53, 1.0 + 0x1p-52, 2).ok());
   // The vectors have the wrong sizes, so the axis checks come first.
   std::vector<double> d = Sized(5, 7.0);
   std::vector<double> o = Sized(5, 7.0);
+  // Nonzero counters: a refusal leaves all seven as they were.
   SpaceWork work;
+  work.coefficient_evaluations = 1;
+  work.source_evaluations = 2;
+  work.cells_assembled = 3;
+  work.linear_solves = 4;
+  work.linear_unknowns = 5;
+  work.elliptic_solves = 6;
+  work.failed_elliptic_solves = 7;
+  const SpaceWork before = work;
   expect(AssembleDiffusionOperator(empty, a, {}, ViewOf(d), ViewOf(o), work),
          ErrorCode::kInvalidArgument, "the axis has no cells");
   expect(AssembleControlVolumeAverages(empty, a, {}, ViewOf(d), work),
@@ -162,6 +176,12 @@ TEST(SemidiscreteOnAGridAxis, RefusesBeforeWork) {
          ErrorCode::kInvalidArgument, "the axis is not uniform");
   expect(AssembleControlVolumeAverages(*graded, a, {}, ViewOf(d), work),
          ErrorCode::kInvalidArgument, "the axis is not uniform");
+  const char* const narrow =
+      "the cells are narrower than the spacing of doubles";
+  expect(AssembleDiffusionOperator(*fine, a, {}, ViewOf(d), ViewOf(o), work),
+         ErrorCode::kInvalidArgument, narrow);
+  expect(AssembleControlVolumeAverages(*fine, a, {}, ViewOf(d), work),
+         ErrorCode::kInvalidArgument, narrow);
   // The refusals of the UniformMesh overloads.
   const char* const mesh_message =
       "the semidiscrete scheme needs a bounded mesh of at least 2 cells";
@@ -185,9 +205,7 @@ TEST(SemidiscreteOnAGridAxis, RefusesBeforeWork) {
       EXPECT_EQ(x, 7.0);
     }
   }
-  EXPECT_EQ(work.coefficient_evaluations, 0);
-  EXPECT_EQ(work.source_evaluations, 0);
-  EXPECT_EQ(work.cells_assembled, 0);
+  ExpectSameWork(work, before);
 }
 
 }  // namespace

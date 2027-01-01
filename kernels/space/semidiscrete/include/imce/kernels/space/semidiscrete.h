@@ -35,7 +35,13 @@
  * allocates nothing, and call the UniformMesh overloads, whose results
  * they return bit for bit. An axis without cells or not uniform is
  * refused (ErrorCode::kInvalidArgument): the operator of this file is
- * symmetric only on a uniform mesh.
+ * symmetric only on a uniform mesh. So is a uniform axis whose ends and
+ * cells MakeUniformMesh() refuses, with that refusal: its spacing check is
+ * conservative, so it refuses some axes MakeUniformAxis() accepts (cells
+ * narrower than the spacing of doubles at the larger end, where the
+ * doubles are finer near the other, as 2 cells of
+ * [1 - 2^-53, 1 + 2^-52]). The axis overloads take the axes whose
+ * UniformMesh MakeUniformMesh() makes, and only those.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_SPACE_SEMIDISCRETE_H_
@@ -173,7 +179,7 @@ template <Integrand F>
  *   boundary, hence the same nodes.
  * @param[in] axis The axis.
  * @return The mesh; kInvalidArgument for an axis without cells or not
- *   uniform.
+ *   uniform; the refusal of MakeUniformMesh() for its ends and cells.
  */
 [[nodiscard]] inline Result<UniformMesh> MeshOf(const GridAxis& axis) noexcept {
   if (axis.cells() == 0) {

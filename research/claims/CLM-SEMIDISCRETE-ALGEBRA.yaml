@@ -54,7 +54,10 @@ statement: 'IntegrateImex (kernels/time/semidiscrete, imex.h) records, for every
   a linear and an oscillating coefficient and a cubic source, on 2, 3, 8, 64 and 1000 cells
   of [0, 1] and [-0.3, 0.7], for the axis of the mesh from MakeAxis() and for MakeUniformAxis()
   with the same ends), and that an axis without cells or not uniform is refused with kInvalidArgument
-  before any other check, leaving the vectors and the work unchanged; the other refusals are
+  before any other check, leaving the vectors and all seven work counters unchanged; the axis
+  overloads take only the axes whose UniformMesh MakeUniformMesh() makes: a uniform axis
+  it refuses (2 cells of [1 - 2^-53, 1 + 2^-52], which MakeUniformAxis() accepts) is refused
+  by both with its kInvalidArgument and message, tested; the other refusals are
   those of the UniformMesh overloads. The IMEX stage solve (imex.h SolveIterative()) is not
   migrated onto SolveKrylov() (docs/PLAN.md section 3.4: SolveKrylov() allocates on every
   call and has no caller-provided workspace entry); its code and tests are unchanged. The
