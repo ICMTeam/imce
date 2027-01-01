@@ -150,6 +150,11 @@ constexpr Applicator kApplicators[] = {
     {"if", R"({"if":)", R"(,"then":{}})", 2, "", ""},
     {"properties", R"({"properties":{"a":)", "}}", 2, R"({"a":)", "}"},
     {"items", R"({"items":)", "}", 2, "[", "]"},
+    {"then", R"({"if":{},"then":)", "}", 2, "", ""},
+    {"else", R"({"if":{"type":"string"},"else":)", "}", 2, "", ""},
+    {"contains", R"({"contains":)", "}", 2, "[", "]"},
+    {"additionalProperties", R"({"additionalProperties":)", "}", 2, R"({"a":)",
+     "}"},
 };
 
 struct Chain {
@@ -205,7 +210,7 @@ void* ValidateDeep(void* argument) {
   return nullptr;
 }
 
-// The nesting limit, for each applicator keyword: a chain of exactly
+// The nesting limit, for each schema-applying keyword: a chain of exactly
 // kMaxSchemaNesting applications validates on a thread with a
 // kTestStackBytes stack; one more application, and a $ref cycle, are
 // refused with the limit's name.
