@@ -2,37 +2,67 @@ kind: Claim
 id: CLM-BUILD-CUDA
 context: CTX-BUILD
 acceptance: A6
-statement: 'The CUDA presets cuda-gcc-debug and cuda-gcc-release set the device host compiler
-  that cmake/toolchain.json pins (g++-14) as CMAKE_CUDA_HOST_COMPILER and keep g++-15 as the
-  C++ compiler; with IMCE_RUNTIME_CUDA on, every CUDA compilation of the build, CMake''s identification
-  of the CUDA compiler included, has cmake/cuda/imce_cuda12_glibc_compat.h force-included
-  (-Xcompiler=-include,<header> first in CMAKE_CUDA_FLAGS, set before the layers enable CUDA
-  and followed by the user''s CUDA flags), and the configuration fails with the message "the
-  CUDA build needs CUDA 12 (cmake/toolchain.json)" when the CUDA compiler does not report
-  release 12: checked before any layer enables CUDA on the compiler CMake will select (CMAKE_CUDA_COMPILER,
-  else CUDACXX, else nvcc on the path), so CMake''s identification never runs on it, and again
-  at the end of the configuration on the compiler the layers enabled. In the recorded runs
-  imce.build.cuda.compat_inert shows, with the build''s C++ compiler, that the header force-included
-  into a host translation unit defines no macro (the macro listing, -dM -E, of a unit including
-  <features.h> and <math.h> is the same with and without it, its include guard included, which
-  lies inside the nvcc condition) and, in a host program, that none of sinpi, sinpif, cospi,
-  cospif, rsqrt and rsqrtf is a macro, each is addressable as a function of its declared type,
-  and they keep their exact values (sinpi(0.5) = 1, sinpif(0.5) = 1, cospi(1) = -1, cospif(1)
-  = -1, rsqrt(4) = 0.5, rsqrtf(4) = 0.5, through the addresses; sinpi, cospi, rsqrt and sinpif
-  also called directly); imce.build.cuda.pinned_major shows a compiler reporting release 12.9
-  accepted; imce.build.cuda.other_major_refused, .older_major_refused and .no_release_refused
-  show compilers reporting release 13.3, release 11.8 and no release refused with that message;
-  imce.build.cuda.configure_other_major_refused_early and .configure_older_major_refused_early
-  show the repository''s root configured with IMCE_RUNTIME_CUDA on and a fake CUDA compiler
-  reporting release 13.3 or 11.8, which fails whenever it is asked for anything but its version,
-  refused with that message and without the fake being asked to compile, while imce.build.cuda.configure_pinned_reaches_identification
-  shows the same configuration with a fake reporting release 12.9 reaching CMake''s identification
-  (the fake is asked to compile: the control); imce.build.cuda.flags shows the CUDA flags
-  set to the include alone, to the include followed by CUDAFLAGS, and to the include followed
-  by an existing cache entry (which takes precedence over CUDAFLAGS). CUDA builds of the tree
-  configured from cuda-gcc-debug and from cuda-gcc-release with the pinned toolkit on the
-  remote test host configure and compile every CUDA translation unit, the one from cuda-gcc-release
-  with every provider on; what the device code computes is claimed by the nodes that own it.'
+statement: 'Presets and flags. The CUDA presets cuda-gcc-debug and cuda-gcc-release set the
+  device host compiler that cmake/toolchain.json pins (g++-14) as CMAKE_CUDA_HOST_COMPILER
+  and keep g++-15 as the C++ compiler. With IMCE_RUNTIME_CUDA on, the root CMakeLists.txt
+  (through cmake/cuda/ImceCudaToolchain.cmake, imce_cuda_setup(), on every such configure)
+  sets, before any layer enables CUDA, CMAKE_CUDA_FLAGS to -Xcompiler=-include,cmake/cuda/imce_cuda12_glibc_compat.h
+  followed by the user''s CUDA flags, so every CUDA compilation, CMake''s identification of
+  the CUDA compiler included, has the header force-included; and names cmake/cuda/ImceCudaCheck.cmake
+  as CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA, which CMake includes right after it has identified
+  the CUDA compiler and before it tests it. A CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA the user
+  gives is refused by name ("the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA itself"),
+  not chained.
+
+
+  Major check, on what CMake identified (CMAKE_CUDA_COMPILER_ID and CMAKE_CUDA_COMPILER_VERSION),
+  against the major of device.nvcc in cmake/toolchain.json (12):
+
+
+  | CMake identifies | Configure |
+
+  |---|---|
+
+  | NVIDIA nvcc of another major (or another compiler) | fails with "the CUDA build needs
+  CUDA 12 (cmake/toolchain.json, <pinned version>); CMake identified <id> <version> (<compiler>)"
+  |
+
+  | NVIDIA nvcc of major 12 | continues |
+
+
+  When CMake cannot identify the CUDA compiler at all (for example a toolkit that rejects
+  the host compiler), configure ends with CMake''s own error; an IMCE diagnostic in that case
+  is not claimed.
+
+
+  Tests, on the production path: imce.build.cuda.configure_other_major, _older_major and _pinned_major
+  configure the repository''s root with IMCE_RUNTIME_CUDA on and a fake nvcc that CMake identifies
+  (a toolkit tree whose nvcc prints nvcc''s version and toolkit lines and compiles CMake''s
+  identification source, and only that source, with the C++ compiler and the macros nvcc of
+  that version defines; any other invocation fails): for 13.3.73 and 11.8.89 the fake is identified
+  and the configuration fails with that message naming the identified version before CMake
+  tests the compiler; for 12.9.86 it is identified, passes the check and reaches CMake''s
+  test of the compiler, with no IMCE diagnostic. imce.build.cuda.configure_user_override shows
+  a user''s CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name before the identification.
+  imce.build.cuda.flags shows the CUDA flags set to the include alone, to the include followed
+  by CUDAFLAGS, and to the include followed by an existing cache entry (which takes precedence
+  over CUDAFLAGS).
+
+
+  Compatibility header. In the recorded runs imce.build.cuda.compat_inert shows, with the
+  build''s C++ compiler, that the header force-included into a host translation unit defines
+  no macro (the macro listing, -dM -E, of a unit including <features.h> and <math.h> is the
+  same with and without it; its include guard lies inside the nvcc condition) and, in a host
+  program, that none of sinpi, sinpif, cospi, cospif, rsqrt and rsqrtf is a macro, each is
+  addressable as a function of its declared type, and they keep their exact values (sinpi(0.5)
+  = 1, sinpif(0.5) = 1, cospi(1) = -1, cospif(1) = -1, rsqrt(4) = 0.5, rsqrtf(4) = 0.5 through
+  the addresses; sinpi, cospi, rsqrt and sinpif also called directly).
+
+
+  CUDA builds. CUDA builds of the tree configured from cuda-gcc-debug and from cuda-gcc-release
+  with the pinned toolkit on the remote test host configure and compile every CUDA translation
+  unit, the one from cuda-gcc-release with every provider on; what the device code computes
+  is claimed by the nodes that own it.'
 status: proposed
 inputs:
 - CMakeLists.txt

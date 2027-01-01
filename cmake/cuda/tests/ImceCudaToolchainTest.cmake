@@ -4,26 +4,30 @@
 #   cmake -DSTEP=inert -DCXX=<compiler> -DSOURCE=<repository> -DWORK=<dir> -P <this>
 #     compiles cmake/cuda/tests/compat_inert.cc with the CUDA compatibility
 #     header force-included (-include) and runs it.
-#   cmake -DSTEP=major -DVERSION_LINE=<text> -DSOURCE=<repository> -DWORK=<dir> -P <this>
-#     writes a fake CUDA compiler whose --version prints VERSION_LINE and
-#     runs the check of cmake/cuda/ImceCudaToolchain.cmake on it.
-#   cmake -DSTEP=configure -DVERSION_LINE=<text> -DCXX=<compiler> -DMAKE=<make>
+#   cmake -DSTEP=configure -DCASE=<case> -DCXX=<compiler> -DMAKE=<make>
 #         -DDEPCACHE=<dependency cache> -DSOURCE=<repository> -DWORK=<dir> -P <this>
 #     configures the repository (its root CMakeLists.txt, BUILD_TESTING off)
-#     with IMCE_RUNTIME_CUDA on and CMAKE_CUDA_COMPILER a fake CUDA compiler
-#     that prints VERSION_LINE for --version and, for anything else, prints
-#     "IMCE-FAKE-NVCC compilation attempted", leaves the file <dir>/attempted
-#     and fails. For a release 12 line the configuration must reach CMake's
-#     identification (the file exists: the fake is indeed asked to compile,
-#     the control); for any other line it must fail with the refusal and
-#     leave no such file (refused before the identification).
+#     with IMCE_RUNTIME_CUDA on and CMAKE_CUDA_COMPILER a fake nvcc that
+#     CMake identifies: a toolkit tree <dir>/toolkit (bin/nvcc,
+#     nvvm/libdevice, lib64) whose nvcc prints nvcc's --version text and
+#     toolkit lines, and compiles CMake's identification source (and only
+#     that source) with the C++ compiler as nvcc of the case's version would
+#     (__NVCC__, __CUDACC__, __CUDACC_VER_MAJOR__/MINOR__/BUILD__), leaving
+#     <dir>/identified; any other invocation leaves <dir>/continued and
+#     fails. Cases: other_major (13.3.73) and older_major (11.8.89) must
+#     be identified and then fail with the IMCE diagnostic naming the
+#     identified version, before CMake tests the compiler (no continued);
+#     pinned_major (12.9.86) must be identified, pass the check and go on
+#     to CMake's test of the compiler (continued, no IMCE diagnostic);
+#     user_override passes a CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA of its own
+#     and must be refused by name before the identification.
 #   cmake -DSTEP=flags -DSOURCE=<repository> -DWORK=<dir> -P <this>
 #     checks the CUDA flags imce_cuda_compat_flags() sets: the include of the
 #     header first, then the user's flags from the cache entry, else from
 #     CUDAFLAGS, else nothing.
 #
 # The pinned major is stated here from ADR 0002 (CUDA 12), independently of
-# cmake/toolchain.json, and must equal what the module read from that file.
+# cmake/toolchain.json.
 cmake_minimum_required(VERSION 3.25)
 set(_adr_major 12)
 file(MAKE_DIRECTORY "${WORK}")
@@ -66,54 +70,90 @@ if(STEP STREQUAL "inert")
   if(NOT _rc EQUAL 0)
     message(FATAL_ERROR "compat_inert failed (exit ${_rc})")
   endif()
-elseif(STEP STREQUAL "major")
-  include("${SOURCE}/cmake/cuda/ImceCudaToolchain.cmake")
-  if(NOT IMCE_PINNED_CUDA_MAJOR STREQUAL _adr_major)
-    message(FATAL_ERROR "cmake/toolchain.json pins CUDA ${IMCE_PINNED_CUDA_MAJOR}, "
-                        "ADR 0002 CUDA ${_adr_major}")
-  endif()
-  set(_fake "${WORK}/nvcc")
-  file(WRITE "${_fake}" "#!/bin/sh\nprintf '%s\\n' 'nvcc: NVIDIA (R) Cuda compiler driver' '${VERSION_LINE}'\n")
-  file(CHMOD "${_fake}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
-  imce_check_cuda_major("${_fake}")
-  message("CUDA ${_adr_major} accepted: ${VERSION_LINE}")
 elseif(STEP STREQUAL "configure")
-  set(_fake "${WORK}/nvcc")
+  if(CASE STREQUAL "other_major")
+    set(_version 13.3.73)
+  elseif(CASE STREQUAL "older_major")
+    set(_version 11.8.89)
+  elseif(CASE STREQUAL "pinned_major" OR CASE STREQUAL "user_override")
+    set(_version 12.9.86)
+  else()
+    message(FATAL_ERROR "CASE must be other_major, older_major, pinned_major or user_override")
+  endif()
+  string(REPLACE "." ";" _parts "${_version}")
+  list(GET _parts 0 _major)
+  list(GET _parts 1 _minor)
+  list(GET _parts 2 _build)
+  set(_root "${WORK}/toolkit")
+  file(REMOVE_RECURSE "${WORK}/tree" "${_root}" "${WORK}/identified" "${WORK}/continued")
+  file(MAKE_DIRECTORY "${_root}/bin" "${_root}/nvvm/libdevice" "${_root}/lib64")
+  set(_fake "${_root}/bin/nvcc")
   file(WRITE "${_fake}"
     "#!/bin/sh\n"
-    "if [ \"$1\" = --version ]; then\n"
-    "  printf '%s\\n' 'nvcc: NVIDIA (R) Cuda compiler driver' '${VERSION_LINE}'\n"
-    "  exit 0\n"
+    "for a in \"$@\"; do\n"
+    "  if [ \"$a\" = --version ]; then\n"
+    "    echo 'nvcc: NVIDIA (R) Cuda compiler driver'\n"
+    "    echo 'Cuda compilation tools, release ${_major}.${_minor}, V${_version}'\n"
+    "    exit 0\n"
+    "  fi\n"
+    "done\n"
+    "if [ \"$1\" = -v ] && [ \"$2\" = __cmake_determine_cuda ]; then\n"
+    "  echo '#$ TOP=${_root}'\n"
+    "  echo '#$ NVVMIR_LIBRARY_DIR=${_root}/nvvm/libdevice'\n"
+    "  exit 1\n"
     "fi\n"
-    "echo 'IMCE-FAKE-NVCC compilation attempted'\n"
-    "touch '${WORK}/attempted'\n"
+    "src=\n"
+    "for a in \"$@\"; do\n"
+    "  case \"$a\" in *CMakeCUDACompilerId.cu) src=\"$a\" ;; esac\n"
+    "done\n"
+    "if [ -n \"$src\" ]; then\n"
+    "  touch '${WORK}/identified'\n"
+    "  echo '#$ PATH=${_root}/bin'\n"
+    "  echo '#$ LIBRARIES=  -L\"${_root}/lib64\"'\n"
+    "  echo '#$ INCLUDES=\"-I${_root}/include\"'\n"
+    "  echo '#$ \"${CXX}\" -o \"a.out\" CMakeCUDACompilerId.o -L\"${_root}/lib64\" -lcudart_static'\n"
+    "  exec \"${CXX}\" -x c++ -D__NVCC__ -D__CUDACC__ -D__CUDACC_VER_MAJOR__=${_major}"
+    " -D__CUDACC_VER_MINOR__=${_minor} -D__CUDACC_VER_BUILD__=${_build} \"$src\" -o a.out\n"
+    "fi\n"
+    "touch '${WORK}/continued'\n"
+    "echo 'IMCE-FAKE-NVCC: not a compiler' >&2\n"
     "exit 1\n")
   file(CHMOD "${_fake}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
-  file(REMOVE_RECURSE "${WORK}/tree" "${WORK}/attempted")
+  set(_extra "")
+  if(CASE STREQUAL "user_override")
+    file(WRITE "${WORK}/user-rules.cmake" "# a user's CUDA rules override\n")
+    set(_extra "-DCMAKE_USER_MAKE_RULES_OVERRIDE_CUDA=${WORK}/user-rules.cmake")
+  endif()
   execute_process(
     COMMAND "${CMAKE_COMMAND}" -S "${SOURCE}" -B "${WORK}/tree" -G Ninja
             "-DCMAKE_MAKE_PROGRAM=${MAKE}" "-DCMAKE_CXX_COMPILER=${CXX}"
             "-DIMCE_DEPENDENCY_CACHE=${DEPCACHE}" -DBUILD_TESTING=OFF
             -DIMCE_COMPILER_CACHE=OFF -DIMCE_RUNTIME_CUDA=ON
-            "-DCMAKE_CUDA_COMPILER=${_fake}"
+            "-DCMAKE_CUDA_COMPILER=${_fake}" ${_extra}
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
   string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${_out}")
-  if(_rc EQUAL 0)
-    message(FATAL_ERROR "the configuration with the fake CUDA compiler passed:\n${_out}")
-  endif()
-  if(VERSION_LINE MATCHES "release ${_adr_major}\\.")
-    if(NOT EXISTS "${WORK}/attempted")
-      message(FATAL_ERROR "CUDA ${_adr_major} did not reach the identification:\n${_out}")
+  set(_diagnostic "the CUDA build needs CUDA ${_adr_major} \\(cmake/toolchain\\.json, ${_adr_major}\\.[0-9.]+\\); CMake identified")
+  if(CASE STREQUAL "user_override")
+    if(_rc EQUAL 0 OR EXISTS "${WORK}/identified" OR
+       NOT _flat MATCHES "the CUDA build sets CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA itself")
+      message(FATAL_ERROR "a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA was not refused by name "
+                          "before the identification:\n${_out}")
     endif()
-    message("CUDA ${_adr_major} reaches the identification (control)")
+    message("a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
+  elseif(CASE STREQUAL "pinned_major")
+    if(NOT EXISTS "${WORK}/identified" OR NOT EXISTS "${WORK}/continued" OR
+       _flat MATCHES "${_diagnostic}")
+      message(FATAL_ERROR "CUDA ${_version} was not identified and let through to "
+                          "CMake's test of the compiler:\n${_out}")
+    endif()
+    message("CUDA ${_version} identified and let through")
   else()
-    if(EXISTS "${WORK}/attempted")
-      message(FATAL_ERROR "the identification ran on the fake compiler:\n${_out}")
+    if(_rc EQUAL 0 OR NOT EXISTS "${WORK}/identified" OR EXISTS "${WORK}/continued" OR
+       NOT _flat MATCHES "${_diagnostic} NVIDIA ${_major}\\.${_minor}\\.${_build}")
+      message(FATAL_ERROR "CUDA ${_version} was not refused right after the identification "
+                          "with the IMCE diagnostic:\n${_out}")
     endif()
-    if(NOT _flat MATCHES "the CUDA build needs CUDA ${_adr_major} \\(cmake/toolchain\\.json\\); .*nvcc is CUDA")
-      message(FATAL_ERROR "the configuration failed without the refusal:\n${_out}")
-    endif()
-    message("refused before the identification: ${VERSION_LINE}")
+    message("CUDA ${_version} identified and refused")
   endif()
 elseif(STEP STREQUAL "flags")
   include("${SOURCE}/cmake/cuda/ImceCudaToolchain.cmake")
@@ -133,5 +173,5 @@ elseif(STEP STREQUAL "flags")
   expect_flags("cache entry before CUDAFLAGS" "${_inc} -G")
   message("CUDA flags: the compatibility include first, then the user's flags")
 else()
-  message(FATAL_ERROR "STEP must be inert, major, configure or flags")
+  message(FATAL_ERROR "STEP must be inert, configure or flags")
 endif()

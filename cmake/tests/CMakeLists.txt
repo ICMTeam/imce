@@ -486,46 +486,30 @@ _imce_listing_test(trailing_newline fail "unsupported root")
 
 # The pinned CUDA toolchain (cmake/cuda, M1 layer-end change). The glibc
 # compatibility header changes nothing outside nvcc (with this build's C++
-# compiler); the CUDA build accepts CUDA of the pinned major and refuses
-# another major or a compiler that reports no release.
+# compiler).
 set(_cuda_step "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}"
                -P "${PROJECT_SOURCE_DIR}/cmake/cuda/tests/ImceCudaToolchainTest.cmake")
 imce_add_expect_test(NAME imce.build.cuda.compat_inert EXPECT pass
   REGEX "host macros unchanged by the header: [0-9]+ macros.*compat header inert: " COMMAND
   "${CMAKE_COMMAND}" "-DSTEP=inert" "-DCXX=${CMAKE_CXX_COMPILER}"
   "-DWORK=${_imce_fixture_builds}/cuda-inert" ${_cuda_step})
-foreach(_case IN ITEMS
-    "pinned_major|pass|Cuda compilation tools, release 12.9, V12.9.86|CUDA 12 accepted: Cuda compilation tools, release 12\\.9"
-    "other_major_refused|fail|Cuda compilation tools, release 13.3, V13.3.73|the[ \n]+CUDA[ \n]+build[ \n]+needs[ \n]+CUDA[ \n]+12[ \n]+\\(cmake/toolchain\\.json\\);.*nvcc[ \n]+is[ \n]+CUDA[ \n]+13\\.3"
-    "older_major_refused|fail|Cuda compilation tools, release 11.8, V11.8.89|the[ \n]+CUDA[ \n]+build[ \n]+needs[ \n]+CUDA[ \n]+12[ \n]+\\(cmake/toolchain\\.json\\);.*nvcc[ \n]+is[ \n]+CUDA[ \n]+11\\.8"
-    "no_release_refused|fail|not a CUDA compiler|the[ \n]+CUDA[ \n]+build[ \n]+needs[ \n]+CUDA[ \n]+12[ \n]+\\(cmake/toolchain\\.json\\);.*nvcc[ \n]+reports[ \n]+no[ \n]+CUDA[ \n]+release")
-  string(REPLACE "|" ";" _parts "${_case}")
-  list(GET _parts 0 _name)
-  list(GET _parts 1 _expect)
-  list(GET _parts 2 _line)
-  list(GET _parts 3 _regex)
-  imce_add_expect_test(NAME "imce.build.cuda.${_name}" EXPECT "${_expect}" ONCE
-    REGEX "${_regex}" COMMAND
-    "${CMAKE_COMMAND}" "-DSTEP=major" "-DVERSION_LINE=${_line}"
-    "-DWORK=${_imce_fixture_builds}/cuda-${_name}" ${_cuda_step})
-endforeach()
 
 # On the production path (the repository's root configured with
-# IMCE_RUNTIME_CUDA on and a fake CUDA compiler that fails when asked to
-# compile): a compiler of another major is refused before CMake's
-# identification runs on it; one of the pinned major reaches the
-# identification (the control that the fake is asked to compile).
+# IMCE_RUNTIME_CUDA on and a fake nvcc that CMake identifies): a CUDA of
+# another major is refused right after the identification with the IMCE
+# diagnostic, the pinned major is let through to CMake's test of the
+# compiler, and a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA is refused.
 foreach(_case IN ITEMS
-    "configure_pinned_reaches_identification|Cuda compilation tools, release 12.9, V12.9.86|CUDA 12 reaches the identification \\(control\\)"
-    "configure_other_major_refused_early|Cuda compilation tools, release 13.3, V13.3.73|refused before the identification: Cuda compilation tools, release 13\\.3"
-    "configure_older_major_refused_early|Cuda compilation tools, release 11.8, V11.8.89|refused before the identification: Cuda compilation tools, release 11\\.8")
+    "other_major|CUDA 13\\.3\\.73 identified and refused"
+    "older_major|CUDA 11\\.8\\.89 identified and refused"
+    "pinned_major|CUDA 12\\.9\\.86 identified and let through"
+    "user_override|a user's CMAKE_USER_MAKE_RULES_OVERRIDE_CUDA refused by name")
   string(REPLACE "|" ";" _parts "${_case}")
   list(GET _parts 0 _name)
-  list(GET _parts 1 _line)
-  list(GET _parts 2 _regex)
-  imce_add_expect_test(NAME "imce.build.cuda.${_name}" EXPECT pass ONCE
+  list(GET _parts 1 _regex)
+  imce_add_expect_test(NAME "imce.build.cuda.configure_${_name}" EXPECT pass ONCE
     REGEX "${_regex}" COMMAND
-    "${CMAKE_COMMAND}" "-DSTEP=configure" "-DVERSION_LINE=${_line}"
+    "${CMAKE_COMMAND}" "-DSTEP=configure" "-DCASE=${_name}"
     "-DCXX=${CMAKE_CXX_COMPILER}" "-DMAKE=${CMAKE_MAKE_PROGRAM}"
     "-DDEPCACHE=${IMCE_DEPENDENCY_CACHE}"
     "-DWORK=${_imce_fixture_builds}/cuda-${_name}" ${_cuda_step})
