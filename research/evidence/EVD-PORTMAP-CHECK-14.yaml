@@ -1,0 +1,52 @@
+kind: Evidence
+id: EVD-PORTMAP-CHECK-14
+type: test
+by: claude
+verdict: pass
+commit: 61e21ac9b4982cb86fb227d31ed239f594aef8c9
+command: git show a2a4ac4^:research/evidence/files/CTX-PORTMAP/check_portmap-10.py
+  > ../portmap-check.py && python3 -I ../portmap-check.py . .imce/refs ../portmap-check.json;
+  rc=$?; cat ../portmap-check.json; exit $rc
+recorded_at: '2027-01-01T14:26:21+00:00'
+sources:
+- path: .imce-evidence/CTX-PORTMAP/evd-portmap-check-14-01012223
+  sha256: 51b6c2b72677c26c00811f01b5296ee8c4699bcfb649b10fbaf7ef103bb14adc
+  size: 126386
+  excerpt: "    \"tests/capabilities/test_check_providers.py\": \"61a15a451a9779de08eba22c23b82671da43fb44\"\
+    ,\n    \"tests/os/test_decisions_2026_12_27.py\": \"263efb3d7f6702fe1738050cd86bcb4a4d202039\"\
+    ,\n    \"tests/os/test_gate_resume.py\": \"7be10c892d622b5fa17b8f3713cd1f0dca0ae243\"\
+    ,\n    \"tests/os/test_history.py\": \"ceae076ecc153c9fcc1a4503d5e1e46926062ad6\"\
+    ,\n    \"tests/os/test_imce_os.py\": \"f9b49e8d3b248920494b34ada6b5f9dc4e1c1015\"\
+    ,\n    \"tests/os/test_plan_data.py\": \"3915dddb42a8c7683659740837757668a13b76ab\"\
+    ,\n    \"tests/os/test_queue.py\": \"fc34db17a8ed96d586caf293530b180e34521204\"\
+    ,\n    \"tests/os/test_raw_output.py\": \"2a85ed9f5ded95626534fe630fe41baa1f02e379\"\
+    ,\n    \"tests/os/test_remote.py\": \"f7ea4d125269d2cc08657fdaeb59fc6365174bcd\"\
+    ,\n    \"tests/os/test_repair.py\": \"38b19fd2d2ed904b770c3fc31b69ca5354a16bec\"\
+    ,\n    \"tests/os/test_review.py\": \"f027bc9af023e80e7c1436a47f9630da34d22582\"\
+    ,\n    \"tests/package/CMakeLists.txt\": \"f796b196772d374a8ba2a91f62251aa9186eb43a\"\
+    ,\n    \"tests/package/baseline/headers.txt\": \"5ecde7dd51af80cc0e1a8455c075ef4833e01047\"\
+    ,\n    \"tests/package/baseline/symbols.txt\": \"3e243a300d6f3d165afe5ec44d81be93539d42c9\"\
+    ,\n    \"tests/package/components/CMakeLists.txt\": \"c802bcc88f08bf0efe8f29f3864609e38134ab87\"\
+    ,\n    \"tests/package/consumer/CMakeLists.txt\": \"0791b1f1560cf88bee15f982d5098db313980f52\"\
+    ,\n    \"tests/package/consumer/consumer.cc\": \"49832390f47903d4caceefa8f49145385034853a\"\
+    ,\n    \"tests/package/package_test.cmake\": \"f325c27d305aaa2671cbe5fa0b6e9deb84087ad0\"\
+    ,\n== imce-os remote 8c95572937be601bbc6be168335d9cf9 exit 0\n== imce-os remote:\
+    \ exit status 0, inputs digest 0940db631a4a4516a3299b26de049553a4e8c61b4c82dad6147fcf0f8dc513da\
+    \ on the host before and after"
+tested_inputs:
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  docs/architecture/modules.csv: 00061c2de27b106cf68eeb618c9f4ce6bdd2ee9d9dda6ff949f868d197ef438c
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+supports:
+- CLM-PORTMAP-MAP
+- CLM-PORTMAP-MDECPP
+- CLM-PORTMAP-NOTICE
+claim_specs:
+  CLM-PORTMAP-MAP: aa923a6e8fa18883cce400495c90e8cc7cca44b89991b4226a9394cfaa948e25
+  CLM-PORTMAP-MDECPP: 054980a83ac65172dc016cc58aafeefc3caeb506fb0108512c68b23d67d5cfc8
+  CLM-PORTMAP-NOTICE: 8e04d20af577d7aecc138ea6c7919a14199ceab827dc46f04bb2e4a85dc96ffb
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: fb577d84ba194949e50488e56b3c1e74721b5aa8445bdbf6c48710e7c658bfd0

@@ -12,3 +12,4 @@
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-PORTMAP", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:39+00:00"}
 {"commit": "0e2482c6684a206ed0c221f65e79d986f795f19e", "context": "CTX-PORTMAP", "event": "evidence:fail", "note": "EVD-PORTMAP-CHECK-13 test by claude", "time": "2027-01-01T14:15:51+00:00"}
 {"commit": "99611594b5bbba6519b8da17a182b95aeb8fe149", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-REVIEW-13 review by codex", "time": "2027-01-01T14:17:49+00:00"}
+{"commit": "61e21ac9b4982cb86fb227d31ed239f594aef8c9", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-CHECK-14 test by claude", "time": "2027-01-01T14:26:22+00:00"}
