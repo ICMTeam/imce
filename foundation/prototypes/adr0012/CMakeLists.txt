@@ -4,7 +4,10 @@
 # project's warning policy. Configured on its own it can also compile them
 # with CUDA:
 #   cmake -S foundation/prototypes/adr0012 -B <dir> -G Ninja \
-#     -DIMCE_ADR0012_CUDA=ON -DCMAKE_CUDA_HOST_COMPILER=g++-15
+#     -DIMCE_ADR0012_CUDA=ON -DCMAKE_CUDA_HOST_COMPILER=<device host compiler of cmake/toolchain.json> \
+#     "-DCMAKE_CUDA_FLAGS=-Xcompiler=-include,<repository>/cmake/cuda/imce_cuda12_glibc_compat.h"
+# (the compatibility header that CUDA 12 needs with glibc 2.41 or later, as the
+# IMCE CUDA presets pass it).
 # The sources in upper/ stand for a layer above foundation; with CUDA they
 # are compiled by nvcc yet contain no vendor code (checked by
 # check_upper.cmake).
