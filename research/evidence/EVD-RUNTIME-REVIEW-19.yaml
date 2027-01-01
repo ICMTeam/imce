@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-RUNTIME-REVIEW-19
+type: review
+by: codex
+verdict: fail
+commit: 542f54d0be80a427a07e9498e13623a9d4082a07
+command: 'imce-os review CTX-F-RUNTIME: M1 layer-end device wording review at d23105a'
+recorded_at: '2027-01-01T22:16:33+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RUNTIME/review-d23105a.md
+  sha256: 9bded6c1c706c291deaf5d84d0bb4ebfdad5c9234a949d90a92a44cc0c571561
+tested_inputs:
+  foundation/runtime: 17d761c4f92f119c4fe3c28b79ec301c3619c9b959a32904a59cda94ab3e8186
+  research/interfaces/runtime.json: 70ac0dd4cd6e7fcdf2ee103046ab998a5ca6b16fc1c981c7323a9e172e399ec2
+supports:
+- CLM-RUNTIME-COPIES
+- CLM-RUNTIME-INTERFACE
+- CLM-RUNTIME-PARALLEL
+claim_specs:
+  CLM-RUNTIME-COPIES: ba868df1d8c0c0937d172bd6735a6ccfb363c045c9245113ecbfc9cc86246a94
+  CLM-RUNTIME-INTERFACE: 1431bd1ac84838396d0c1974f70d9956c05256a8517a27abf54e569751ccdc03
+  CLM-RUNTIME-PARALLEL: e0d53ca9595b732e885dcfa1dfc624321839e6bce9172d9cbe60a30e90fbb77b
+input_exports:
+  CTX-F-CORE: 14b75e78547c725f803157c6773b6556fbb0156c531b7590fae4d8431d4c203b
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 91476a9a141fa243ef976064d6b3a9959723fbf606bb4273943c626a0f6ee25b
