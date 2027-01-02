@@ -472,8 +472,14 @@ so. Device runs also execute on the test host (M1 layer-end change):
 host's GPU wrapper, takes three samples of every GPU (each kept in a file
 and checked byte for byte) and runs on the
 lowest-numbered GPU idle in all three (utilisation 0, at most 512 MiB in
-use; restricted to `IMCE_REMOTE_GPU` when set), and fails when none is: it
-never shares a busy GPU. The header names the GPU and its driver.
+use; restricted to `IMCE_REMOTE_GPU` when set). When none is idle, it
+takes the lowest GPU listed in the untracked setting
+`IMCE_REMOTE_GPU_SHARED` (comma-separated indices; user decision of
+2027-01-03) whose utilisation is 0 and whose free memory is at least
+16384 MiB in all three, beside the processes already on it, and fails
+otherwise: it never takes a GPU that is computing, nor an unlisted busy
+one. The header names the GPU and its driver and, with that setting, the
+rule that chose it (for a shared GPU, the memory in use in each sample).
 `remote run --toolkit` runs the command, the probes and the pin checks
 (`host` and `device`) through the same wrapper, each wrapped call as
 `env CUDA_VISIBLE_DEVICES= <call>` inside it, with no GPU sampled, so a CUDA configure and build

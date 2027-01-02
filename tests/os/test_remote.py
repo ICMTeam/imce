@@ -885,6 +885,123 @@ class GpuSelection(unittest.TestCase):
             self.assertIn("no single row of index, name and driver", str(caught.exception))
 
 
+def rows4(*table: tuple[int, int, int, int]) -> str:
+    return "".join(f"{i}, {u}, {m}, {t}\n" for i, u, m, t in table)
+
+
+class SharedGpuSelection(unittest.TestCase):
+    """The shared-GPU rule (user decision 2027-01-03): with a shared list,
+    rows carry the total memory; an idle GPU is preferred; otherwise the
+    lowest listed GPU with utilisation 0 and at least 16384 MiB free in
+    every sample. Expectations are written out, not taken from the code."""
+
+    IDLE_RULE = "device rule: idle (utilisation 0 % and at most 512 MiB in use in 3 samples)"
+
+    def test_choices(self) -> None:
+        forgotten = [rows4((0, 0, 6685, 49140), (1, 0, 7564, 49140), (2, 100, 1725, 49140)),
+                     rows4((0, 0, 6685, 49140), (1, 0, 7564, 49140), (2, 100, 1725, 49140)),
+                     rows4((0, 0, 6690, 49140), (1, 0, 7564, 49140), (2, 97, 1725, 49140))]
+        cases = (
+            ("an idle GPU is preferred to a shared one",
+             [rows4((0, 0, 6685, 49140), (1, 0, 512, 49140))] * 3, (0,), None,
+             (1, self.IDLE_RULE)),
+            ("no idle GPU: the lowest listed one", forgotten, (1, 0), None,
+             (0, "device: GPU 0, shared with other processes: 6685, 6685, 6690 MiB in use, "
+                 "utilisation 0 % in 3 samples")),
+            ("only a listed GPU is shared", forgotten, (1,), None,
+             (1, "device: GPU 1, shared with other processes: 7564, 7564, 7564 MiB in use, "
+                 "utilisation 0 % in 3 samples")),
+            ("restricted to GPU 1", forgotten, (0, 1), "1",
+             (1, "device: GPU 1, shared with other processes: 7564, 7564, 7564 MiB in use, "
+                 "utilisation 0 % in 3 samples")),
+            ("exactly 16384 MiB free is enough",
+             [rows4((0, 0, 32756, 49140))] * 3, (0,), None,
+             (0, "device: GPU 0, shared with other processes: 32756, 32756, 32756 MiB in use, "
+                 "utilisation 0 % in 3 samples")),
+            ("idle by the old rule with the list set", [rows4((0, 0, 0, 49140))] * 3, (0,),
+             None, (0, self.IDLE_RULE)))
+        for name, samples, shared, only, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(remote.choose_gpu(samples, only, shared), expected)
+                self.assertEqual(remote.select_gpu(samples, only, shared), expected[0])
+                self.assertEqual(remote.select_gpu([s.encode() for s in samples], only,
+                                                   shared), expected[0])
+
+    def test_refusals(self) -> None:
+        cases = (
+            ("listed GPU computing in one sample",
+             [rows4((0, 0, 6685, 49140)), rows4((0, 1, 6685, 49140)),
+              rows4((0, 0, 6685, 49140))], (0,), None,
+             "no idle GPU (utilisation 0 % and at most 512 MiB in use in each of 3 samples) "
+             "and no shared GPU (0) with utilisation 0 % and at least 16384 MiB free in each; "
+             "try again later"),
+            ("listed GPU with 16383 MiB free in one sample",
+             [rows4((0, 0, 6685, 49140)), rows4((0, 0, 32757, 49140)),
+              rows4((0, 0, 6685, 49140))], (0,), None, "and no shared GPU (0)"),
+            ("listed GPU with more in use than its total",
+             [rows4((0, 0, 50000, 49140))] * 3, (0,), None, "and no shared GPU (0)"),
+            ("an unlisted GPU with memory in use stays busy",
+             [rows4((0, 0, 6685, 49140), (1, 100, 1725, 49140))] * 3, (1,), None,
+             "and no shared GPU (1)"),
+            ("restricted to an unlisted busy GPU",
+             [rows4((0, 0, 6685, 49140), (1, 0, 7564, 49140))] * 3, (1,), "0",
+             "and no shared GPU (1)"),
+            ("a listed GPU absent from the host", [rows4((0, 0, 6685, 49140))] * 3, (3,), None,
+             "and no shared GPU (3)"),
+            ("three-field rows with the list set", [rows((0, 0, 6685))] * 3, (0,), None,
+             "GPU sample 1: a malformed row"),
+            ("four-field rows without the list", [rows4((0, 0, 0, 49140))] * 3, (), None,
+             "GPU sample 1: a malformed row"))
+        for name, samples, shared, only, word in cases:
+            with self.subTest(name):
+                with self.assertRaises(StateError) as caught:
+                    remote.choose_gpu(samples, only, shared)
+                self.assertIn(word, str(caught.exception))
+        # Without a list the refusal text is the old one, word for word.
+        with self.assertRaises(StateError) as caught:
+            remote.select_gpu([rows((0, 0, 6685))] * 3)
+        self.assertEqual(str(caught.exception),
+                         "no idle GPU (utilisation 0 % and at most 512 MiB in use in each of "
+                         "3 samples); try again later")
+
+    def test_list_syntax(self) -> None:
+        self.assertEqual(remote.shared_list("0,1"), (0, 1))
+        self.assertEqual(remote.shared_list("5"), (5,))
+        self.assertEqual(remote.shared_list("10,2"), (10, 2))
+        for text in ("", "0, 1", " 0", "0,", ",0", "0,,1", "a", "0;1", "1234", "0,0", "-1",
+                     "0x1", "1\n"):
+            with self.subTest(text=text), self.assertRaises(StateError) as caught:
+                remote.shared_list(text)
+            self.assertIn("IMCE_REMOTE_GPU_SHARED", str(caught.exception))
+
+    def test_host_command(self) -> None:
+        import contextlib
+        import io
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            files = []
+            for n, row in enumerate(("0, 0, 6685, 49140\n", "0, 0, 6685, 49140\n",
+                                     "0, 0, 6700, 49140\n"), 1):
+                f = Path(tmp) / f"s{n}"
+                f.write_text(row)
+                files.append(str(f))
+            for shared, describe, rc, expected in (
+                    ("0", False, 0, "0\n"),
+                    ("0", True, 0, "device: GPU 0, shared with other processes: 6685, 6685, "
+                                   "6700 MiB in use, utilisation 0 % in 3 samples\n"),
+                    (None, False, 1, "malformed row"),
+                    ("0,0", False, 1, "given twice")):
+                with self.subTest(shared=shared, describe=describe):
+                    out, err = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                        got = remote.gpu_command("select-gpu", files, None, shared, describe)
+                    self.assertEqual(got, rc)
+                    if rc == 0:
+                        self.assertEqual(out.getvalue(), expected)
+                    else:
+                        self.assertIn(expected, err.getvalue())
+
+
 class WrapperCase(RemoteCase):
     """The host's GPU wrapper, fake GPUs and tools inside and outside it."""
 
@@ -1106,6 +1223,79 @@ class Device(WrapperCase):
             with self.subTest(key=key), self.assertRaises(StateError) as caught:
                 self.run_remote("true", device=True, env={**self.denv, key: value})
             self.assertIn(key, str(caught.exception))
+            self.assertEqual(self.ssh_calls(), "")
+        self.assertFalse((self.fx.root / self.LOG).exists())
+
+
+class SharedDevice(WrapperCase):
+    """--device with IMCE_REMOTE_GPU_SHARED: the query asks for the total
+    memory, the host chooses by the shared rule, the header says so."""
+
+    FORGOTTEN = rows4((0, 0, 6685, 49140), (1, 0, 7564, 49140), (2, 100, 1725, 49140))
+
+    def test_a_listed_gpu_is_shared_and_the_header_says_so(self) -> None:
+        self.samples([self.FORGOTTEN] * 3)
+        rc, mark = self.device_run(env={**self.denv, "IMCE_REMOTE_GPU_SHARED": "0,1"})
+        self.assertEqual(rc, 0, self.output())
+        header, _, out = self.output().partition("== command output")
+        self.assertIn("in=1 gpu=0", out)
+        self.assertTrue(mark.exists())
+        self.assertIn("device: GPU 0, Fake GPU 0, 550.67\n"
+                      "device: GPU 0, shared with other processes: 6685, 6685, 6685 MiB in "
+                      "use, utilisation 0 % in 3 samples\n", header)
+        self.assertEqual(self.count.read_text().strip(), "3")
+        self.assertIn("--query-gpu=index,utilization.gpu,memory.used,memory.total ",
+                      self.wraplog.read_text())
+
+    def test_an_idle_gpu_is_still_preferred(self) -> None:
+        self.samples([rows4((0, 0, 6685, 49140), (1, 0, 3, 49140))] * 3)
+        rc, _ = self.device_run(env={**self.denv, "IMCE_REMOTE_GPU_SHARED": "0"})
+        self.assertEqual(rc, 0, self.output())
+        header, _, out = self.output().partition("== command output")
+        self.assertIn("in=1 gpu=1", out)
+        self.assertIn("device: GPU 1, Fake GPU 1, 550.67\ndevice rule: idle (utilisation 0 % "
+                      "and at most 512 MiB in use in 3 samples)\n", header)
+        self.assertNotIn("shared with other processes", header)
+
+    def test_without_the_setting_nothing_changes(self) -> None:
+        rc, _ = self.device_run()
+        self.assertEqual(rc, 0, self.output())
+        header = self.output().partition("== command output")[0]
+        self.assertNotIn("device rule", header)
+        self.assertNotIn("shared", header)
+        self.assertNotIn("memory.total", self.wraplog.read_text())
+        self.assertIn("--query-gpu=index,utilization.gpu,memory.used ",
+                      self.wraplog.read_text())
+
+    def test_refusals_are_runner_failures(self) -> None:
+        computing = [self.FORGOTTEN,
+                     rows4((0, 4, 6685, 49140), (1, 0, 7564, 49140), (2, 100, 1725, 49140)),
+                     self.FORGOTTEN]
+        for n, (tables, extra, word) in enumerate((
+                (computing, {"IMCE_REMOTE_GPU_SHARED": "0"}, "and no shared GPU (0)"),
+                ([rows4((0, 0, 40000, 49140))] * 3, {"IMCE_REMOTE_GPU_SHARED": "0"},
+                 "at least 16384 MiB free"),
+                ([self.FORGOTTEN] * 3, {"IMCE_REMOTE_GPU_SHARED": "2"},
+                 "and no shared GPU (2)"),
+                ([self.FORGOTTEN] * 3, {"IMCE_REMOTE_GPU_SHARED": "1", "IMCE_REMOTE_GPU": "0"},
+                 "and no shared GPU (1)"),
+                ([rows((0, 0, 6685))] * 3, {"IMCE_REMOTE_GPU_SHARED": "0"},
+                 "GPU sample 1: a malformed row"))):
+            with self.subTest(n=n, word=word):
+                self.samples(tables)
+                log = f".imce-evidence/CTX-CORE/shared-{n}.log"
+                rc, mark = self.device_run(env={**self.denv, **extra}, log=log)
+                self.assertEqual(rc, RUNNER_FAILURE)
+                self.assertIn(word, self.output(log))
+                self.assertNotIn("== command output", self.output(log))
+                self.assertFalse(mark.exists())
+
+    def test_a_malformed_list_is_refused_before_anything_starts(self) -> None:
+        for value in ("0, 1", "0,0", "x", "0,"):
+            with self.subTest(value=value), self.assertRaises(StateError) as caught:
+                self.run_remote("true", device=True,
+                                env={**self.denv, "IMCE_REMOTE_GPU_SHARED": value})
+            self.assertIn("IMCE_REMOTE_GPU_SHARED", str(caught.exception))
             self.assertEqual(self.ssh_calls(), "")
         self.assertFalse((self.fx.root / self.LOG).exists())
 

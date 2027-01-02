@@ -59,7 +59,10 @@ host-specific is committed:
     IMCE_REMOTE_DEVICE_WRAPPER  the host's GPU wrapper (``--device`` and
                        ``--toolkit`` only)
     IMCE_REMOTE_GPU    restricts device runs to this GPU index (which must
-                       still be idle)
+                       still be idle, or usable by the shared rule)
+    IMCE_REMOTE_GPU_SHARED  GPU indices, comma-separated, that a device run
+                       may share with other processes when no GPU is idle
+                       (user decision 2027-01-03; absent or empty: none)
 
 Three options shape a run (M1 layer-end change, 2027-01-01):
 
@@ -112,8 +115,15 @@ the same closed set): every row of every
 sample must parse, each index once, the same GPUs in every sample; a GPU
 is idle when its utilisation is 0 and at most 512 MiB of its memory are in
 use in every sample; the lowest idle index is taken (among
-``IMCE_REMOTE_GPU`` alone when that is set). There is no setting that lets
-a run share a busy GPU. The identity query of the chosen GPU, written to a file
+``IMCE_REMOTE_GPU`` alone when that is set). Only when no GPU is idle, a
+GPU named in ``IMCE_REMOTE_GPU_SHARED`` may be shared with the processes
+already on it: its utilisation must be 0 and its free memory (the query
+then also asks for ``memory.total``) at least 16384 MiB in every sample;
+the lowest such index is taken. With that setting the header says which
+rule chose the GPU, for a shared one ``device: GPU n, shared with other
+processes: a, b, c MiB in use, utilisation 0 % in 3 samples``. No setting
+admits a GPU whose utilisation is above 0 in any sample, or an unlisted
+GPU with more than 512 MiB in use. The identity query of the chosen GPU, written to a file
 the same way, must give exactly one row ``index, name, driver``
 (``gpu_identity``). A failing
 query or any other outcome is a runner failure (exit 255) before the
@@ -159,7 +169,7 @@ from . import model, ops, queue
 CONFIG_FILE = ".imce/remote.env"
 KEYS = ("IMCE_REMOTE_HOST", "IMCE_REMOTE_ROOT", "IMCE_REMOTE_PATH", "IMCE_REMOTE_JOBS",
         "IMCE_REMOTE_SSH", "IMCE_REMOTE_OS", "IMCE_REMOTE_CACHE", "IMCE_DEPENDENCY_CACHE",
-        "IMCE_REMOTE_DEVICE_WRAPPER", "IMCE_REMOTE_GPU")
+        "IMCE_REMOTE_DEVICE_WRAPPER", "IMCE_REMOTE_GPU", "IMCE_REMOTE_GPU_SHARED")
 PINS = "cmake/toolchain.json"
 # Variables --configure-env may set: CMake reads them when it creates a cache.
 CONFIGURE_ENV = ("CFLAGS", "CXXFLAGS", "CUDAFLAGS", "LDFLAGS")
@@ -236,6 +246,9 @@ def settings(root: Path, env: dict[str, str] | None = None) -> dict[str, str]:
     gpu = found.get("IMCE_REMOTE_GPU", "")
     if gpu and not re.fullmatch(r"[0-9]{1,3}", gpu):
         raise StateError("IMCE_REMOTE_GPU: a GPU index")
+    shared = found.get("IMCE_REMOTE_GPU_SHARED", "")
+    if shared:
+        shared_list(shared)  # refuses anything but distinct indices
     found.setdefault("IMCE_REMOTE_SSH", "ssh")
     found.setdefault("IMCE_REMOTE_OS", "python3 tools/imce-os --root .")
     return found
@@ -317,6 +330,10 @@ SAMPLES = 3  # GPU samples of a device run, one second apart
 TOOLKIT_HEADER = "device: none, toolkit only (CUDA_VISIBLE_DEVICES is empty)"
 IDLE_MIB = 512  # the most memory in use with which a GPU counts as idle
 _SAMPLE_ROW = re.compile(r"^([0-9]{1,3}), ([0-9]{1,3}), ([0-9]{1,7})$")
+# A sample row with the total memory, queried when IMCE_REMOTE_GPU_SHARED is set.
+_SHARED_ROW = re.compile(r"^([0-9]{1,3}), ([0-9]{1,3}), ([0-9]{1,7}), ([0-9]{1,7})$")
+_SHARED = re.compile(r"[0-9]{1,3}(?:,[0-9]{1,3})*")
+SHARED_FREE_MIB = 16384  # the least free memory of a shared GPU in each sample
 _IDENTITY = re.compile(r"^([0-9]{1,3}), ([^ ,][^,]*), ([0-9]+(?:\.[0-9]+)+)$")
 
 
@@ -349,46 +366,81 @@ def pin_verdict(tool: str, line: str, output: bytes, status: str) -> None:
         raise StateError(f"{tool} on the host does not print the pinned line {line!r}")
 
 
-def select_gpu(samples: list[bytes | str], only: str | None = None) -> int:
-    """The GPU a device run takes, from ``SAMPLES`` samples of ``nvidia-smi
-    --query-gpu=index,utilization.gpu,memory.used
-    --format=csv,noheader,nounits``. Every row of every sample must be
-    ``index, utilisation, memory`` in whole numbers, each index once, and
-    every sample must list the same GPUs. A GPU is idle when its
-    utilisation is 0 and its memory in use at most ``IDLE_MIB`` in every
-    sample; the lowest idle index is taken, among ``only`` alone when given.
-    Raises StateError for anything else."""
+def shared_list(text: str) -> tuple[int, ...]:
+    """The GPU indices of ``IMCE_REMOTE_GPU_SHARED``: comma-separated
+    indices (one to three digits each, no spaces), each once. Raises
+    StateError for anything else."""
+    if not _SHARED.fullmatch(text):
+        raise StateError(f"IMCE_REMOTE_GPU_SHARED {text[:40]!r}: GPU indices separated by "
+                         "commas (digits only, no spaces)")
+    indices = tuple(int(i) for i in text.split(","))
+    if len(set(indices)) != len(indices):
+        raise StateError(f"IMCE_REMOTE_GPU_SHARED {text!r}: a GPU index given twice")
+    return indices
+
+
+def select_gpu(samples: list[bytes | str], only: str | None = None,
+               shared: tuple[int, ...] = ()) -> int:
+    """The GPU a device run takes (``choose_gpu`` without its reason)."""
+    return choose_gpu(samples, only, shared)[0]
+
+
+def choose_gpu(samples: list[bytes | str], only: str | None = None,
+               shared: tuple[int, ...] = ()) -> tuple[int, str]:
+    """The GPU a device run takes and the rule that chose it, from
+    ``SAMPLES`` samples of ``nvidia-smi --query-gpu=index,utilization.gpu,
+    memory.used --format=csv,noheader,nounits`` (with ``,memory.total``
+    after ``memory.used`` when ``shared`` names GPUs). Every row of every
+    sample must be ``index, utilisation, memory`` (and ``, total``) in
+    whole numbers, each index once, and every sample must list the same
+    GPUs. A GPU is idle when its utilisation is 0 and its memory in use at
+    most ``IDLE_MIB`` in every sample; the lowest idle index is taken. When
+    none is idle, the lowest GPU of ``shared`` whose utilisation is 0 and
+    whose free memory (total less used) is at least ``SHARED_FREE_MIB`` in
+    every sample is taken. Both rules choose among ``only`` alone when it
+    is given. Raises StateError for anything else."""
     if len(samples) != SAMPLES:
         raise StateError(f"{len(samples)} GPU samples, not {SAMPLES}")
-    seen: list[dict[int, tuple[int, int]]] = []
+    seen: list[dict[int, tuple[int, int, int]]] = []
     for n, sample in enumerate(samples, 1):
         rows = _text(sample, f"GPU sample {n}").split("\n")
         if rows and rows[-1] == "":
             rows.pop()  # one final newline
         if not rows:
             raise StateError(f"GPU sample {n}: no GPU")
-        table: dict[int, tuple[int, int]] = {}
+        table: dict[int, tuple[int, int, int]] = {}
         for row in rows:
-            m = _SAMPLE_ROW.fullmatch(row)
+            m = (_SHARED_ROW if shared else _SAMPLE_ROW).fullmatch(row)
             if not m:
                 raise StateError(f"GPU sample {n}: a malformed row {row[:80]!r}")
             index = int(m.group(1))
             if index in table:
                 raise StateError(f"GPU sample {n}: GPU {index} given twice")
-            table[index] = (int(m.group(2)), int(m.group(3)))
+            table[index] = (int(m.group(2)), int(m.group(3)),
+                            int(m.group(4)) if shared else 0)
         if seen and set(table) != set(seen[0]):
             raise StateError(f"GPU sample {n}: other GPUs than sample 1")
         seen.append(table)
-    idle = sorted(i for i in seen[0]
-                  if all(t[i][0] == 0 and t[i][1] <= IDLE_MIB for t in seen))
-    if only is not None:
-        if int(only) not in seen[0]:
-            raise StateError(f"no GPU {only} on the host")
-        idle = [i for i in idle if i == int(only)]
-    if not idle:
-        raise StateError(f"no idle GPU (utilisation 0 % and at most {IDLE_MIB} MiB in use in "
-                         f"each of {SAMPLES} samples); try again later")
-    return idle[0]
+    if only is not None and int(only) not in seen[0]:
+        raise StateError(f"no GPU {only} on the host")
+    allowed = sorted(i for i in seen[0] if only is None or i == int(only))
+    idle = [i for i in allowed if all(t[i][0] == 0 and t[i][1] <= IDLE_MIB for t in seen)]
+    if idle:
+        return idle[0], (f"device rule: idle (utilisation 0 % and at most {IDLE_MIB} MiB in "
+                         f"use in {SAMPLES} samples)")
+    usable = [i for i in allowed if i in shared
+              and all(t[i][0] == 0 and t[i][2] - t[i][1] >= SHARED_FREE_MIB for t in seen)]
+    if usable:
+        gpu = usable[0]
+        used = ", ".join(str(t[gpu][1]) for t in seen)
+        return gpu, (f"device: GPU {gpu}, shared with other processes: {used} MiB in use, "
+                     f"utilisation 0 % in {SAMPLES} samples")
+    text = (f"no idle GPU (utilisation 0 % and at most {IDLE_MIB} MiB in use in each of "
+            f"{SAMPLES} samples)")
+    if shared:
+        text += (" and no shared GPU (" + ",".join(map(str, shared)) + ") with utilisation "
+                 f"0 % and at least {SHARED_FREE_MIB} MiB free in each")
+    raise StateError(text + "; try again later")
 
 
 def gpu_identity(output: bytes | str, gpu: int) -> str:
@@ -407,8 +459,11 @@ def gpu_identity(output: bytes | str, gpu: int) -> str:
     return rows[0]
 
 
-def gpu_command(action: str, args: list[str], only: str | None = None) -> int:
-    """``imce-os remote select-gpu [--only N] FILE1 FILE2 FILE3``,
+def gpu_command(action: str, args: list[str], only: str | None = None,
+                shared: str | None = None, describe: bool = False) -> int:
+    """``imce-os remote select-gpu [--only N] [--shared LIST] [--describe]
+    FILE1 FILE2 FILE3`` (``--describe`` prints the rule's header line
+    instead of the index),
     ``imce-os remote gpu-identity N FILE`` and ``imce-os remote pin-check
     TOOL LINE-HEX OUT STATUS``, run on the host by the run's script on the
     files the queries and probes wrote (absolute paths, read as bytes, so no
@@ -434,7 +489,9 @@ def gpu_command(action: str, args: list[str], only: str | None = None) -> int:
         elif action == "select-gpu":
             if only is not None and not re.fullmatch(r"[0-9]{1,3}", only):
                 raise StateError("--only: a GPU index")
-            print(select_gpu([read(a) for a in args], only))
+            gpu, rule = choose_gpu([read(a) for a in args], only,
+                                   shared_list(shared) if shared is not None else ())
+            print(rule if describe else gpu)
         else:
             if len(args) != 2 or not re.fullmatch(r"[0-9]{1,3}", args[0]):
                 raise StateError("gpu-identity: a GPU index and the query file")
@@ -511,8 +568,10 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
     if device:
         wrap = q(conf["IMCE_REMOTE_DEVICE_WRAPPER"]) + " "
         only = conf.get("IMCE_REMOTE_GPU", "")
+        shared = conf.get("IMCE_REMOTE_GPU_SHARED", "")
         g = f"{r}/probe/{token}"  # this run's query files
-        query = (f"{wrap}nvidia-smi --query-gpu=index,utilization.gpu,memory.used "
+        query = (f"{wrap}nvidia-smi --query-gpu=index,utilization.gpu,memory.used"
+                 f"{',memory.total' if shared else ''} "
                  "--format=csv,noheader,nounits </dev/null 9>&-")
         lines += [
             f"[ -x {wrap.strip()} ] || fail 'no GPU wrapper on the host'",
@@ -527,9 +586,14 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
             if n < SAMPLES:
                 lines.append("sleep 1")
         samples = " ".join(q(f"{g}/sample-{n}") for n in range(1, SAMPLES + 1))
+        select = (f"{osr} remote select-gpu {'--only ' + q(only) + ' ' if only else ''}"
+                  f"{'--shared ' + q(shared) + ' ' if shared else ''}")
         lines += [
-            f"gpu=$({osr} remote select-gpu {'--only ' + q(only) + ' ' if only else ''}"
-            f"{samples} 2>&1 9>&-) || fail \"$gpu\"",
+            f"gpu=$({select}{samples} 2>&1 9>&-) || fail \"$gpu\"",
+            # With a shared list the header also says which rule chose the
+            # GPU (the same decision on the same files).
+            *([f"rule=$({select}--describe {samples} 2>&1 9>&-) || fail \"$rule\""]
+              if shared else []),
             f"{wrap}nvidia-smi -i \"$gpu\" --query-gpu=index,name,driver_version "
             f"--format=csv,noheader </dev/null 9>&- >{q(g + '/identity')} || "
             "fail \"the identity query of GPU $gpu failed\"",
@@ -565,6 +629,8 @@ def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[st
     ]
     if device:
         lines.append("echo \"device: GPU $ident\"")
+        if conf.get("IMCE_REMOTE_GPU_SHARED"):
+            lines.append("printf '%s\\n' \"$rule\"")
     elif not toolkit:
         lines.append("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=index,"
                      "name,driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'")

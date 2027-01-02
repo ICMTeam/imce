@@ -320,7 +320,8 @@ def cmd_remote(args: argparse.Namespace) -> int:
     """Runs one command on the remote test host at HEAD; exits with its status."""
     from . import remote
     if args.action in ("select-gpu", "gpu-identity", "pin-check"):
-        return remote.gpu_command(args.action, args.values or [], args.only)
+        return remote.gpu_command(args.action, args.values or [], args.only, args.shared,
+                                  args.describe)
     if not args.cmd or not args.log or not args.tested:
         raise StateError("remote run needs --cmd, --log and --tested")
     return remote.run(Path(args.root).resolve(), args.cmd, args.log, args.tested or [],
@@ -437,6 +438,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="select-gpu: the three sample files; gpu-identity: N and the query file; "
                         "pin-check: tool, pinned line in hex, output and status files")
     p.add_argument("--only", help="select-gpu: choose among this GPU index alone")
+    p.add_argument("--shared", help="select-gpu: GPUs that may be shared (IMCE_REMOTE_GPU_SHARED)")
+    p.add_argument("--describe", action="store_true",
+                   help="select-gpu: print the rule that chose the GPU, not its index")
     p.add_argument("--cmd", help="the command, as passed to evidence add --cmd")
     p.add_argument("--log", help="new output file under .imce-evidence/")
     p.add_argument("--tested", action="append",

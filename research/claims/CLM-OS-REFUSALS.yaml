@@ -242,6 +242,20 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   and the remote root, printed by the wrapper and by failing queries, appear in
   none of the logs of a successful and three refused runs; and that a device run
   without a wrapper setting or with a malformed one is refused before anything starts.
+  That with IMCE_REMOTE_GPU_SHARED (user decision 2027-01-03) remote.choose_gpu, on
+  hand-written samples with the total memory, still prefers a GPU idle by the rule
+  above, otherwise takes the lowest listed GPU whose utilisation is 0 and free memory
+  at least 16384 MiB in each of three samples (the limit itself included, within an
+  IMCE_REMOTE_GPU restriction), and refuses a listed GPU computing in one sample, one
+  with 16383 MiB free in one sample or more in use than its total, an unlisted GPU
+  with memory in use, a listed GPU absent from the host, three-field rows with the
+  list and four-field rows without it; that the list is comma-separated distinct
+  indices of digits only (spaces, empty items, other separators and a repeated
+  index refused, also before a device run starts); and that a device run with the
+  list queries the total memory, runs on the GPU chosen, and writes after the
+  identity row the rule line, for a shared GPU "device: GPU n, shared with other
+  processes: a, b, c MiB in use, utilisation 0 % in 3 samples", while a run without
+  it queries and writes what it did before.
   That a toolkit run (remote run --toolkit) runs the command through the same wrapper
   with CUDA_VISIBLE_DEVICES set and empty (also when the caller''s environment sets
   it to a GPU, and when the wrapper gives GPU 0 to an empty incoming setting: the
@@ -258,7 +272,7 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   test result and a device run''s log as device evidence. Indirect or non-normal
   spellings are refused, not supported. The claim is what these tests show; it is
   not a proof that no other state escapes the checks.'
-status: verified
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os
