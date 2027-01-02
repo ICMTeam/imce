@@ -1,0 +1,73 @@
+kind: Evidence
+id: EVD-DEPS-IMCE-CLANG-23
+type: test
+by: claude
+verdict: pass
+commit: 08e6d46d8604044daac74f379af5d769e08a9bfb
+command: 'export CXX=clang++-21 && TIMEFORMAT=''IMCE CPU total elapsed: %3R seconds''
+  && time { cmake --preset cpu-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake
+  --build --preset cpu-debug --parallel 32 && ctest --preset cpu-debug -j 16; }'
+recorded_at: '2027-01-02T18:52:41+00:00'
+sources:
+- path: .imce-evidence/CTX-DEPS/evd-deps-imce-clang-23-01030241
+  sha256: d6a4ee5390eeb8811f6b22493f432e02c1f8b78ff9dc4a9ea50ba75a7d7aacd1
+  size: 115711
+  excerpt: '613/615 Test #289: imce.kernels.estimate.spacetime.reference ......................................   Passed  236.86
+    sec
+
+    614/615 Test #235: imce.kernels.algebra.krylov.existing_cg ........................................   Passed  658.20
+    sec
+
+    615/615 Test #429: imce.build.tidy ................................................................   Passed    8.82
+    sec
+
+    100% tests passed out of 615
+
+    Label Time Summary:
+
+    architecture    = 108.55 sec*proc (30 tests)
+
+    build           = 276.48 sec*proc (148 tests)
+
+    capabilities    =   7.95 sec*proc (3 tests)
+
+    docs            =   5.06 sec*proc (58 tests)
+
+    engine          = 181.08 sec*proc (40 tests)
+
+    foundation      = 125.40 sec*proc (163 tests)
+
+    kernels         = 1657.32 sec*proc (167 tests)
+
+    once            = 206.76 sec*proc (65 tests)
+
+    package         =  72.44 sec*proc (12 tests)
+
+    policy          = 276.48 sec*proc (148 tests)
+
+    solvers         =  21.08 sec*proc (16 tests)
+
+    Total Test time (real) = 667.08 sec
+
+    IMCE CPU total elapsed: 674.509 seconds
+
+    == imce-os remote 7ac9130f86e16e184c33a949cf261965 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 68e85bf03d8ec2c365df13acb206922778c58ea75cd5c5ad3ccc786377878f73
+    on the host before and after'
+tested_inputs:
+  cmake/cuda: 63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c
+  cmake/dependencies: 1fd5150b827301e4a10b7bfc11153eee142c7ea09cbb53d7b858dccd98f2affd
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
+  docs/decisions/0003-third-party-libraries.md: 00534d6dfd4ccafa3ae3dd5a6cda748818b76fd232f4b0ed7d3240dbe7351d08
+  docs/dependencies.json: 735dd3883007c2c15c1ed353540c28ccfd3c6991b52e9b05858ed82cc34c50e6
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 5d2e018e645cf44549339c6c7a3b75303c21d33920b95ca15aec6c1effb5cb05
+config: clang-21
+input_exports:
+  CTX-EXEC-MODEL: 6c47158cc1572b25d98f98bb342d4c96ef4c956f7d8c8757719a693b154064c7
+subject: b96780381a5738ac54327e115ec0dc9e0d0af0b19efcf8fe4fa3318948f99e0d
