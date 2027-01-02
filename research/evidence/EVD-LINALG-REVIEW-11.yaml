@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-LINALG-REVIEW-11
+type: review
+by: codex
+verdict: fail
+commit: b4180cf5785ea31902c3c6a3990c4dad0ccaa205
+command: 'imce-os review CTX-F-LINALG: M1 layer-end wording review at 6da5507 (broken
+  YAML; replayed together with its fix 3f31f85)'
+recorded_at: '2027-01-02T18:02:32+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/review-6da5507.md
+  sha256: e2c18116e67c95854a1904fa876d2aa22ba66c6c1f39624b3eaaec4a8f260cb9
+tested_inputs:
+  foundation: 53941c5d46c3460f441dc454607f43ac1e300f90e44ff5aa2cc4b61ceec42f7c
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+  docs/dependencies.json: 9afcb6f94f1a8525a011cc6141a1d12f48c6b55181fbe44eef6584b7bba6666d
+supports:
+- CLM-LINALG-CHECKS
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+claim_specs:
+  CLM-LINALG-CHECKS: ab2ae2ac0a853c02eb66e2b9caf46ec287488a8913bc56ee64cad3ef1e84d7c8
+  CLM-LINALG-NUMPY: c82d87bfe575bd29344372ee06afe9dc3a448094fe3e6d6d0ee9c1a5788ae100
+  CLM-LINALG-SPACES: 53d81f1bf8bc4cd0045a36b2479987c8095dd65226430ccec3d2bf88a5dcca04
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+subject: d99f677337d49909ae903876a09694c13f6017f256fbb27ac6af1bd625b9fe5f
