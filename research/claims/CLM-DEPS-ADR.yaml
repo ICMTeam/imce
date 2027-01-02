@@ -23,336 +23,370 @@ evidence:
 - EVD-DEPS-GCC-19
 - EVD-DEPS-CLANG-20
 - EVD-DEPS-CUDA-20
-- EVD-DEPS-REVIEW-13
+- EVD-DEPS-REVIEW-14
 input_hashes:
-  claim: 6e70668c0414b52ec38793511a3d20db81a0f23dd2259589f031219ed0b8a2dd
-  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
-  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
-  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
-  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
-sealed_at: '2026-12-25T04:04:41+00:00'
-sealed_commit: 7ee08b34ec68919e207835f55947dcf1e5171d78
+  claim: c997cc52327e08cd301ba87c92038bdfba73eacc0b7de780c956f4cb44f387c4
+  cmake: 62b03333fa2d4570f06a59b9369cf5ef2afea54101318d2a145bcd82e7312902
+  cmake/cuda: 63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c
+  cmake/dependencies: 1fd5150b827301e4a10b7bfc11153eee142c7ea09cbb53d7b858dccd98f2affd
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
+  docs/decisions/0003-third-party-libraries.md: 00534d6dfd4ccafa3ae3dd5a6cda748818b76fd232f4b0ed7d3240dbe7351d08
+  docs/dependencies.json: 735dd3883007c2c15c1ed353540c28ccfd3c6991b52e9b05858ed82cc34c50e6
+sealed_at: '2027-01-02T19:17:34+00:00'
+sealed_commit: 21608d5983beed2626dee77de300392c12cb0073
 retired_failures:
 - failure: EVD-DEPS-CLANG-2
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-2
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-2 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-CLANG-4
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-4
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-4 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-GCC-6
   successor: EVD-DEPS-GCC-19
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-GCC-6
-    ran `rm -rf build/deps-gcc-15 build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-GCC-6 ran `rm -rf build/deps-gcc-15
+    build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests -B build/deps-gcc-15
+    -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
+    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`,
+    which takes the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-gcc-15 build/deps-cache-gcc-15
+    build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-gcc-15 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`, which takes
-    the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19 runs the same stand-alone
-    project cmake/dependencies/tests with the same C++ compiler from an empty cache (`rm -rf
-    build/deps-gcc-15 build/deps-cache-gcc-15 build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
-    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-gcc-15
-    -- sh -c ''cmake -S cmake/dependencies/tests -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every test of
+    the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-CLANG-6
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-6
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-6 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-GCC-7
   successor: EVD-DEPS-GCC-19
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-GCC-7
-    ran `rm -rf build/deps-gcc-15 build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-GCC-7 ran `rm -rf build/deps-gcc-15
+    build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests -B build/deps-gcc-15
+    -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
+    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`,
+    which takes the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-gcc-15 build/deps-cache-gcc-15
+    build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-gcc-15 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`, which takes
-    the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19 runs the same stand-alone
-    project cmake/dependencies/tests with the same C++ compiler from an empty cache (`rm -rf
-    build/deps-gcc-15 build/deps-cache-gcc-15 build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
-    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-gcc-15
-    -- sh -c ''cmake -S cmake/dependencies/tests -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every test of
+    the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-GCC-10
   successor: EVD-DEPS-GCC-19
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-GCC-10
-    ran `rm -rf build/deps-gcc-15 build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-GCC-10 ran `rm -rf build/deps-gcc-15
+    build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests -B build/deps-gcc-15
+    -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
+    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`,
+    which takes the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-gcc-15 build/deps-cache-gcc-15
+    build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-gcc-15 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`, which takes
-    the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19 runs the same stand-alone
-    project cmake/dependencies/tests with the same C++ compiler from an empty cache (`rm -rf
-    build/deps-gcc-15 build/deps-cache-gcc-15 build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
-    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-gcc-15
-    -- sh -c ''cmake -S cmake/dependencies/tests -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every test of
+    the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-CLANG-10
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-10
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-10 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-CUDA-10
   successor: EVD-DEPS-CUDA-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CUDA-10
-    ran `rm -rf build/deps-cuda build/deps-cache-cuda && cmake -S cmake/dependencies/tests
-    -B build/deps-cuda -G Ninja -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CXX_COMPILER=g++-15 -DCMAKE_CUDA_HOST_COMPILER=g++-15
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-cuda && cmake --build build/deps-cuda -v && ctest
-    --test-dir build/deps-cuda -V`, which takes the pinned archives from their GitHub release
-    URLs. EVD-DEPS-CUDA-20 runs the same stand-alone project as a CUDA build from an empty
-    cache (`rm -rf build/deps-cuda build/deps-cache-cuda build/deps-loopback-cuda && python3
-    -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json --source
-    "$HOME/.cache/imce/dependencies" --work build/deps-loopback-cuda -- sh -c ''cmake -S cmake/dependencies/tests
-    -B build/deps-cuda -G Ninja -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CXX_COMPILER=g++-15 -DCMAKE_CUDA_HOST_COMPILER=g++-14
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-cuda -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-cuda -v && ctest --test-dir build/deps-cuda -V''`): every
-    test of the failed command (imce.dependencies.consumer compiled by nvcc, manifest, manifest_mutants,
-    cache) and the loopback checks, with the archives from the loopback HTTPS source of the
-    test harness instead of GitHub (lead decision of 2027-01-03). The failed command executed
-    host code only: consumer_test.cc has no kernel and no CUDA API call and no test of the
-    project is gpu-labelled, so the toolkit-mode run (no GPU visible) covers it. The CUDA
-    toolkit 12.9 with host compiler g++-14 is the one the user''s decision of 2026-12-28 pins
-    (ADR 0002 as amended), in place of CUDA 13.3 with g++-15 of the failed text. That the
-    CUDA build downloads from GitHub is not shown; CLM-DEPS-FETCH states so.'
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CUDA-10 ran `rm -rf build/deps-cuda
+    build/deps-cache-cuda && cmake -S cmake/dependencies/tests -B build/deps-cuda
+    -G Ninja -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CXX_COMPILER=g++-15 -DCMAKE_CUDA_HOST_COMPILER=g++-15
+    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-cuda && cmake --build build/deps-cuda
+    -v && ctest --test-dir build/deps-cuda -V`, which takes the pinned archives
+    from their GitHub release URLs. EVD-DEPS-CUDA-20 runs the same stand-alone project
+    as a CUDA build from an empty cache (`rm -rf build/deps-cuda build/deps-cache-cuda
+    build/deps-loopback-cuda && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-cuda -- sh -c ''cmake -S cmake/dependencies/tests
+    -B build/deps-cuda -G Ninja -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CXX_COMPILER=g++-15
+    -DCMAKE_CUDA_HOST_COMPILER=g++-14 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-cuda
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-cuda -v && ctest --test-dir build/deps-cuda -V''`): every test of
+    the failed command (imce.dependencies.consumer compiled by nvcc, manifest, manifest_mutants,
+    cache) and the loopback checks, with the archives from the loopback HTTPS source
+    of the test harness instead of GitHub (lead decision of 2027-01-03). The failed
+    command executed host code only: consumer_test.cc has no kernel and no CUDA
+    API call and no test of the project is gpu-labelled, so the toolkit-mode run
+    (no GPU visible) covers it. The CUDA toolkit 12.9 with host compiler g++-14
+    is the one the user''s decision of 2026-12-28 pins (ADR 0002 as amended), in
+    place of CUDA 13.3 with g++-15 of the failed text. That the CUDA build downloads
+    from GitHub is not shown; CLM-DEPS-FETCH states so.'
 - failure: EVD-DEPS-CLANG-11
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-11
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-11 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-GCC-13
   successor: EVD-DEPS-GCC-19
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-GCC-13
-    ran `rm -rf build/deps-gcc-15 build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-GCC-13 ran `rm -rf build/deps-gcc-15
+    build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests -B build/deps-gcc-15
+    -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
+    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`,
+    which takes the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-gcc-15 build/deps-cache-gcc-15
+    build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-gcc-15 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V`, which takes
-    the pinned archives from their GitHub release URLs. EVD-DEPS-GCC-19 runs the same stand-alone
-    project cmake/dependencies/tests with the same C++ compiler from an empty cache (`rm -rf
-    build/deps-gcc-15 build/deps-cache-gcc-15 build/deps-loopback-gcc-15 && python3 -I cmake/dependencies/tests/loopback_source.py
-    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-gcc-15
-    -- sh -c ''cmake -S cmake/dependencies/tests -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V''`): every test of
+    the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-CLANG-14
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-14
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-14 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-CLANG-15
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-15
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-15 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'
 - failure: EVD-DEPS-CLANG-16
   successor: EVD-DEPS-CLANG-20
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-CLANG-16
-    ran `rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-DEPS-CLANG-16 ran `rm -rf build/deps-clang-21
+    build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21
+    -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21
+    -V`, which takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20
+    runs the same stand-alone project cmake/dependencies/tests with the same C++
+    compiler from an empty cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21
+    build/deps-loopback-clang-21 && python3 -I cmake/dependencies/tests/loopback_source.py
+    --manifest docs/dependencies.json --source "$HOME/.cache/imce/dependencies"
+    --work build/deps-loopback-clang-21 -- sh -c ''cmake -S cmake/dependencies/tests
     -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V`, which
-    takes the pinned archives from their GitHub release URLs. EVD-DEPS-CLANG-20 runs the same
-    stand-alone project cmake/dependencies/tests with the same C++ compiler from an empty
-    cache (`rm -rf build/deps-clang-21 build/deps-cache-clang-21 build/deps-loopback-clang-21
-    && python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
-    --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-clang-21 -- sh -c
-    ''cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21
-    -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST"
-    -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED"
-    && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every
-    test of the failed command (imce.dependencies.consumer, manifest, manifest_mutants, cache,
-    and in the CPU builds tidy and tidy_mutant) and the loopback checks, with the archives
-    from the loopback HTTPS source of the test harness instead of GitHub (lead decision of
-    2027-01-03). That the stand-alone project downloads from GitHub itself is not shown by
-    it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
-    pinned GitHub URLs.'
+    -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+    -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+    build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V''`): every test
+    of the failed command (imce.dependencies.consumer, manifest, manifest_mutants,
+    cache, and in the CPU builds tidy and tidy_mutant) and the loopback checks,
+    with the archives from the loopback HTTPS source of the test harness instead
+    of GitHub (lead decision of 2027-01-03). That the stand-alone project downloads
+    from GitHub itself is not shown by it; CLM-DEPS-FETCH states so, and its CI
+    record shows the IMCE presets downloading the pinned GitHub URLs.'

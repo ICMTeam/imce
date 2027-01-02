@@ -67,3 +67,7 @@
 {"commit": "96d758ce47f7d87d950b012a7df234ff73eaf8c5", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-CUDA-20 test by claude", "time": "2027-01-02T18:59:42+00:00"}
 {"commit": "9e05f33d9335ba2adcba09017f40ff8ddb2985b6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-CI-1 test by ci", "time": "2027-01-02T19:00:24+00:00"}
 {"commit": "04a2c41ed30a55da9e3586651bbcede5a2a07a54", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-IMCE-GCC-22 test by claude", "time": "2027-01-02T19:14:49+00:00"}
+{"commit": "21608d5983beed2626dee77de300392c12cb0073", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-REVIEW-14 review by codex", "time": "2027-01-02T19:17:33+00:00"}
+{"commit": "21608d5983beed2626dee77de300392c12cb0073", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-ADR", "time": "2027-01-02T19:17:34+00:00"}
+{"commit": "21608d5983beed2626dee77de300392c12cb0073", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-FETCH", "time": "2027-01-02T19:17:34+00:00"}
+{"commit": "21608d5983beed2626dee77de300392c12cb0073", "context": "CTX-DEPS", "event": "glue", "manifest_hash": "ecab6a72e4bbd36976cf9da910696c5b7cd6ab14b95d45f6c2dccf0befa428c8", "time": "2027-01-02T19:17:43+00:00"}
