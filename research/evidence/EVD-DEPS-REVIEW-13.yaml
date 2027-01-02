@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-DEPS-REVIEW-13
+type: review
+by: codex
+verdict: pass
+commit: 8b85c505d301a961320bc4cdc37d02346d5879e4
+command: tools/imce-os review CTX-DEPS --notes notes/CTX-DEPS.md
+recorded_at: '2027-01-02T18:27:16+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/review-ff0ac22.md
+  sha256: ee48ca8eda41244f52fe720f703e9f09fee9bc15eebf75ce26b1b81f2d2264d0
+tested_inputs:
+  cmake: 62b03333fa2d4570f06a59b9369cf5ef2afea54101318d2a145bcd82e7312902
+  cmake/dependencies: 1fd5150b827301e4a10b7bfc11153eee142c7ea09cbb53d7b858dccd98f2affd
+  docs/decisions/0003-third-party-libraries.md: 00534d6dfd4ccafa3ae3dd5a6cda748818b76fd232f4b0ed7d3240dbe7351d08
+  docs/dependencies.json: 735dd3883007c2c15c1ed353540c28ccfd3c6991b52e9b05858ed82cc34c50e6
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 5d2e018e645cf44549339c6c7a3b75303c21d33920b95ca15aec6c1effb5cb05
+input_exports:
+  CTX-EXEC-MODEL: 6c47158cc1572b25d98f98bb342d4c96ef4c956f7d8c8757719a693b154064c7
+subject: b96780381a5738ac54327e115ec0dc9e0d0af0b19efcf8fe4fa3318948f99e0d
