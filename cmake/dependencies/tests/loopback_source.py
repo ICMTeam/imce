@@ -25,8 +25,9 @@ The harness
   IMCE_LOOPBACK_CA naming those files and the authority, and with 127.0.0.1
   exempt from any proxy;
 - stops the server however the command ends, and exits with the command's
-  status, or 1 when a request asked for anything but a staged file (answered
-  404) even if the command passed.
+  status, or 1 when any request was answered with an error even if the
+  command passed: a GET for a file not staged (404), any other method (501)
+  or a malformed request (400).
 """
 
 from __future__ import annotations
@@ -104,10 +105,16 @@ def main(argv: list[str]) -> int:
         def log_message(self, fmt: str, *args: object) -> None:
             print("loopback source: request " + (fmt % args), file=sys.stderr, flush=True)
 
+        def send_error(self, code: int, message: str | None = None,
+                       explain: str | None = None) -> None:
+            # Every error answer fails the run: a file not staged (404), any
+            # method but GET (501), a malformed request (400).
+            unexpected.append(f"{code} {self.requestline or '<no request line>'}")
+            super().send_error(code, message, explain)
+
         def do_GET(self) -> None:
             path = served.get(self.path)
             if path is None:
-                unexpected.append(self.path)
                 self.send_error(404)
                 return
             body = path.read_bytes()
@@ -116,10 +123,6 @@ def main(argv: list[str]) -> int:
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-
-        def do_HEAD(self) -> None:
-            unexpected.append("HEAD " + self.path)
-            self.send_error(404)
 
     import ssl
     class Server(http.server.ThreadingHTTPServer):
@@ -172,7 +175,7 @@ def main(argv: list[str]) -> int:
         server.server_close()
         print("loopback source: stopped", file=sys.stderr, flush=True)
     if unexpected:
-        print("loopback source: FAIL requests for files not staged: " + ", ".join(unexpected),
+        print("loopback source: FAIL requests answered with an error: " + ", ".join(unexpected),
               file=sys.stderr, flush=True)
         return 1
     if status < 0:
