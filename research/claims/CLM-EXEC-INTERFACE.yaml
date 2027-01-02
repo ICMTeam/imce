@@ -39,16 +39,6 @@ evidence:
 - EVD-EXEC-CPU-GCC-9
 - EVD-EXEC-CPU-CLANG-9
 - EVD-EXEC-REVIEW-17
-retired_failures:
-- failure: EVD-EXEC-DEVICE-10
-  successor: EVD-EXEC-DEVICE-11
-  reason: 'Same command and configuration (cuda-12.9-sm86-rtx-a6000), run again
-    on the current content. EVD-EXEC-DEVICE-10 exited 0 and its log shows 100 % of
-    18 tests passed on the device; it was recorded as a failure because the recording
-    script required the line ''Building CUDA object'', which the Makefile generator
-    prints but Ninja with -v does not (it prints the nvcc command lines instead).
-    EVD-EXEC-DEVICE-11 ran the identical command with the pattern corrected to an nvcc
-    compile line (checked against the -10 log and against failing variants) and passed.'
 input_hashes:
   claim: 606f8116153a9b11e22c7870d94f8435a9eec9518e1206beff0f96aecf8c8275
   docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
