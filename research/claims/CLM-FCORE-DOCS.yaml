@@ -28,14 +28,30 @@ status: verified
 inputs:
 - foundation/core
 evidence:
-- EVD-FCORE-DEBUG-GCC-10
-- EVD-FCORE-DEBUG-CLANG-10
-- EVD-FCORE-RELEASE-GCC-10
-- EVD-FCORE-RELEASE-CLANG-10
-- EVD-FCORE-REVIEW-10
+- EVD-FCORE-DEBUG-GCC-11
+- EVD-FCORE-DEBUG-CLANG-11
+- EVD-FCORE-RELEASE-GCC-11
+- EVD-FCORE-RELEASE-CLANG-11
+- EVD-FCORE-REVIEW-12
 input_hashes:
   claim: 82061fe2f150a5c3fc22d65152890026fe9e62c38c6cd43e4a053214f9646f4a
   foundation: a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53
   foundation/core: 50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1
 sealed_at: '2026-12-14T07:13:47+00:00'
 sealed_commit: 67f923caad0d533d5af0c19a302f61315e77aff3
+retired_failures:
+- failure: EVD-FCORE-RELEASE-CLANG-8
+  successor: EVD-FCORE-RELEASE-CLANG-11
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-FCORE-RELEASE-CLANG-8
+    ran `rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON
+    && cmake --build --preset cpu-release && ctest --preset cpu-release && ctest --preset
+    cpu-release -R ''^imce[.]foundation[.]core[.]'' -V`. EVD-FCORE-RELEASE-CLANG-11 runs the
+    fixed M1 layer-end text `export CXX=clang++-21 && TIMEFORMAT=''IMCE CPU total elapsed:
+    %3R seconds'' && time { cmake --preset cpu-release --fresh -DIMCE_DEPENDENCY_OFFLINE=ON
+    && cmake --build --preset cpu-release --parallel 32 && ctest --preset cpu-release -j 16;
+    }` on the test host: the same preset and compiler, every test of the preset (the earlier
+    -R repetition is a subset of it), offline dependencies from the pinned cache.'
