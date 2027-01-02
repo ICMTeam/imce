@@ -62,7 +62,8 @@ host-specific is committed:
                        still be idle, or usable by the shared rule)
     IMCE_REMOTE_GPU_SHARED  GPU indices, comma-separated, that a device run
                        may share with other processes when no GPU is idle
-                       (user decision 2027-01-03; absent or empty: none)
+                       (user decision 2027-01-03; absent or empty: none; an
+                       empty value in the environment clears the file's)
 
 Three options shape a run (M1 layer-end change, 2027-01-01):
 
@@ -221,6 +222,10 @@ def settings(root: Path, env: dict[str, str] | None = None) -> dict[str, str]:
     for key in KEYS:
         if env.get(key):
             found[key] = env[key]
+    if "IMCE_REMOTE_GPU_SHARED" in env:
+        # An environment value, empty included, replaces the file's list:
+        # an empty one withdraws the permission to share for this run.
+        found["IMCE_REMOTE_GPU_SHARED"] = env["IMCE_REMOTE_GPU_SHARED"]
     host, rroot = found.get("IMCE_REMOTE_HOST", ""), found.get("IMCE_REMOTE_ROOT", "")
     if not _HOST.fullmatch(host):
         raise StateError("IMCE_REMOTE_HOST: set an ssh destination (an alias) in the "

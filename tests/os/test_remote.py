@@ -918,6 +918,10 @@ class SharedGpuSelection(unittest.TestCase):
              [rows4((0, 0, 32756, 49140))] * 3, (0,), None,
              (0, "device: GPU 0, shared with other processes: 32756, 32756, 32756 MiB in use, "
                  "utilisation 0 % in 3 samples")),
+            ("another total: 16384 MiB free of 24564",
+             [rows4((0, 0, 40000, 49140), (1, 0, 8180, 24564))] * 3, (0, 1), None,
+             (1, "device: GPU 1, shared with other processes: 8180, 8180, 8180 MiB in use, "
+                 "utilisation 0 % in 3 samples")),
             ("idle by the old rule with the list set", [rows4((0, 0, 0, 49140))] * 3, (0,),
              None, (0, self.IDLE_RULE)))
         for name, samples, shared, only, expected in cases:
@@ -938,6 +942,9 @@ class SharedGpuSelection(unittest.TestCase):
             ("listed GPU with 16383 MiB free in one sample",
              [rows4((0, 0, 6685, 49140)), rows4((0, 0, 32757, 49140)),
               rows4((0, 0, 6685, 49140))], (0,), None, "and no shared GPU (0)"),
+            ("another total: 16383 MiB free of 24564 in one sample",
+             [rows4((0, 0, 8180, 24564)), rows4((0, 0, 8181, 24564)),
+              rows4((0, 0, 8180, 24564))], (0,), None, "and no shared GPU (0)"),
             ("listed GPU with more in use than its total",
              [rows4((0, 0, 50000, 49140))] * 3, (0,), None, "and no shared GPU (0)"),
             ("an unlisted GPU with memory in use stays busy",
@@ -1290,8 +1297,33 @@ class SharedDevice(WrapperCase):
                 self.assertNotIn("== command output", self.output(log))
                 self.assertFalse(mark.exists())
 
+    def test_an_empty_environment_value_clears_the_files_list(self) -> None:
+        write(self.fx.root, ".imce/remote.env", "IMCE_REMOTE_GPU_SHARED=0,1\n")
+        self.samples([self.FORGOTTEN] * 3)
+        # Positive control: the file's list alone enables sharing.
+        rc, mark = self.device_run(log=".imce-evidence/CTX-CORE/file-list.log")
+        self.assertEqual(rc, 0, self.output(".imce-evidence/CTX-CORE/file-list.log"))
+        self.assertIn("in=1 gpu=0", self.output(".imce-evidence/CTX-CORE/file-list.log"))
+        self.assertTrue(mark.exists())
+        # An empty environment value withdraws it: the old query, refused.
+        self.samples([rows((0, 0, 6685), (1, 0, 7564), (2, 100, 1725))] * 3)
+        self.wraplog.write_text("")
+        log = ".imce-evidence/CTX-CORE/env-empty.log"
+        rc, mark = self.device_run(env={**self.denv, "IMCE_REMOTE_GPU_SHARED": ""}, log=log)
+        self.assertEqual(rc, RUNNER_FAILURE)
+        self.assertFalse(mark.exists())
+        self.assertNotIn("== command output", self.output(log))
+        self.assertIn("no idle GPU (utilisation 0 % and at most 512 MiB in use in each of 3 "
+                      "samples); try again later", self.output(log))
+        self.assertNotIn("shared", self.output(log))
+        self.assertNotIn("memory.total", self.wraplog.read_text())
+        self.assertIn("--query-gpu=index,utilization.gpu,memory.used ", self.wraplog.read_text())
+        self.assertEqual(remote.settings(self.fx.root, {**self.denv,
+                                                        "IMCE_REMOTE_GPU_SHARED": ""})
+                         ["IMCE_REMOTE_GPU_SHARED"], "")
+
     def test_a_malformed_list_is_refused_before_anything_starts(self) -> None:
-        for value in ("0, 1", "0,0", "x", "0,"):
+        for value in ("0, 1", "0,0", "x", "0,", "0;1"):
             with self.subTest(value=value), self.assertRaises(StateError) as caught:
                 self.run_remote("true", device=True,
                                 env={**self.denv, "IMCE_REMOTE_GPU_SHARED": value})
