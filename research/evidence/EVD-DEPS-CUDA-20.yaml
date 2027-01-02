@@ -1,0 +1,85 @@
+kind: Evidence
+id: EVD-DEPS-CUDA-20
+type: test
+by: claude
+verdict: pass
+commit: 96d758ce47f7d87d950b012a7df234ff73eaf8c5
+command: rm -rf build/deps-cuda build/deps-cache-cuda build/deps-loopback-cuda &&
+  python3 -I cmake/dependencies/tests/loopback_source.py --manifest docs/dependencies.json
+  --source "$HOME/.cache/imce/dependencies" --work build/deps-loopback-cuda -- sh
+  -c 'cmake -S cmake/dependencies/tests -B build/deps-cuda -G Ninja -DIMCE_DEPENDENCIES_CUDA=ON
+  -DCMAKE_CXX_COMPILER=g++-15 -DCMAKE_CUDA_HOST_COMPILER=g++-14 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-cuda
+  -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA"
+  -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && cmake --build
+  build/deps-cuda -v && ctest --test-dir build/deps-cuda -V'
+recorded_at: '2027-01-02T18:59:42+00:00'
+sources:
+- path: .imce-evidence/CTX-DEPS/evd-deps-cuda-20-01030256
+  sha256: 8240b41da03276ae0f2e7c5f8ffdf2e2285c576d5648757aa0e2c6b707f39418
+  size: 14760
+  excerpt: '4: PASS source_override: FAIL as expected, output matches FETCHCONTENT_SOURCE_DIR_GOOGLETEST
+    would replace
+
+    4: PASS wrong_pin: FAIL as expected, output matches has SHA-256 [0-9a-f]+, but
+    GoogleTest 1.18.0 is pinned to 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b0
+
+    4: PASS no_ca: FAIL as expected, output matches downloading GoogleTest 1.18.0
+    from https://127[.]0[.]0[.]1:[0-9]+/[^ ]+ failed: "?SSL peer certificate
+
+    4: PASS truncated: FAIL as expected, output matches downloaded from https://127[.]0[.]0[.]1:[0-9]+/truncated/[^
+    ]+ has SHA-256 [0-9a-f]+, but GoogleTest 1.18.0 is pinned to 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+
+    4/5 Test #4: imce.dependencies.cache ..............   Passed    5.98 sec
+
+    test 5
+
+    5: Test command: /usr/bin/python3.14 "-I" "<remote>/work/cmake/dependencies/tests/check_loopback.py"
+    "<remote>/work/cmake/dependencies/tests/loopback_source.py" "<remote>/work/docs/dependencies.json"
+    "<remote>/work/build/deps-cache-cuda" "<
+
+    5: Test timeout computed to be: 10000000
+
+    5: PASS staged: exit 0, client: staged files served byte for byte; loopback
+    source: stopped
+
+    5: PASS verify: exit 0, client: refused without the authority
+
+    5: PASS not_staged: exit 1, client: 404 for a file not staged; loopback source:
+    FAIL requests answered with an error: 404 GET /other.tar.gz HTTP/1.1
+
+    5: PASS other_method: exit 1, client: 501 for POST and BREW; loopback source:
+    FAIL requests answered with an error: 501 POST /googletest-1.18.0.tar.gz HTTP/1.1,
+    501 BREW /googletest-1.18.0.tar.gz HTTP/1.1
+
+    5: PASS status: exit 3, loopback source: stopped
+
+    5/5 Test #5: imce.dependencies.loopback ...........   Passed    4.47 sec
+
+    100% tests passed out of 5
+
+    Label Time Summary:
+
+    network    =   5.98 sec*proc (1 test)
+
+    Total Test time (real) =  10.55 sec
+
+    == imce-os remote b00493fc2213166444b82b771f6986dd exit 0
+
+    == imce-os remote: exit status 0, inputs digest 68e85bf03d8ec2c365df13acb206922778c58ea75cd5c5ad3ccc786377878f73
+    on the host before and after'
+tested_inputs:
+  cmake/cuda: 63f380e3ead04d09a31bc1bf74000a070dacaac30337499c95cbf7bd6ba58f0c
+  cmake/dependencies: 1fd5150b827301e4a10b7bfc11153eee142c7ea09cbb53d7b858dccd98f2affd
+  cmake/toolchain.json: 3f6a94c668faabaf9e806536df934ca7cd7c9705bf461a0834d983f0202f13ee
+  docs/decisions/0003-third-party-libraries.md: 00534d6dfd4ccafa3ae3dd5a6cda748818b76fd232f4b0ed7d3240dbe7351d08
+  docs/dependencies.json: 735dd3883007c2c15c1ed353540c28ccfd3c6991b52e9b05858ed82cc34c50e6
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 5d2e018e645cf44549339c6c7a3b75303c21d33920b95ca15aec6c1effb5cb05
+config: cuda-12.9-toolkit-gcc-14-host
+input_exports:
+  CTX-EXEC-MODEL: 6c47158cc1572b25d98f98bb342d4c96ef4c956f7d8c8757719a693b154064c7
+subject: b96780381a5738ac54327e115ec0dc9e0d0af0b19efcf8fe4fa3318948f99e0d
