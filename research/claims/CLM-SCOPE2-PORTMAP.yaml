@@ -37,17 +37,23 @@ inputs:
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-43
-- EVD-SCOPE2-PORTMAP-45
-- EVD-SCOPE2-REVIEW-47
+- EVD-SCOPE2-CTEST-44
+- EVD-SCOPE2-MUTANTS-45
+- EVD-SCOPE2-PORTMAP-46
+- EVD-SCOPE2-REVIEW-48
 retired_failures:
 - failure: EVD-SCOPE2-CTEST-1
-  successor: EVD-SCOPE2-CTEST-43
-  reason: EVD-SCOPE2-CTEST-1 ran the ctest command with --output-junit <out.xml>,
-    whose junit file was a local path; through the remote runner the command is
-    recorded exactly as run, without --output-junit. Its failure was fixed and passed
-    by EVD-SCOPE2-CTEST-35 on 2026-12-25; EVD-SCOPE2-CTEST-43 runs the same configure
-    and the same ctest label on the current content.
+  successor: EVD-SCOPE2-CTEST-44
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
+    whose command runs at least everything the failed command checked, with the same compiler
+    family and build type and every option of the failed text that changes what is checked;
+    options that change only speed or location (-j, --timeout, build directory, CXX naming
+    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-SCOPE2-CTEST-1
+    ran `cmake --preset gcc-debug && ctest --preset gcc-debug -L capabilities --output-junit
+    <out.xml>`. EVD-SCOPE2-CTEST-44 runs the capabilities-labelled tests of the same gcc-debug
+    preset (`rm -rf build/gcc-debug && cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON
+    && cmake --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug -j 16 --no-tests=error
+    -L capabilities`); --output-junit only wrote a report file.'
 input_hashes:
   claim: 8c6c44be4194b0b4613bfb92413d9c12936a40bc12c3b3bee51be3e464e5da1e
   docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
