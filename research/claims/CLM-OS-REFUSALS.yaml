@@ -242,47 +242,47 @@ statement: 'The OS tests pass on the remote test host, and for each of the follo
   and the remote root, printed by the wrapper and by failing queries, appear in
   none of the logs of a successful and three refused runs; and that a device run
   without a wrapper setting or with a malformed one is refused before anything starts.
-  That with IMCE_REMOTE_GPU_SHARED (user decision 2027-01-03) remote.choose_gpu, on
-  hand-written samples with the total memory, still prefers a GPU idle by the rule
-  above, otherwise takes the lowest listed GPU whose utilisation is 0 and free memory
-  at least 16384 MiB in each of three samples (the limit itself included, within an
-  IMCE_REMOTE_GPU restriction), and refuses a listed GPU computing in one sample, one
-  with 16383 MiB free in one sample or more in use than its total, an unlisted GPU
-  with memory in use, a listed GPU absent from the host, three-field rows with the
-  list and four-field rows without it; that the list is comma-separated distinct
-  indices of digits only (spaces, empty items, other separators and a repeated
+  That with IMCE_REMOTE_GPU_SHARED (user decision 2027-01-03) remote.choose_gpu,
+  on hand-written samples with the total memory, still prefers a GPU idle by the
+  rule above, otherwise takes the lowest listed GPU whose utilisation is 0 and free
+  memory at least 16384 MiB in each of three samples (the limit itself included,
+  within an IMCE_REMOTE_GPU restriction), and refuses a listed GPU computing in
+  one sample, one with 16383 MiB free in one sample or more in use than its total,
+  an unlisted GPU with memory in use, a listed GPU absent from the host, three-field
+  rows with the list and four-field rows without it; that the list is comma-separated
+  distinct indices of digits only (spaces, empty items, other separators and a repeated
   index refused, also before a device run starts); and that a device run with the
-  list queries the total memory, runs on the GPU chosen, and writes after the
-  identity row the rule line, for a shared GPU "device: GPU n, shared with other
-  processes: a, b, c MiB in use, utilisation 0 % in 3 samples", while a run without
-  it queries and writes what it did before; and that an empty value in the environment
-  clears a list set in .imce/remote.env (the same samples then refuse the run with the
-  old query and text, while the list in the file alone lets it run).
-  That a toolkit run (remote run --toolkit) runs the command through the same wrapper
-  with CUDA_VISIBLE_DEVICES set and empty (also when the caller''s environment sets
-  it to a GPU, and when the wrapper gives GPU 0 to an empty incoming setting: the
-  header probes of g++ and nvcc and both pin captures receive it set and empty too),
-  calls nvidia-smi neither inside nor outside the wrapper (it runs with every GPU
-  busy), checks the host and device pins inside the wrapper (an nvcc pin the tool
-  there does not print is a runner failure that does not run the command) and writes
-  the header line "device: none, toolkit only (CUDA_VISIBLE_DEVICES is empty)" as
-  a line of its own (also when the wrapper ends each call with a diagnostic without
-  a line end on standard error); that it is refused before anything starts without
-  a wrapper setting or together with --device; and that evidence add --type device
-  refuses its log and a log written with that line in its header, accepts a log
-  with that line only after the command output, and accepts the toolkit log as a
-  test result and a device run''s log as device evidence. Indirect or non-normal
-  spellings are refused, not supported. The claim is what these tests show; it is
-  not a proof that no other state escapes the checks.'
-status: proposed
+  list queries the total memory, runs on the GPU chosen, and writes after the identity
+  row the rule line, for a shared GPU "device: GPU n, shared with other processes:
+  a, b, c MiB in use, utilisation 0 % in 3 samples", while a run without it queries
+  and writes what it did before; and that an empty value in the environment clears
+  a list set in .imce/remote.env (the same samples then refuse the run with the
+  old query and text, while the list in the file alone lets it run). That a toolkit
+  run (remote run --toolkit) runs the command through the same wrapper with CUDA_VISIBLE_DEVICES
+  set and empty (also when the caller''s environment sets it to a GPU, and when
+  the wrapper gives GPU 0 to an empty incoming setting: the header probes of g++
+  and nvcc and both pin captures receive it set and empty too), calls nvidia-smi
+  neither inside nor outside the wrapper (it runs with every GPU busy), checks the
+  host and device pins inside the wrapper (an nvcc pin the tool there does not print
+  is a runner failure that does not run the command) and writes the header line
+  "device: none, toolkit only (CUDA_VISIBLE_DEVICES is empty)" as a line of its
+  own (also when the wrapper ends each call with a diagnostic without a line end
+  on standard error); that it is refused before anything starts without a wrapper
+  setting or together with --device; and that evidence add --type device refuses
+  its log and a log written with that line in its header, accepts a log with that
+  line only after the command output, and accepts the toolkit log as a test result
+  and a device run''s log as device evidence. Indirect or non-normal spellings are
+  refused, not supported. The claim is what these tests show; it is not a proof
+  that no other state escapes the checks.'
+status: verified
 inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-156
-- EVD-OS-REVIEW-156
+- EVD-OS-TESTS-157
+- EVD-OS-REVIEW-158
 input_hashes:
-  claim: afe26ce4db014cf83bd329bf1cb524ec24d44c0119907fbd4aa73b9c0f179e51
+  claim: a545062f2557f6b5094cc5f702df3ab07cd9b1fca02f70b3a10f19d3758738d6
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
   .claude/skills/imce-dev: 6487ade5403459249f151d17c1e784f02060cc4d1c5fd27c51a9c29db1436f83
   .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
@@ -292,7 +292,7 @@ input_hashes:
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
-  docs/OS.md: 5633cf66dc40871d69c0fed0a3ca8f5bb44b996a800787edd2b280629dcea9f3
+  docs/OS.md: a2c734aacff4181c40391d6eb9b6561e1b4e6d6dfa7c75b220495e06dc47d2d5
   docs/PLAN.md: bbb519769c20b35a1c190c3d30c2db6b9ebe953707ffaed96d0cd903b3e4a93e
   docs/architecture/README.md: d2b07ded1ce8e5cde1dd14dc11ca8e7e03aa55b9978844046ebcd8feb1b048fb
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
@@ -306,9 +306,9 @@ input_hashes:
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
-  tests/os: b1fd5139f2cebd7157f5bc7af2e970e0be6b6e7d0744549b9a5ac6c938bf1116
+  tests/os: 4c5d663f9d6f24051d5f8cb8fd5495ec67df736606812a60faf004f51c98bdb3
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: c4f59f9290965d533c7dde16e09b534e58afb54e7ba034f33d4004b9ff901559
-sealed_at: '2027-01-01T14:01:50+00:00'
-sealed_commit: 7fb174cfcac00282502efe2b7a0bef6a4c7d104b
+  tools/imce_os: cdd41e569a419c0843c08d0be804fb448d597fcb0a355061f2f9a55815410423
+sealed_at: '2027-01-02T17:38:11+00:00'
+sealed_commit: 7fe4d5c532e4ba540e5c42b0f7cac24b53c1373b

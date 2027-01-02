@@ -18,11 +18,11 @@ inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-VALIDATE-156
-- EVD-OS-TESTS-156
-- EVD-OS-REVIEW-156
+- EVD-OS-VALIDATE-157
+- EVD-OS-TESTS-157
+- EVD-OS-REVIEW-158
 input_hashes:
-  claim: 8d110b55566cab5808749f5318b4fe0ba64a7c7ff27e457d1885bbbbe7bc7544
+  claim: 5796e6ccbcad276269506e53d574bab002879d11ab4f4c66fd81c8e32370eeaf
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
   .claude/skills/imce-dev: 6487ade5403459249f151d17c1e784f02060cc4d1c5fd27c51a9c29db1436f83
   .github/workflows/build.yml: a9d3eab7939b231fbaad91ad7bcedce5bb0611af598865ee2cfe7d9e6b0d8331
@@ -32,7 +32,7 @@ input_hashes:
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
-  docs/OS.md: 5633cf66dc40871d69c0fed0a3ca8f5bb44b996a800787edd2b280629dcea9f3
+  docs/OS.md: a2c734aacff4181c40391d6eb9b6561e1b4e6d6dfa7c75b220495e06dc47d2d5
   docs/PLAN.md: bbb519769c20b35a1c190c3d30c2db6b9ebe953707ffaed96d0cd903b3e4a93e
   docs/architecture/README.md: d2b07ded1ce8e5cde1dd14dc11ca8e7e03aa55b9978844046ebcd8feb1b048fb
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
@@ -46,9 +46,9 @@ input_hashes:
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
-  tests/os: b1fd5139f2cebd7157f5bc7af2e970e0be6b6e7d0744549b9a5ac6c938bf1116
+  tests/os: 4c5d663f9d6f24051d5f8cb8fd5495ec67df736606812a60faf004f51c98bdb3
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: c4f59f9290965d533c7dde16e09b534e58afb54e7ba034f33d4004b9ff901559
-sealed_at: '2027-01-01T14:01:50+00:00'
-sealed_commit: 7fb174cfcac00282502efe2b7a0bef6a4c7d104b
+  tools/imce_os: cdd41e569a419c0843c08d0be804fb448d597fcb0a355061f2f9a55815410423
+sealed_at: '2027-01-02T17:38:10+00:00'
+sealed_commit: 7fe4d5c532e4ba540e5c42b0f7cac24b53c1373b

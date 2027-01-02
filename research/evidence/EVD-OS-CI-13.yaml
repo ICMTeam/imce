@@ -1,0 +1,50 @@
+kind: Evidence
+id: EVD-OS-CI-13
+type: test
+by: ci
+verdict: pass
+commit: 7fe4d5c532e4ba540e5c42b0f7cac24b53c1373b
+command: gh workflow run ci.yml --ref ctx/repair-2027-01-01-m1-layer-end && gh run
+  watch 53332521177 --exit-status (research-state, at 7fe4d5c)
+recorded_at: '2027-01-02T17:37:54+00:00'
+sources:
+- path: .imce-evidence/CTX-OS/ci-53332521177.log
+  sha256: 227f6094442feb99efaec87a6478f2f9b636a7966069b2a80d0cc960cd660805
+  size: 165194
+  excerpt: "research-state\tOverlap checks\t2027-01-02T17:37:27.4974975Z pass  \
+    \  OVL-CONTRACTS-ASSESS\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4975349Z\
+    \ pass    OVL-CONTRACTS-RECORDS\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4975739Z\
+    \ pass    OVL-ESTIMATE-SELECT\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4977755Z\
+    \ pass    OVL-EXEC-PROTO\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4978098Z\
+    \ pass    OVL-EXEC-RUNTIME\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4978452Z\
+    \ pass    OVL-EXEC-TRANSPORT\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4982310Z\
+    \ pass    OVL-PROTO-EVOLUTION\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4984447Z\
+    \ pass    OVL-REFA-ESTIMATE\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4984784Z\
+    \ pass    OVL-REFA-TIME\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4985101Z\
+    \ pass    OVL-REFB-ESTIMATE\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4985431Z\
+    \ pass    OVL-REFB-REFC\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4985745Z\
+    \ pass    OVL-REFB-SPACE\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4987142Z\
+    \ pass    OVL-REFD-TRANSPORT\nresearch-state\tOverlap checks\t2027-01-02T17:37:27.4988433Z\
+    \ pass    OVL-RUNTIME-ARRAY\nresearch-state\tStale claims (reported, re-verified\
+    \ by the loop)\t2027-01-02T17:37:27.5186103Z if [ \"$rc\" -eq 3 ]; then echo\
+    \ \"::warning::stale claims present\"; exit 0; fi\nresearch-state\tStale claims\
+    \ (reported, re-verified by the loop)\t2027-01-02T17:37:27.5186801Z exit \"\
+    $rc\"\nresearch-state\tStale claims (reported, re-verified by the loop)\t2027-01-02T17:37:30.1676168Z\
+    \ STALE CLM-DEPS-FETCH: claim, context or evidence definition, set of inputs,\
+    \ cmake, cmake/dependencies, docs/decisions/0003-third-party-libraries.md\n\
+    research-state\tStale claims (reported, re-verified by the loop)\t2027-01-02T17:37:30.1744628Z\
+    \ STALE CLM-FCORE-TESTS: claim, context or evidence definition, foundation,\
+    \ foundation/core, specification since EVD-FCORE-DEBUG-GCC-10, specificatio\n\
+    research-state\tStale claims (reported, re-verified by the loop)\t2027-01-02T17:37:30.1821868Z\
+    \ STALE CLM-OS-CI: docs/OS.md, tests/os, tools/imce_os\nresearch-state\tStale\
+    \ claims (reported, re-verified by the loop)\t2027-01-02T17:37:30.1822218Z STALE\
+    \ CLM-OS-VALID: docs/OS.md, tests/os, tools/imce_os"
+tested_inputs:
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+config: github-ci
+input_exports: {}
+subject: bcb350dd382f5efbeda26b82b3964089c9cf61cb7ea017be44ca1ea0faf400eb
