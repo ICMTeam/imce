@@ -1,0 +1,48 @@
+kind: Evidence
+id: EVD-SCOPE2-PORTMAP-46
+type: test
+by: claude
+verdict: pass
+commit: 4e476de039906fca7f22eb2bf6286f9f2ec970ed
+command: python3 -I tests/capabilities/check_port_map_2.py . .imce/refs && python3
+  -I tests/capabilities/check_providers.py --root .
+recorded_at: '2027-01-02T19:50:33+00:00'
+sources:
+- path: .imce-evidence/CTX-SCOPE-2/evd-scope2-portmap-46-01030350
+  sha256: e9954b3122d00a2a109f8f389baac490efe9e9873d01c8ea7615dfbcbbcaa227
+  size: 2198
+  excerpt: '== imce-os remote: commit 4e476de039906fca7f22eb2bf6286f9f2ec970ed,
+    tested docs/capabilities.yaml docs/decisions/0016-numerical-providers.md docs/port-map-2.md
+    tests/capabilities, inputs digest 2be8bbeddc37f3face35a949b4d11b460f452390f0d8da
+
+    command: python3 -I tests/capabilities/check_port_map_2.py . .imce/refs && python3
+    -I tests/capabilities/check_providers.py --root .
+
+    OK: every file of asc-cpp, MdeCpp, MdeMat lies in a path decided by docs/port-map.md
+    or docs/port-map-2.md, and no path of the second page overlaps another path
+    of either page (asc-cpp: 104 paths in 23 rows, MdeCpp: 61 paths in 19 rows,
+    Mde
+
+    OK: ADR 0016 decides 8 optional providers, OFF by default, each behind a foundation
+    implementation; the manifest agrees
+
+    == imce-os remote a50d9feb9d1880ce7e5155bbe87ca6c6 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 2be8bbeddc37f3face35a949b4d11b460f452390f0d8da7bdc0b5c4b2fef3991
+    on the host before and after'
+tested_inputs:
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
+supports:
+- CLM-SCOPE2-MANIFEST
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-MANIFEST: f1b04fc2c8b04e1a8815915a368886a2071f583d7d550cdf9bd1457a35a9f260
+  CLM-SCOPE2-PORTMAP: 60335dbdedb637ddb63fd412c8f7d47ddf8ac0bbf85a8eae0ef03b9c906688ab
+config: python-3
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 4b837c70ab4cd5e65907f324feb5631fe60388b7e716152fd039fedcbf6de46e
+subject: 22caa2adc0c9175ab695fcce1eb30a224d3668d9cfeb68ca04701e8f0b82aead

@@ -63,3 +63,4 @@
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-SCOPE-2", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:08:42+00:00"}
 {"commit": "227286fee87c1fa0a379a783e55a5e7d29d01fc3", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-CTEST-44 test by claude", "time": "2027-01-02T19:49:26+00:00"}
 {"commit": "5d52c9b3963b40bc31bef7239db66fb2d47e6798", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-MUTANTS-45 test by claude", "time": "2027-01-02T19:50:07+00:00"}
+{"commit": "4e476de039906fca7f22eb2bf6286f9f2ec970ed", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-PORTMAP-46 test by claude", "time": "2027-01-02T19:50:34+00:00"}
