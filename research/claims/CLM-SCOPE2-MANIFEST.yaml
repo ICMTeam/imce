@@ -49,23 +49,23 @@ evidence:
 retired_failures:
 - failure: EVD-SCOPE2-CTEST-1
   successor: EVD-SCOPE2-CTEST-44
-  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
-    whose command runs at least everything the failed command checked, with the same compiler
-    family and build type and every option of the failed text that changes what is checked;
-    options that change only speed or location (-j, --timeout, build directory, CXX naming
-    the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-SCOPE2-CTEST-1
-    ran `cmake --preset gcc-debug && ctest --preset gcc-debug -L capabilities --output-junit
-    <out.xml>`. EVD-SCOPE2-CTEST-44 runs the capabilities-labelled tests of the same gcc-debug
+  reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current
+    content whose command runs at least everything the failed command checked, with
+    the same compiler family and build type and every option of the failed text
+    that changes what is checked; options that change only speed or location (-j,
+    --timeout, build directory, CXX naming the same compiler, a repeated -R subset
+    with -V for the excerpt) do not matter. EVD-SCOPE2-CTEST-1 ran `cmake --preset
+    gcc-debug && ctest --preset gcc-debug -L capabilities --output-junit <out.xml>`.
+    EVD-SCOPE2-CTEST-44 runs the capabilities-labelled tests of the same gcc-debug
     preset (`rm -rf build/gcc-debug && cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON
-    && cmake --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug -j 16 --no-tests=error
-    -L capabilities`); --output-junit only wrote a report file.'
+    && cmake --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug
+    -j 16 --no-tests=error -L capabilities`); --output-junit only wrote a report
+    file.'
 input_hashes:
-  claim: d40070186f3b76962fe5ca5025cc304d2235c6b6ab73b341b12ea327ced8bccd
-  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
-  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  claim: 6d2d5005ca6f4a5fc8bac5777c461efa64962a2d2d262defedc11ac5e0d16f97
   docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
   docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
   docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
   tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
-sealed_at: '2026-12-28T15:50:51+00:00'
-sealed_commit: 5b2582684b5cef25766b5348b1ae79b26c054ddb
+sealed_at: '2027-01-02T19:55:19+00:00'
+sealed_commit: bfffd43b67489dd0454a0342e87e43c61564d7b4

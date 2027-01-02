@@ -3,9 +3,7 @@
     "CLM-SCOPE2-MANIFEST": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "d40070186f3b76962fe5ca5025cc304d2235c6b6ab73b341b12ea327ced8bccd",
-        "docs/PLAN.md": "b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442",
-        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
+        "claim": "6d2d5005ca6f4a5fc8bac5777c461efa64962a2d2d262defedc11ac5e0d16f97",
         "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
         "docs/decisions/0016-numerical-providers.md": "51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44",
         "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
@@ -14,8 +12,8 @@
       "retired_failures": [
         {
           "failure": "EVD-SCOPE2-CTEST-1",
-          "reason": "EVD-SCOPE2-CTEST-1 ran the ctest command with --output-junit <out.xml>, whose junit file was a local path; through the remote runner the command is recorded exactly as run, without --output-junit. Its failure was fixed and passed by EVD-SCOPE2-CTEST-35 on 2026-12-25; EVD-SCOPE2-CTEST-43 runs the same configure and the same ctest label on the current content.",
-          "successor": "EVD-SCOPE2-CTEST-43"
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-SCOPE2-CTEST-1 ran `cmake --preset gcc-debug && ctest --preset gcc-debug -L capabilities --output-junit <out.xml>`. EVD-SCOPE2-CTEST-44 runs the capabilities-labelled tests of the same gcc-debug preset (`rm -rf build/gcc-debug && cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug -j 16 --no-tests=error -L capabilities`); --output-junit only wrote a report file.",
+          "successor": "EVD-SCOPE2-CTEST-44"
         }
       ],
       "statement": "docs/capabilities.yaml lists capabilities, each with a gate, an item quoted verbatim from that gate's row of the table in docs/PLAN.md section 3.3, a tier (library or engine), dimensions (a sorted subset of 1 to 3, empty when the capability has none), scalar types, backends, optional providers, an owning context and tests paths (files or directories in that owner's own outputs, disjoint between the capabilities of one owner). The manifest is the inventory of capabilities and of which test paths belong to each; ctest imce.capabilities.manifest runs tests/capabilities/check_capabilities.py on the repository and passes on the remote test host, holding the plan and the tree to it: every word of the table's rows other than \"and\" and \"then\" lies inside one occurrence of a single entry's item; every context that builds a module owns an entry; backends include cpu, list cuda exactly when the owner's acceptance names a device, CUDA, a GPU, a memory space or a CUDA library, and openmp exactly when it names OpenMP (the manifest's own entry exempt); every test source lies in a tests path of a capability its owner owns, so an implemented capability cannot be unlisted; and for each capability of a glued owner every tests path exists, a listed file is itself a test source, and the paths hold a test source of that owner, so a listed implemented capability cannot lack its test, and removing a listed test file fails. tests may be empty only when the owner's outputs are files alone (release.audit and release.v1, established by their owners' evidence). A test source is a file named as a test (test_*.py, *_test.py|cc|cpp|cu, *.test.js|ts|mjs) or a CMakeLists.txt in a tests directory that invokes add_test at its top level, read by a tokenizer exact on a subset of cmake-language(7) (line comments, quoted arguments, escape sequences and nested arguments are not invocations); a tests CMakeLists.txt outside that subset (bracket comments or arguments, make-style references, characters other than tab, line feed and printable ASCII, a lone carriage return, unterminated arguments) fails the check, outside fixtures, and belongs to the context with the longest output path containing it. ctest imce.capabilities.mutants shows that the check refuses each altered fixture of test_check_capabilities.py, including the review cases (a capability without its own test, a removed listed test file, a header or a commented-out, quoted or nested add_test taken for a test, a word split across two items, a device requirement without cuda), and accepts the unaltered one. Whether each test path is assigned to the right capability, and whether its assertions exercise it, is reviewed, not checked; dimensions and scalars are targets that each owner's own results must establish.",
@@ -24,38 +22,33 @@
     "CLM-SCOPE2-PORTMAP": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "8c6c44be4194b0b4613bfb92413d9c12936a40bc12c3b3bee51be3e464e5da1e",
-        "docs/PLAN.md": "b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442",
-        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
+        "claim": "9cf13f5724a73526ebf7d83adcac239168f49872905b32d4d572c0551f6f870d",
         "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
         "docs/decisions/0016-numerical-providers.md": "51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44",
         "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
-        "docs/port-map.md": "e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697",
-        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "tests/capabilities": "b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329"
       },
       "retired_failures": [
         {
           "failure": "EVD-SCOPE2-CTEST-1",
-          "reason": "EVD-SCOPE2-CTEST-1 ran the ctest command with --output-junit <out.xml>, whose junit file was a local path; through the remote runner the command is recorded exactly as run, without --output-junit. Its failure was fixed and passed by EVD-SCOPE2-CTEST-35 on 2026-12-25; EVD-SCOPE2-CTEST-43 runs the same configure and the same ctest label on the current content.",
-          "successor": "EVD-SCOPE2-CTEST-43"
+          "reason": "Successor rule (lead decision 2027-01-02): a passing record on the current content whose command runs at least everything the failed command checked, with the same compiler family and build type and every option of the failed text that changes what is checked; options that change only speed or location (-j, --timeout, build directory, CXX naming the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-SCOPE2-CTEST-1 ran `cmake --preset gcc-debug && ctest --preset gcc-debug -L capabilities --output-junit <out.xml>`. EVD-SCOPE2-CTEST-44 runs the capabilities-labelled tests of the same gcc-debug preset (`rm -rf build/gcc-debug && cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug -j 16 --no-tests=error -L capabilities`); --output-junit only wrote a report file.",
+          "successor": "EVD-SCOPE2-CTEST-44"
         }
       ],
       "statement": "docs/port-map-2.md decides rewrite or drop, naming the reading contexts of each rewrite row, for the paths of asc-cpp, MdeCpp and MdeMat at the docs/references.lock pins that docs/port-map.md does not decide. tests/capabilities/check_port_map_2.py, run on clones at the pins, finds every file of the three references inside a path decided by one of the two pages, and every path of the second page canonical, existing at its pin and neither equal to, containing nor inside another path of either page (files that docs/port-map.md itself places under two of its rows are not resolved); and it finds every licence, notice, copying, copyright or third-party file below a reference's root, and every file anywhere whose name contains \"provenance\" or that lies in a directory named provenance, inside a path of section 2, whose findings cover the Joe-Kuo direction numbers, MdeCpp's direction numbers of unresolved provenance (not the Joe-Kuo set), asc-cpp's ADR 0017 and provenance records (written for MdeCpp's earlier GPL-3.0 revision), the LGPL Lebedev code, DistMesh, htucker, TT-Toolbox, the unlicensed Ganapol studies, the published papers, and MdeMat's record fixtures and basis provenance. ADR 0016 is Accepted and decides LAPACK, cuBLAS, cuSOLVER, cuSPARSE, FFTW, cuFFT, HDF5 and OpenMP as optional providers, each with the option IMCE_WITH_<NAME> defaulting to OFF and an IMCE implementation in named foundation modules, owned by the context that implements the provider and its parity test, which builds each of those modules or extends it (an output strictly inside an output of a transitive input that builds the module, as CTX-F-FACTOR extends foundation.sparse of CTX-F-SPARSE with cuSPARSE) and has an output under foundation/ (its other outputs being interface files), and states that IMCE's release artifacts are built with FFTW OFF. ctest imce.capabilities.providers, run on the remote test host, checks this and that docs/capabilities.yaml names exactly these providers other than OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants shows that both checks refuse each of their altered fixtures and accept the unaltered ones. Whether each decision and finding is right is reviewed, not checked; that each provider builds and agrees with its IMCE implementation is for its owning context to show.",
       "status": "verified"
     }
   },
-  "commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb",
+  "commit": "bfffd43b67489dd0454a0342e87e43c61564d7b4",
   "context": "CTX-SCOPE-2",
   "context_hash": "07d35223e611c0cf00882a2815ee28317ce4449cb6e412ca79c5e5a77f7b95db",
   "evidence": {
-    "EVD-SCOPE2-CTEST-43": {
+    "EVD-SCOPE2-CTEST-44": {
       "by": "claude",
       "sources": [
-        "380781a54e97471386affe426518dabe8d5d163a07bc1f506438c06bd729befb"
+        "3556e03f14c8ca9ddd11b9039c1c7dcf8c54c0baf4382f99acb925999bc02243"
       ],
       "tested_inputs": {
-        "docs/PLAN.md": "b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442",
         "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
         "docs/decisions/0016-numerical-providers.md": "51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44",
         "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
@@ -64,41 +57,38 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-SCOPE2-MUTANTS-44": {
+    "EVD-SCOPE2-MUTANTS-45": {
       "by": "claude",
       "sources": [
-        "41d59efecc30b8aa62e1eb63831c0a2c35a6a487d34b1af192a56c2392960c8c"
+        "74ef4dad9e18d23fc2940f6e9df87fa538ecbf852f7926e7174a5ae10e679419"
       ],
       "tested_inputs": {
-        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
-        "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
-        "docs/decisions/0016-numerical-providers.md": "51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44",
-        "tests/capabilities": "b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329"
-      },
-      "type": "test",
-      "verdict": "pass"
-    },
-    "EVD-SCOPE2-PORTMAP-45": {
-      "by": "claude",
-      "sources": [
-        "560f778f9694f52aff4b89bf02c2d1295b0913269aca880310e0f1c795317694"
-      ],
-      "tested_inputs": {
-        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
         "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
         "docs/decisions/0016-numerical-providers.md": "51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44",
         "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
-        "docs/port-map.md": "e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697",
-        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "tests/capabilities": "b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-SCOPE2-REVIEW-47": {
+    "EVD-SCOPE2-PORTMAP-46": {
+      "by": "claude",
+      "sources": [
+        "e9954b3122d00a2a109f8f389baac490efe9e9873d01c8ea7615dfbcbbcaa227"
+      ],
+      "tested_inputs": {
+        "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
+        "docs/decisions/0016-numerical-providers.md": "51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44",
+        "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+        "tests/capabilities": "b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCOPE2-REVIEW-49": {
       "by": "codex",
       "sources": [
-        "24d978372e147ff895ab7c5b79a3e9cbab076a10a8c8a8f414d255b002f79e14"
+        "9e45dd14e47a67930d8b0b5131ceaae0a736348cf5c69c36bac81a12e0e84583"
       ],
       "tested_inputs": {
         "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
@@ -115,13 +105,13 @@
     "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192"
   },
   "gate": "M0",
-  "glued_at": "2026-12-28T15:50:53+00:00",
+  "glued_at": "2027-01-02T19:55:20+00:00",
   "implementer": "claude",
   "input_exports": {
-    "CTX-DEPS": "6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d",
+    "CTX-DEPS": "4b837c70ab4cd5e65907f324feb5631fe60388b7e716152fd039fedcbf6de46e",
     "CTX-PORTMAP": "b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd"
   },
-  "manifest_hash": "70d6906fd95485b37b531af63839e029904c1990c859320c4725d8aeb82d2dda",
+  "manifest_hash": "d8f73fa58cddad1c545161ceb6f8f2b9e23dd8f3c37ea4fd829b2ff33e978a31",
   "outputs": {
     "docs/capabilities.yaml": "18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304",
     "docs/decisions/0016-numerical-providers.md": "51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44",
