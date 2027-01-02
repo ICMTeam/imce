@@ -18,7 +18,7 @@ inputs:
 - docs/dependencies.json
 - cmake/dependencies
 evidence:
-- EVD-DEPS-IMCE-GCC-21
+- EVD-DEPS-IMCE-GCC-22
 - EVD-DEPS-IMCE-CLANG-23
 - EVD-DEPS-GCC-19
 - EVD-DEPS-CLANG-20

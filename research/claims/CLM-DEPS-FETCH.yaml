@@ -42,7 +42,7 @@ inputs:
 - cmake/toolchain.json
 - docs/dependencies.json
 evidence:
-- EVD-DEPS-IMCE-GCC-21
+- EVD-DEPS-IMCE-GCC-22
 - EVD-DEPS-IMCE-CLANG-23
 - EVD-DEPS-GCC-19
 - EVD-DEPS-CLANG-20
@@ -382,14 +382,14 @@ retired_failures:
     it; CLM-DEPS-FETCH states so, and its CI record shows the IMCE presets downloading the
     pinned GitHub URLs.'
 - failure: EVD-DEPS-IMCE-GCC-19
-  successor: EVD-DEPS-IMCE-GCC-21
+  successor: EVD-DEPS-IMCE-GCC-22
   reason: 'Successor rule (lead decision 2027-01-02): a passing record on the current content
     whose command runs at least everything the failed command checked, with the same compiler
     family and build type and every option of the failed text that changes what is checked;
     options that change only speed or location (-j, --timeout, build directory, CXX naming
     the same compiler, a repeated -R subset with -V for the excerpt) do not matter. EVD-DEPS-IMCE-GCC-19
     ran `export CXX=g++-15 IMCE_TIDY_JOBS=4 && cmake --preset cpu-debug && cmake --build --preset
-    cpu-debug && ctest --preset cpu-debug -j 8`. EVD-DEPS-IMCE-GCC-21 runs the fixed M1 layer-end
+    cpu-debug && ctest --preset cpu-debug -j 8`. EVD-DEPS-IMCE-GCC-22 runs the fixed M1 layer-end
     text `export CXX=g++-15 && TIMEFORMAT=''IMCE CPU total elapsed: %3R seconds'' && time
     { cmake --preset cpu-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake --build --preset
     cpu-debug --parallel 32 && ctest --preset cpu-debug -j 16; }` on the test host: the same
