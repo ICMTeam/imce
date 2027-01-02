@@ -5,47 +5,51 @@ acceptance: A1
 status: verified
 inputs:
 - foundation/prototypes/adr0012
-statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build
-  and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build with the
-  presets gcc-debug and clang-debug (configure, build, ctest --preset <p>) in the recorded
-  rounds on the test host, without using a CUDA toolkit. The stand-alone CUDA build of the
-  same directory (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json
-  and identified in the runner''s log header of the cited device run, with the glibc
-  compatibility header of cmake/cuda force-included into the host compilation through
-  CMAKE_CUDA_FLAGS as the IMCE CUDA presets do, and sm_86) compiles the same sources, the
-  upper-layer ones included, with nvcc, and all 18 stand-alone tests pass, among them the
-  prototype executable run with --require-device on the recorded GPU: prototype A gives
-  [2, 4, 8] and prototype B gives [1.5, 1, 1.5, 2] bit for bit on host and device after
-  explicit completion and copy-back, a view of the wrong memory space listed in a call,
-  host access to device memory through Buffer::HostData and copies of unequal size are
-  rejected (View::operator[] does not check the space), and the upper-layer sources pass
-  upper_is_vendor_free, a conservative textual scan, line by line, of exactly these
-  spellings: the only include accepted is a whole line #include <h> or #include "h" (a
-  trailing // comment aside) naming a listed C++ standard header, an imce/ header or a
-  file beside it, and any other line holding # then include is refused; no identifier,
-  comments included, starts with cuda, cu[A-Z], cublas, cufft, curand, cusparse, cusolver,
-  cupti, cudnn, nccl, nvrtc, nvtx or nvml; no identifier starts with __ outside a short
-  list of standard ones (so no CUDA qualifier); no launch syntax; each kind is refused by
-  its own fixture, which the check must refuse for exactly its marked lines (among them
-  includes after an inline /* */ comment, after a multi-line comment, after a comment with
-  an unmatched bracket, after a string or raw string holding /* and after a digit
-  separator). The scan claims only these spellings, not every way vendor code could be
-  written. The device evidence is the record of that run (remote run --device): it binds
-  the runner''s raw log, whose header gives the GPU, its driver, the toolchain, the
-  command and the commit, by digest, size and an excerpt (the raw log itself may be
-  deleted later), and its configuration names the CUDA toolkit release and the GPU model
-  that header records.'
+statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
+  build and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build
+  with the presets gcc-debug and clang-debug (configure, build, ctest --preset <p>)
+  in the recorded rounds on the test host, without using a CUDA toolkit. The stand-alone
+  CUDA build of the same directory (the CUDA toolkit and device host compiler pinned
+  by cmake/toolchain.json and identified in the runner''s log header of the cited
+  device run, with the glibc compatibility header of cmake/cuda force-included into
+  the host compilation through CMAKE_CUDA_FLAGS as the IMCE CUDA presets do, and
+  sm_86) compiles the same sources, the upper-layer ones included, with nvcc, and
+  all 18 stand-alone tests pass, among them the prototype executable run with --require-device
+  on the recorded GPU: prototype A gives [2, 4, 8] and prototype B gives [1.5, 1,
+  1.5, 2] bit for bit on host and device after explicit completion and copy-back,
+  a view of the wrong memory space listed in a call, host access to device memory
+  through Buffer::HostData and copies of unequal size are rejected (View::operator[]
+  does not check the space), and the upper-layer sources pass upper_is_vendor_free,
+  a conservative textual scan, line by line, of exactly these spellings: the only
+  include accepted is a whole line #include <h> or #include "h" (a trailing // comment
+  aside) naming a listed C++ standard header, an imce/ header or a file beside it,
+  and any other line holding # then include is refused; no identifier, comments
+  included, starts with cuda, cu[A-Z], cublas, cufft, curand, cusparse, cusolver,
+  cupti, cudnn, nccl, nvrtc, nvtx or nvml; no identifier starts with __ outside
+  a short list of standard ones (so no CUDA qualifier); no launch syntax; each kind
+  is refused by its own fixture, which the check must refuse for exactly its marked
+  lines (among them includes after an inline /* */ comment, after a multi-line comment,
+  after a comment with an unmatched bracket, after a string or raw string holding
+  /* and after a digit separator). The scan claims only these spellings, not every
+  way vendor code could be written. The device evidence is the record of that run
+  (remote run --device): it binds the runner''s raw log, whose header gives the
+  GPU, its driver, the toolchain, the command and the commit, by digest, size and
+  an excerpt (the raw log itself may be deleted later), and its configuration names
+  the CUDA toolkit release and the GPU model that header records.'
 evidence:
-- EVD-EXEC-CPU-GCC-9
-- EVD-EXEC-CPU-CLANG-9
-- EVD-EXEC-DEVICE-9
-- EVD-EXEC-REVIEW-17
+- EVD-EXEC-GCC-DEBUG-10
+- EVD-EXEC-CLANG-DEBUG-10
+- EVD-EXEC-GCC-RELEASE-10
+- EVD-EXEC-CLANG-RELEASE-10
+- EVD-EXEC-DEVICE-11
+- EVD-EXEC-DEVICE-12
+- EVD-EXEC-REVIEW-20
 input_hashes:
-  claim: fb3dadb0f4a43774e1c86e0742265d66737beaa208c650c7c0df12bd13c77296
-  docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
-  docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
-  foundation: ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83
-  foundation/prototypes/adr0012: b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301
-  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
-sealed_at: '2026-12-14T05:29:07+00:00'
-sealed_commit: 56171562274e76519930be6c0fb5b8a4a3ad3879
+  claim: c4452a14ae52b1c6fcd36c49bda7111f2c3237cc9e6209fbea7989771e5ce9cc
+  docs/OS.md: f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be
+  docs/decisions/0012-hybrid-execution.md: 17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae
+  foundation: fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb
+  foundation/prototypes/adr0012: 658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82
+  research/interfaces/execution.json: f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af
+sealed_at: '2027-01-02T18:00:42+00:00'
+sealed_commit: 0fa0319f64a81e017d4b21128af616bfad9b750f

@@ -10,3 +10,7 @@
 {"commit": "eb000cbd7ce8586cf5159f2e5cb96e1de3336137", "context": "CTX-EXEC-MODEL", "event": "evidence:fail", "note": "EVD-EXEC-DEVICE-10 test by claude", "time": "2027-01-02T17:45:25+00:00"}
 {"commit": "156b4da2a688552eb1a3023a719ec235414570c6", "context": "CTX-EXEC-MODEL", "event": "evidence:pass", "note": "EVD-EXEC-DEVICE-11 device by claude", "time": "2027-01-02T17:57:40+00:00"}
 {"commit": "a70766d8fa440087505abad92fd58483a8fea2a3", "context": "CTX-EXEC-MODEL", "event": "evidence:pass", "note": "EVD-EXEC-DEVICE-12 test by claude", "time": "2027-01-02T18:00:07+00:00"}
+{"commit": "0fa0319f64a81e017d4b21128af616bfad9b750f", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-PROTOTYPE", "time": "2027-01-02T18:00:42+00:00"}
+{"commit": "0fa0319f64a81e017d4b21128af616bfad9b750f", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-ADR", "time": "2027-01-02T18:00:43+00:00"}
+{"commit": "0fa0319f64a81e017d4b21128af616bfad9b750f", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-INTERFACE", "time": "2027-01-02T18:00:44+00:00"}
+{"commit": "0fa0319f64a81e017d4b21128af616bfad9b750f", "context": "CTX-EXEC-MODEL", "event": "glue", "manifest_hash": "3085181d8258addd2d2203e140e1ddda0d7304b08b7e90fc9b94826170341bd4", "time": "2027-01-02T18:00:45+00:00"}

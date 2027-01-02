@@ -3,124 +3,172 @@
     "CLM-EXEC-ADR": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "d7ed0ec8fde9f3f9995de8413ee609c2d71d49dcd2bb68795d5f9fcb8bff7eca",
-        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
-        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
-        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+        "claim": "83683865e919f2f82d5d7d4d4dbd7d59809b7180449202e925eda91f47d0b9ba",
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
       },
-      "statement": "ADR 0012 is set Accepted with option C, decided from the prototype evidence of CLM-EXEC-PROTOTYPE, which it summarises item by item together with the prototype's limits. Its items 1-3 are the layer rule for device code, and the layer rule text is updated accordingly: docs/OS.md binding rule 6 states items 1-3 in place of \"CUDA and vendor code live only in foundation/ until ADR 0012 decides otherwise\" (through its owning node CTX-OS, re-verified on this branch). docs/CODING_STANDARD.md 3.9, owned by no node, agrees with items 1-3 and is left unchanged; the current docs/PLAN.md has no layer rule for device code. Item 6 (parity only for declared device-capable paths, per gate) takes effect with the acceptance.",
+      "statement": "ADR 0012 is set Accepted with option C, decided from the prototype evidence of its decision run, which it summarises item by item together with the prototype's limits and labels as historical (the environment of that run); CLM-EXEC-PROTOTYPE re-verifies the prototypes in the current environment. ADR 0012 items 1-3 are the layer rule for device code, and the layer rule text is updated accordingly: docs/OS.md binding rule 6 states items 1-3 in place of \"CUDA and vendor code live only in foundation/ until ADR 0012 decides otherwise\" (through its owning node CTX-OS). docs/CODING_STANDARD.md 3.9, owned by no node, agrees with items 1-3 and is left unchanged; docs/PLAN.md states that only foundation calls vendor libraries (ADR 0012), and OS binding rule 6 is the fuller execution-layer rule. Item 6 (parity only for declared device-capable paths, per gate) takes effect with the acceptance.",
       "status": "verified"
     },
     "CLM-EXEC-INTERFACE": {
       "acceptance": "A3",
       "input_hashes": {
-        "claim": "606f8116153a9b11e22c7870d94f8435a9eec9518e1206beff0f96aecf8c8275",
-        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
-        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
-        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+        "claim": "c8235e331b5782d8fda61ca9ace7c8bf50d28295be34a0372bc0d2d34fdc130b",
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
       },
-      "statement": "research/interfaces/execution.json names the memory spaces (host, device), the parallel primitives (ParallelFor, ParallelReduce, LinearCombination, Copy, Fence), the portable annotation (IMCE_HOST_DEVICE) and the device-code location rule, with parity_required true. ctest imce.foundation.prototypes.adr0012.interface_matches checks this against the prototype's header and ADR 0012 and passes on the committed files with the recorded host compilers: each named space, primitive and annotation is a plain identifier string in a JSON array; syntax-only probes find each space in imce::adr0012::Space, declare each primitive with a using-declaration from imce::adr0012 itself and fail to use it as a type, a class or alias template or a variable (a control shows the type probe compiles for the type Buffer; each template probe and the variable probe is shown by its own mutant), find each annotation defined, and the preprocessor with __CUDACC__ defined expands it to exactly __host__ __device__; the JSON declares vendor_code_only_in: foundation (a declared location; the sources are scanned by upper_is_vendor_free, CLM-EXEC-PROTOTYPE); and the rule's three items are, word for word (white space and backticks aside), items 1-3 of the ADR's single \"## Decision\" section (an optional parenthesis after it), read as physical lines outside fenced code blocks. The interface_mutant_* tests include a case in which the check refuses each of: a primitive declared only in detail, a qualified primitive name, a type, a variable, a class template with a type parameter and one with a non-type parameter as a primitive, an object in place of the primitives array, [\"\"] as each list, an annotation defined only in a comment, a CUDA definition disabled by #if 0 or misspelled, a changed accepted item behind an earlier decision history section or behind a copy of the original items in a ```, ~~~ or indented fence, and a second Decision heading with leading and trailing spaces or on the last line without a newline; and they show a heading holding a semicolon is read as one section; the unchanged copies pass. The claim is what these tests show; the check is a guard against drift, not a proof that no other mismatch escapes it.",
+      "statement": "research/interfaces/execution.json names the memory spaces (host, device), the parallel primitives (ParallelFor, ParallelReduce, LinearCombination, Copy, Fence), the portable annotation (IMCE_HOST_DEVICE) and the device-code location rule, and declares parity_required true (a declared value; interface_matches checks the named exports and the location rule). ctest imce.foundation.prototypes.adr0012.interface_matches checks those exports and the location rule against the prototype's header and ADR 0012 and passes on the committed files with the recorded host compilers: each named space, primitive and annotation is a plain identifier string in a JSON array; syntax-only probes find each space in imce::adr0012::Space, declare each primitive with a using-declaration from imce::adr0012 itself and fail to use it as a type, a class or alias template or a variable (a control shows the type probe compiles for the type Buffer; each template probe and the variable probe is shown by its own mutant), find each annotation defined, and the preprocessor with __CUDACC__ defined expands it to exactly __host__ __device__; the JSON declares vendor_code_only_in: foundation (a declared location; the sources are scanned by upper_is_vendor_free, CLM-EXEC-PROTOTYPE); and the rule's three items are, word for word (white space and backticks aside), items 1-3 of the ADR's single \"## Decision\" section (an optional parenthesis after it), read as physical lines outside fenced code blocks. The interface_mutant_* tests include a case in which the check refuses each of: a primitive declared only in detail, a qualified primitive name, a type, a variable, a class template with a type parameter and one with a non-type parameter as a primitive, an object in place of the primitives array, [\"\"] as each list, an annotation defined only in a comment, a CUDA definition disabled by #if 0 or misspelled, a changed accepted item behind an earlier decision history section or behind a copy of the original items in a ```, ~~~ or indented fence, and a second Decision heading with leading and trailing spaces or on the last line without a newline; and they show a heading holding a semicolon is read as one section; the unchanged copies pass. The claim is what these tests show; the check is a guard against drift, not a proof that no other mismatch escapes it.",
       "status": "verified"
     },
     "CLM-EXEC-PROTOTYPE": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "fb3dadb0f4a43774e1c86e0742265d66737beaa208c650c7c0df12bd13c77296",
-        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
-        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
-        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+        "claim": "c4452a14ae52b1c6fcd36c49bda7111f2c3237cc9e6209fbea7989771e5ce9cc",
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
       },
-      "statement": "The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build with cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset cpu-debug, with CXX=g++-15 and with CXX=clang++-21, without a CUDA toolkit. The stand-alone CUDA build of the same directory (CUDA 13.3, host compiler g++-15, sm_86) compiles the same sources, the upper- layer ones included, with nvcc, and its tests pass on the RTX 3060 with --require-device: prototype A gives [2, 4, 8] and prototype B gives [1.5, 1, 1.5, 2] bit for bit on host and device after explicit completion and copy-back, a view of the wrong memory space listed in a call, host access to device memory through Buffer::HostData and copies of unequal size are rejected (View::operator[] does not check the space), and the upper-layer sources pass upper_is_vendor_free, a conservative textual scan, line by line, of exactly these spellings: the only include accepted is a whole line #include <h> or #include \"h\" (a trailing // comment aside) naming a listed C++ standard header, an imce/ header or a file beside it, and any other line holding # then include is refused; no identifier, comments included, starts with cuda, cu[A-Z], cublas, cufft, curand, cusparse, cusolver, cupti, cudnn, nccl, nvrtc, nvtx or nvml; no identifier starts with __ outside a short list of standard ones (so no CUDA qualifier); no launch syntax; each kind is refused by its own fixture, which the check must refuse for exactly its marked lines (among them includes after an inline /* */ comment, after a multi-line comment, after a comment with an unmatched bracket, after a string or raw string holding /* and after a digit separator). The scan claims only these spellings, not every way vendor code could be written. The device run log, with nvidia-smi, the toolchain, the command and the commit, is kept as device evidence.",
+      "statement": "The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build with the presets gcc-debug and clang-debug (configure, build, ctest --preset <p>) in the recorded rounds on the test host, without using a CUDA toolkit. The stand-alone CUDA build of the same directory (the CUDA toolkit and device host compiler pinned by cmake/toolchain.json and identified in the runner's log header of the cited device run, with the glibc compatibility header of cmake/cuda force-included into the host compilation through CMAKE_CUDA_FLAGS as the IMCE CUDA presets do, and sm_86) compiles the same sources, the upper-layer ones included, with nvcc, and all 18 stand-alone tests pass, among them the prototype executable run with --require-device on the recorded GPU: prototype A gives [2, 4, 8] and prototype B gives [1.5, 1, 1.5, 2] bit for bit on host and device after explicit completion and copy-back, a view of the wrong memory space listed in a call, host access to device memory through Buffer::HostData and copies of unequal size are rejected (View::operator[] does not check the space), and the upper-layer sources pass upper_is_vendor_free, a conservative textual scan, line by line, of exactly these spellings: the only include accepted is a whole line #include <h> or #include \"h\" (a trailing // comment aside) naming a listed C++ standard header, an imce/ header or a file beside it, and any other line holding # then include is refused; no identifier, comments included, starts with cuda, cu[A-Z], cublas, cufft, curand, cusparse, cusolver, cupti, cudnn, nccl, nvrtc, nvtx or nvml; no identifier starts with __ outside a short list of standard ones (so no CUDA qualifier); no launch syntax; each kind is refused by its own fixture, which the check must refuse for exactly its marked lines (among them includes after an inline /* */ comment, after a multi-line comment, after a comment with an unmatched bracket, after a string or raw string holding /* and after a digit separator). The scan claims only these spellings, not every way vendor code could be written. The device evidence is the record of that run (remote run --device): it binds the runner's raw log, whose header gives the GPU, its driver, the toolchain, the command and the commit, by digest, size and an excerpt (the raw log itself may be deleted later), and its configuration names the CUDA toolkit release and the GPU model that header records.",
       "status": "verified"
     }
   },
-  "commit": "56171562274e76519930be6c0fb5b8a4a3ad3879",
+  "commit": "0fa0319f64a81e017d4b21128af616bfad9b750f",
   "context": "CTX-EXEC-MODEL",
-  "context_hash": "6c3cfb68330a248eca250af642a5957ec759e867ad223c93ea9833b96e23e75f",
+  "context_hash": "356494addf586356031be72efd7c992e4e1c8e296b847502ba4b4d044585310b",
   "evidence": {
-    "EVD-EXEC-CPU-CLANG-9": {
+    "EVD-EXEC-CLANG-DEBUG-10": {
       "by": "claude",
       "sources": [
-        "b09de30a3d785680aa0b4a3d5be64727bba820f8d0ce9f6d5f4c73546169cdd2"
+        "75ec22a091ab8fe8eb9352eef858a85d33450259a018761e146e855a5344df24"
       ],
       "tested_inputs": {
-        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
-        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
-        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC-CPU-GCC-9": {
+    "EVD-EXEC-CLANG-RELEASE-10": {
       "by": "claude",
       "sources": [
-        "29ad36cf6432579d43a4b3ed9e5bce665bed8bb4b1f558c81c9ce3c1f85e01f8"
+        "c7e25c181d84fa15ae08b3e28cb13189816a52a31ac1c0670184f7e0d7525479"
       ],
       "tested_inputs": {
-        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
-        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
-        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC-DEVICE-9": {
+    "EVD-EXEC-DEVICE-11": {
       "by": "claude",
       "sources": [
-        "4d9f687ce6c99bff82bb1b14d21ca51addfe62d4c1018d27608e47c0a3a4ba56"
+        "d78c5be9c2cea7a0970d6726819f555f9268e363e85bf92af20f7fa782547bde"
       ],
       "tested_inputs": {
-        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
-        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
-        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
       },
       "type": "device",
       "verdict": "pass"
     },
-    "EVD-EXEC-REVIEW-17": {
-      "by": "codex",
+    "EVD-EXEC-DEVICE-12": {
+      "by": "claude",
       "sources": [
-        "b057bbe7846868b234ad164cdbb537e8feb9904af0ef6c7e26c0b30f96a67b8e"
+        "3a78249009637b5e3113812e6b5a0a50b1ce1efa187872d0becdf24b727d377f"
       ],
       "tested_inputs": {
-        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
-        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
-        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC-GCC-DEBUG-10": {
+      "by": "claude",
+      "sources": [
+        "21051c24514342a7986e4b9b94d5a57ac392ecabd49e5d5bb83624266a1166e5"
+      ],
+      "tested_inputs": {
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC-GCC-RELEASE-10": {
+      "by": "claude",
+      "sources": [
+        "2ce57f806ae228119bbef09ade2f098643b33afefaddb9c2c590338c95a31ba5"
+      ],
+      "tested_inputs": {
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC-REVIEW-20": {
+      "by": "codex",
+      "sources": [
+        "f0b83318d865c3f1600e824a24be4870a82ec5d4747d1146e582431e3d9b895e"
+      ],
+      "tested_inputs": {
+        "docs/OS.md": "f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be",
+        "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+        "foundation": "fb53ad053517b66ff93d0472009a221224902b831fc496111e05257c2501eecb",
+        "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+        "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
       },
       "type": "review",
       "verdict": "pass"
     }
   },
-  "gate": "M0",
-  "glued_at": "2026-12-14T05:29:14+00:00",
-  "implementer": "claude",
-  "inputs": {
-    "CTX-BUILD": "2ee73e1f9b22d7f60ce7817a4d5c06aea3d7e8f107b893fad940f79a9cfd047a"
+  "exports": {
+    "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+    "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+    "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
   },
-  "manifest_hash": "38530a17f9fcfbd3a7eee963cfa8d39f5b97cc5f517b0ad01626b2573dbf03ec",
+  "gate": "M0",
+  "glued_at": "2027-01-02T18:00:45+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-BUILD": "8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304"
+  },
+  "manifest_hash": "3085181d8258addd2d2203e140e1ddda0d7304b08b7e90fc9b94826170341bd4",
   "outputs": {
-    "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-    "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
-    "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+    "docs/decisions/0012-hybrid-execution.md": "17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae",
+    "foundation/prototypes/adr0012": "658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82",
+    "research/interfaces/execution.json": "f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af"
   },
   "overlaps": {
     "OVL-EXEC-KINETIC": "pending",
-    "OVL-EXEC-PROTO": "pending",
+    "OVL-EXEC-PROTO": "pass",
     "OVL-EXEC-RUNTIME": "pass",
-    "OVL-EXEC-TRANSPORT": "pending"
+    "OVL-EXEC-TRANSPORT": "pass"
   }
 }
