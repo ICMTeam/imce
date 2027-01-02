@@ -1,0 +1,85 @@
+kind: Evidence
+id: EVD-EXEC-DEVICE-10
+type: test
+by: claude
+verdict: fail
+commit: eb000cbd7ce8586cf5159f2e5cb96e1de3336137
+command: rm -rf build/adr0012-cuda && cmake -S foundation/prototypes/adr0012 -B
+  build/adr0012-cuda -G Ninja -DIMCE_ADR0012_CUDA=ON -DCMAKE_CXX_COMPILER=g++-14
+  -DCMAKE_CUDA_HOST_COMPILER=g++-14 "-DCMAKE_CUDA_FLAGS=-Xcompiler=-include,$PWD/cmake/cuda/imce_cuda12_glibc_compat.h"
+  && cmake --build build/adr0012-cuda -v && ctest --test-dir build/adr0012-cuda
+  -V
+recorded_at: '2027-01-02T17:45:24+00:00'
+sources:
+- path: .imce-evidence/CTX-EXEC-MODEL/evd-exec-device-10-01030144
+  sha256: 34a39b8b845ec9a1ef2c64f493080cb66bae14193853d7c1e4f1f01f04e8723b
+  size: 19141
+  excerpt: 'test 15
+
+    15: Test command: /usr/bin/cmake "-DDIR=<remote>/work/foundation/prototypes/adr0012/fixtures/profiler_call"
+    "-DCHECK=<remote>/work/foundation/prototypes/adr0012/check_upper.cmake" "-P"
+    "<remote>/work/foundation/prototypes/adr0012/check_uppe
+
+    15: Test timeout computed to be: 10000000
+
+    15/18 Test #15: imce.foundation.prototypes.adr0012.upper_check_refuses_profiler_call
+    .......   Passed    0.03 sec
+
+    test 16
+
+    16: Test command: /usr/bin/cmake "-DDIR=<remote>/work/foundation/prototypes/adr0012/fixtures/launch"
+    "-DCHECK=<remote>/work/foundation/prototypes/adr0012/check_upper.cmake" "-P"
+    "<remote>/work/foundation/prototypes/adr0012/check_upper_fixtu
+
+    16: Test timeout computed to be: 10000000
+
+    16/18 Test #16: imce.foundation.prototypes.adr0012.upper_check_refuses_launch
+    ..............   Passed    0.03 sec
+
+    test 17
+
+    17: Test command: /usr/bin/cmake "-DDIR=<remote>/work/foundation/prototypes/adr0012/fixtures/annotation"
+    "-DCHECK=<remote>/work/foundation/prototypes/adr0012/check_upper.cmake" "-P"
+    "<remote>/work/foundation/prototypes/adr0012/check_upper_f
+
+    17: Test timeout computed to be: 10000000
+
+    17/18 Test #17: imce.foundation.prototypes.adr0012.upper_check_refuses_annotation
+    ..........   Passed    0.04 sec
+
+    test 18
+
+    18: Test command: /usr/bin/cmake "-DDIR=<remote>/work/foundation/prototypes/adr0012/fixtures/grid_constant"
+    "-DCHECK=<remote>/work/foundation/prototypes/adr0012/check_upper.cmake" "-P"
+    "<remote>/work/foundation/prototypes/adr0012/check_uppe
+
+    18: Test timeout computed to be: 10000000
+
+    18/18 Test #18: imce.foundation.prototypes.adr0012.upper_check_refuses_grid_constant
+    .......   Passed    0.03 sec
+
+    100% tests passed out of 18
+
+    Total Test time (real) =   0.74 sec
+
+    == imce-os remote e3023e822a682234e5f2d1d3a5f00d2b exit 0
+
+    == imce-os remote: exit status 0, inputs digest 0a1a130afd1e669d1a96d15279cf94169bcf0e84d99791990cdb07f117ac88ef
+    on the host before and after'
+tested_inputs:
+  docs/OS.md: f5de5e16a47545e03b52271c238c32af8c570ada0ec8a5c7910da7f43a2e80be
+  docs/decisions/0012-hybrid-execution.md: 17c37f31d31c54b353fc311f7aa75dc8dd1b8426739a83787925ed6f38dc63ae
+  foundation/prototypes/adr0012: 658785c87fd691b6d82fb4875d496414dde8c8f3b0085556f4e98fc1a393eb82
+  research/interfaces/execution.json: f3e7ca26398079c09508d8022f5e177df5201b782d0f32d5ff35d30aa117e2af
+supports:
+- CLM-EXEC-ADR
+- CLM-EXEC-INTERFACE
+- CLM-EXEC-PROTOTYPE
+claim_specs:
+  CLM-EXEC-ADR: d02227136b569c3b4a34cd942b1361123dbf79ff9ca2f775af6615cb747e7e69
+  CLM-EXEC-INTERFACE: 9047af259afafb05329d42232810948ad0389c6cceb7df6c95e4031e29e4d44f
+  CLM-EXEC-PROTOTYPE: ce31705f3af4604989443227920aea6b5f95f247b5b87fd124638e2b899c2c7e
+config: cuda-12.9-sm86-rtx-a6000
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+subject: f2f85691aaef6865d704f65abd80c66c0d199c1b44555f9064434a863930b285
