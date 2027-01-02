@@ -1,0 +1,71 @@
+kind: Evidence
+id: EVD-FCORE-DEBUG-CLANG-11
+type: test
+by: claude
+verdict: pass
+commit: 4c2efff1f43aaa31538e110aaa1725286f6dd630
+command: 'export CXX=clang++-21 && TIMEFORMAT=''IMCE CPU total elapsed: %3R seconds''
+  && time { cmake --preset cpu-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON && cmake
+  --build --preset cpu-debug --parallel 32 && ctest --preset cpu-debug -j 16; }'
+recorded_at: '2027-01-02T19:43:23+00:00'
+sources:
+- path: .imce-evidence/CTX-F-CORE/evd-fcore-debug-clang-11-01030331
+  sha256: 8a787946998383a32b1b905e879db8063fa60f74e470f4f132470d591b26fb10
+  size: 115619
+  excerpt: '613/615 Test #289: imce.kernels.estimate.spacetime.reference ......................................   Passed  237.76
+    sec
+
+    614/615 Test #235: imce.kernels.algebra.krylov.existing_cg ........................................   Passed  648.81
+    sec
+
+    615/615 Test #429: imce.build.tidy ................................................................   Passed    8.56
+    sec
+
+    100% tests passed out of 615
+
+    Label Time Summary:
+
+    architecture    =  93.81 sec*proc (30 tests)
+
+    build           = 266.44 sec*proc (148 tests)
+
+    capabilities    =  10.07 sec*proc (3 tests)
+
+    docs            =   4.55 sec*proc (58 tests)
+
+    engine          = 163.53 sec*proc (40 tests)
+
+    foundation      = 115.63 sec*proc (163 tests)
+
+    kernels         = 1610.56 sec*proc (167 tests)
+
+    once            = 198.72 sec*proc (65 tests)
+
+    package         =  68.59 sec*proc (12 tests)
+
+    policy          = 266.44 sec*proc (148 tests)
+
+    solvers         =  18.73 sec*proc (16 tests)
+
+    Total Test time (real) = 657.41 sec
+
+    IMCE CPU total elapsed: 665.455 seconds
+
+    == imce-os remote bd844328da3d188210e8a647e029a60e exit 0
+
+    == imce-os remote: exit status 0, inputs digest a3494e333df60e1c8fbf3b0f4aa409c627020d3d6ea8b10b0002a70cbccfbb48
+    on the host before and after'
+tested_inputs:
+  foundation: 8fc1bc06f94732121838bddaa5c74d85cbc820a7aec02a78aeb03ff39352b7fb
+  foundation/core: d9d1d5ed7a06cec34bbceaa5b745e4a48094f9785892b127604da8a049351959
+supports:
+- CLM-FCORE-DOCS
+- CLM-FCORE-TESTS
+claim_specs:
+  CLM-FCORE-DOCS: b77245a23a7526c0d0e45b06aa0edbbc379363393b23e8838b334324d8550340
+  CLM-FCORE-TESTS: 190e4f0dc3b4b45ebe698ba5243e60864d44ef197b1b41b983dc1e7a70a26e3c
+config: clang-21
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+  CTX-DEPS: 4b837c70ab4cd5e65907f324feb5631fe60388b7e716152fd039fedcbf6de46e
+subject: 06a564053fc0ec28b720e155dacfc0a63a231d68a653da6dfa5443386d7c0cb6
