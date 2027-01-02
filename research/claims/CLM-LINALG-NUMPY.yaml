@@ -14,8 +14,8 @@ statement: 'foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot
   axpy alpha x + y, scal alpha x, the solution numpy.linalg.solve of the dense matrix;
   the script checks each of them against exact rational or 80-digit decimal arithmetic
   to 1e-15 relative and that the empty case gives 0, 0, 0 and -1, requiring exact
-  equality where the exact value is 0, and its --check mode, run offline with NumPy
-  2.5.5 and recorded as EVD-LINALG-REFERENCES-1, regenerates the header equal to
+  equality where the exact value is 0, and its --check mode, run on the remote test host with NumPy
+  2.5.5 under the Python of the host''s userland (the recorded command python3 -I runs the script there), regenerates the header equal to
   the checked-in one apart from the line naming the NumPy and Python versions. imce.foundation.linalg.blas1
   and .tridiagonal (InSpace.ResultsMatchNumPy, InSpace.SolutionsMatchNumPy) compare,
   in every space in which work runs in the build, nine vector cases (sizes 0, 1,
