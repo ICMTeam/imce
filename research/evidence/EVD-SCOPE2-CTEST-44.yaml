@@ -1,0 +1,70 @@
+kind: Evidence
+id: EVD-SCOPE2-CTEST-44
+type: test
+by: claude
+verdict: pass
+commit: 227286fee87c1fa0a379a783e55a5e7d29d01fc3
+command: rm -rf build/gcc-debug && cmake --preset gcc-debug --fresh -DIMCE_DEPENDENCY_OFFLINE=ON
+  && cmake --build --preset gcc-debug --parallel 32 && ctest --preset gcc-debug
+  -j 16 --no-tests=error -L capabilities
+recorded_at: '2027-01-02T19:49:26+00:00'
+sources:
+- path: .imce-evidence/CTX-SCOPE-2/evd-scope2-ctest-44-01030348
+  sha256: 3556e03f14c8ca9ddd11b9039c1c7dcf8c54c0baf4382f99acb925999bc02243
+  size: 58561
+  excerpt: '[471/493] Building CXX object engine/run/adapter/CMakeFiles/imce.engine.run.adapter.fallback_test.dir/tests/fallback_test.cc.o
+
+    [472/493] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+
+    [475/493] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+
+    [476/493] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+
+    [477/493] Building CXX object engine/record/CMakeFiles/imce.engine.record.replay_test.dir/tests/replay_test.cc.o
+
+    [479/493] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+
+    [482/493] Building CXX object engine/solve/CMakeFiles/imce.engine.solve.end_to_end_test.dir/tests/end_to_end_test.cc.o
+
+    [484/493] Building CXX object engine/run/adapter/CMakeFiles/imce.engine.run.adapter.ode_parity_test.dir/tests/ode_parity_test.cc.o
+
+    [485/493] Building CXX object engine/run/adapter/CMakeFiles/imce.engine.run.adapter.family_test.dir/tests/family_test.cc.o
+
+    [489/493] Building CXX object engine/solve/CMakeFiles/imce.engine.solve.solve_test.dir/tests/solve_test.cc.o
+
+    Test project <remote>/work/build/gcc-debug
+
+    1/3 Test #602: imce.capabilities.providers ......   Passed    0.30 sec
+
+    2/3 Test #601: imce.capabilities.manifest .......   Passed    0.48 sec
+
+    3/3 Test #603: imce.capabilities.mutants ........   Passed    6.24 sec
+
+    100% tests passed out of 3
+
+    Label Time Summary:
+
+    capabilities    =   7.02 sec*proc (3 tests)
+
+    Total Test time (real) =   6.26 sec
+
+    == imce-os remote a2e1ad2c67802a7598a54fce6942f667 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 2be8bbeddc37f3face35a949b4d11b460f452390f0d8da7bdc0b5c4b2fef3991
+    on the host before and after'
+tested_inputs:
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
+supports:
+- CLM-SCOPE2-MANIFEST
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-MANIFEST: f1b04fc2c8b04e1a8815915a368886a2071f583d7d550cdf9bd1457a35a9f260
+  CLM-SCOPE2-PORTMAP: 60335dbdedb637ddb63fd412c8f7d47ddf8ac0bbf85a8eae0ef03b9c906688ab
+config: gcc-15
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 4b837c70ab4cd5e65907f324feb5631fe60388b7e716152fd039fedcbf6de46e
+subject: 22caa2adc0c9175ab695fcce1eb30a224d3668d9cfeb68ca04701e8f0b82aead
