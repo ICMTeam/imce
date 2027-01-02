@@ -16,9 +16,21 @@
 #                  cache, online: the downloaded archive is refused and
 #                  nothing is kept in the cache (needs the network)
 #
+# With a loopback source (loopback_source.py: CAINFO names its certificate
+# authority, TRUNCATED its manifest whose first url serves the pinned
+# archive without its last byte), wrong_pin downloads from it with CAINFO
+# as CMAKE_TLS_CAINFO, and two more cases run, each online with an empty
+# cache:
+#
+#   no_ca          the loopback manifest without CAINFO: the download is
+#                  refused by TLS verification and nothing is kept
+#   truncated      the truncated manifest with CAINFO: the downloaded
+#                  archive is refused by its digest and nothing is kept
+#
 #   cmake -DMODULE_DIR=<repository>/cmake -DMANIFEST=<dependencies.json>
 #         -DCACHE=<filled cache> -DWORK=<scratch directory>
 #         -DGENERATOR=<generator> -DCXX=<C++ compiler>
+#         [-DCAINFO=<authority> -DTRUNCATED=<manifest>]
 #         -P check_cache.cmake
 
 cmake_minimum_required(VERSION 3.25)
@@ -28,6 +40,13 @@ foreach(_var IN ITEMS MODULE_DIR MANIFEST CACHE WORK GENERATOR CXX)
     message(FATAL_ERROR "check_cache: set ${_var}")
   endif()
 endforeach()
+if((CAINFO AND NOT TRUNCATED) OR (TRUNCATED AND NOT CAINFO))
+  message(FATAL_ERROR "check_cache: set both CAINFO and TRUNCATED, or neither")
+endif()
+set(_tls "")
+if(CAINFO)
+  set(_tls "-DCMAKE_TLS_CAINFO=${CAINFO}")
+endif()
 set(_probe "${CMAKE_CURRENT_LIST_DIR}/probe")
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
@@ -168,11 +187,37 @@ file(MAKE_DIRECTORY "${WORK}/wrong-cache")
 _case(wrong_pin FAIL
       "has SHA-256 [0-9a-f]+, but ${_first_name} ${_first_version} is pinned to ${_wrong_sha}"
       ARGS "-DIMCE_DEPENDENCY_MANIFEST=${WORK}/wrong-pin.json"
-      "-DIMCE_DEPENDENCY_CACHE=${WORK}/wrong-cache")
+      "-DIMCE_DEPENDENCY_CACHE=${WORK}/wrong-cache" ${_tls})
 file(GLOB _left "${WORK}/wrong-cache/*")
 if(_left)
   message("FAIL wrong_pin: files kept in the cache: ${_left}")
   math(EXPR _failures "${_failures} + 1")
+endif()
+
+if(CAINFO)
+  file(MAKE_DIRECTORY "${WORK}/no-ca-cache")
+  _case(no_ca FAIL
+        "downloading ${_first_name} ${_first_version} from https://127[.]0[.]0[.]1:[0-9]+/[^ ]+ failed: \"?SSL peer certificate"
+        ARGS "-DIMCE_DEPENDENCY_MANIFEST=${MANIFEST}"
+        "-DIMCE_DEPENDENCY_CACHE=${WORK}/no-ca-cache")
+  file(GLOB _left "${WORK}/no-ca-cache/*")
+  if(_left)
+    message("FAIL no_ca: files kept in the cache: ${_left}")
+    math(EXPR _failures "${_failures} + 1")
+  endif()
+
+  file(MAKE_DIRECTORY "${WORK}/truncated-cache")
+  _case(truncated FAIL
+        "downloaded from https://127[.]0[.]0[.]1:[0-9]+/truncated/[^ ]+ has SHA-256 [0-9a-f]+, but ${_first_name} ${_first_version} is pinned to ${_first_sha}"
+        ARGS "-DIMCE_DEPENDENCY_MANIFEST=${TRUNCATED}"
+        "-DIMCE_DEPENDENCY_CACHE=${WORK}/truncated-cache" ${_tls})
+  file(GLOB _left "${WORK}/truncated-cache/*")
+  if(_left)
+    message("FAIL truncated: files kept in the cache: ${_left}")
+    math(EXPR _failures "${_failures} + 1")
+  endif()
+else()
+  message("NOT RUN no_ca, truncated: no loopback source (CAINFO, TRUNCATED)")
 endif()
 
 if(_failures GREATER 0)

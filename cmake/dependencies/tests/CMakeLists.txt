@@ -6,6 +6,17 @@
 #     -DCMAKE_CXX_COMPILER=g++-15
 #   cmake --build build/dependencies && ctest --test-dir build/dependencies
 #
+# On a host without Internet access the tests take the pinned archives from
+# a loopback HTTPS source (loopback_source.py; test harness only, lead
+# decision of 2027-01-03), which runs the whole command:
+#
+#   python3 -I cmake/dependencies/tests/loopback_source.py \
+#     --manifest docs/dependencies.json --source <archives> --work <new dir> -- \
+#     sh -c 'cmake -S cmake/dependencies/tests -B build/dependencies ... \
+#       -DIMCE_DEPENDENCY_MANIFEST="$IMCE_LOOPBACK_MANIFEST" \
+#       -DCMAKE_TLS_CAINFO="$IMCE_LOOPBACK_CA" \
+#       -DIMCE_DEPENDENCY_TRUNCATED_MANIFEST="$IMCE_LOOPBACK_TRUNCATED" && ...'
+#
 # With -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CUDA_HOST_COMPILER=g++-14 the
 # consumer test is compiled by nvcc (CUDA build), with the CUDA toolchain of
 # the IMCE CUDA build (cmake/cuda, ADR 0002 as amended on 2027-01-01): a
@@ -18,6 +29,7 @@
 #                                       list the same libraries (A1)
 #   imce.dependencies.manifest_mutants  that check refuses each mutant
 #   imce.dependencies.cache             offline and cache behaviour (A2)
+#   imce.dependencies.loopback          the loopback source itself (with it only)
 #   imce.dependencies.tidy              clang-tidy 21 under the repository's
 #                                       .clang-tidy accepts the consumer test,
 #                                       which the IMCE presets do not compile
@@ -131,12 +143,43 @@ endif()
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 set(_check "${CMAKE_CURRENT_SOURCE_DIR}/check_manifest.py")
 set(_adr "${_root}/docs/decisions/0003-third-party-libraries.md")
+# ADR 0003 against the checked-in manifest, also when the build takes its
+# archives from a manifest copy (the loopback source below).
 add_test(NAME imce.dependencies.manifest
          COMMAND Python3::Interpreter -I "${_check}"
-                 "${_adr}" "${IMCE_DEPENDENCY_MANIFEST}")
+                 "${_adr}" "${_root}/docs/dependencies.json")
 add_test(NAME imce.dependencies.manifest_mutants
          COMMAND Python3::Interpreter -I "${_check}" --mutants
-                 "${_adr}" "${IMCE_DEPENDENCY_MANIFEST}")
+                 "${_adr}" "${_root}/docs/dependencies.json")
+
+# With the loopback source (loopback_source.py: no Internet on the test
+# host, lead decision of 2027-01-03) the configure names its manifest copy as
+# IMCE_DEPENDENCY_MANIFEST, its certificate authority as CMAKE_TLS_CAINFO
+# and its truncated manifest as IMCE_DEPENDENCY_TRUNCATED_MANIFEST; the copy
+# must carry the pins of the checked-in manifest.
+set(_loopback "")
+if(IMCE_DEPENDENCY_TRUNCATED_MANIFEST OR CMAKE_TLS_CAINFO)
+  if(NOT IMCE_DEPENDENCY_TRUNCATED_MANIFEST OR NOT CMAKE_TLS_CAINFO)
+    message(FATAL_ERROR "set both CMAKE_TLS_CAINFO and "
+                        "IMCE_DEPENDENCY_TRUNCATED_MANIFEST (loopback source), or neither")
+  endif()
+  file(READ "${IMCE_DEPENDENCY_MANIFEST}" _copy)
+  string(JSON _copy_count LENGTH "${_copy}" engine)
+  if(NOT _copy_count EQUAL _count)
+    message(FATAL_ERROR "${IMCE_DEPENDENCY_MANIFEST}: ${_copy_count} engine entries, not "
+                        "${_count} as in docs/dependencies.json")
+  endif()
+  foreach(_i RANGE ${_last})
+    string(JSON _pin GET "${_manifest}" engine ${_i} sha256)
+    string(JSON _copy_pin GET "${_copy}" engine ${_i} sha256)
+    if(NOT _pin STREQUAL _copy_pin)
+      message(FATAL_ERROR "${IMCE_DEPENDENCY_MANIFEST}: entry ${_i} is not pinned as in "
+                          "docs/dependencies.json")
+    endif()
+  endforeach()
+  set(_loopback "-DCAINFO=${CMAKE_TLS_CAINFO}"
+                "-DTRUNCATED=${IMCE_DEPENDENCY_TRUNCATED_MANIFEST}")
+endif()
 
 add_test(NAME imce.dependencies.cache
          COMMAND "${CMAKE_COMMAND}"
@@ -145,6 +188,17 @@ add_test(NAME imce.dependencies.cache
                  "-DCACHE=${IMCE_DEPENDENCY_CACHE}"
                  "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cache-checks"
                  "-DGENERATOR=${CMAKE_GENERATOR}"
-                 "-DCXX=${CMAKE_CXX_COMPILER}"
+                 "-DCXX=${CMAKE_CXX_COMPILER}" ${_loopback}
                  -P "${CMAKE_CURRENT_SOURCE_DIR}/check_cache.cmake")
 set_tests_properties(imce.dependencies.cache PROPERTIES LABELS network)
+
+# The loopback source's own guarantees: staged bytes served exactly, TLS
+# refused without its authority, a request for any other file fails the run,
+# the command's status passed on and the server stopped (check_loopback.py).
+if(_loopback)
+  add_test(NAME imce.dependencies.loopback
+           COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/check_loopback.py"
+                   "${CMAKE_CURRENT_SOURCE_DIR}/loopback_source.py"
+                   "${_root}/docs/dependencies.json" "${IMCE_DEPENDENCY_CACHE}"
+                   "${CMAKE_CURRENT_BINARY_DIR}/loopback-checks")
+endif()

@@ -4,33 +4,38 @@ context: CTX-DEPS
 acceptance: A2
 statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake builds a
   library only from the archive whose SHA-256 equals its pin in docs/dependencies.json, taken
-  from the dependency cache or downloaded into it, in a project that has not declared that
-  library with FetchContent before (an earlier declaration takes precedence under FetchContent''s
-  rules and is not detected). In the stand-alone project cmake/dependencies/tests, configured
-  with CXX g++-15, with clang++-21 and, on the remote test host, as a CUDA 12.9 build (host
-  compiler g++-14, sm_86, with the CUDA toolchain module cmake/cuda: the pinned CUDA major
-  checked and the glibc compatibility header force-included) in which nvcc compiles the consumer
-  test, each starting from an empty cache, ctest passes: imce.dependencies.consumer shows
-  that the nlohmann_json header and GoogleTest''s fetched source declare the pinned versions
-  3.12.0 and 1.18.0, read from the checked-in docs/dependencies.json, that the preprocessor
-  reports the configured compiler''s family and major version (under nvcc, those of the CUDA
-  host compiler as CMake identified it, CMAKE_CUDA_HOST_COMPILER_ID and _VERSION, not of the
-  C++ compiler), and that nvcc compiled the test file exactly in the CUDA build; imce.dependencies.cache
-  shows that an offline configure with every proxy variable pointing at a closed port takes
-  each library, by name, from the cache and downloads nothing (also when only the environment
-  names the cache), and that an empty offline cache, a tampered cached archive, a FETCHCONTENT_SOURCE_DIR_GOOGLETEST
-  override and a downloaded archive whose hash differs from the pin are refused, and in the
-  empty-cache and wrong-download cases nothing is put into the cache; in the CPU builds imce.dependencies.tidy
-  shows that clang-tidy 21 under the repository''s .clang-tidy reports nothing for the consumer
-  test, with this project''s compile commands, and imce.dependencies.tidy_mutant that it reports
-  a seeded implicit int-to-bool conversion there. The IMCE cpu-debug preset passes with g++-15
-  and with clang++-21 with cmake/dependencies present. In that configuration (the option IMCE_WITH_OPENMP
-  off, its default) the third-party libraries the layers consume are GoogleTest, which their
-  tests take through imce_dependency(GoogleTest), and nlohmann_json, which foundation.io takes
-  through imce_dependency(nlohmann_json); a library found on the system instead of fetched,
-  such as OpenMP, which foundation''s execution model 2 links under IMCE_WITH_OPENMP=ON (ADR
-  0016), is outside this claim.'
-status: verified
+  from the dependency cache or downloaded into it (https only, TLS verification on), in a
+  project that has not declared that library with FetchContent before (an earlier declaration
+  takes precedence under FetchContent''s rules and is not detected). The remote test host has
+  no Internet access, so the stand-alone project runs there against a loopback HTTPS source
+  (lead decision of 2027-01-03), cmake/dependencies/tests/loopback_source.py, a test harness
+  only (the module is unchanged): it serves, over HTTPS on 127.0.0.1 with a certificate
+  authority made for the run, exactly the archives the checked-in manifest pins, taken from
+  the runner''s dependency cache, and a copy of the first without its last byte; the configure
+  takes a manifest copy whose urls point at it and whose pins are those of
+  docs/dependencies.json (a copy with other pins or another number of entries is refused).
+  Which record shows what:
+
+
+  | Record | Shows |
+
+  | --- | --- |
+
+  | the stand-alone project cmake/dependencies/tests on the remote test host with the loopback source, configured from an empty cache with CXX g++-15, with clang++-21 and as a CUDA 12.9 build in toolkit mode (no GPU visible; host compiler g++-14, sm_86, with the CUDA toolchain module cmake/cuda: the pinned CUDA major checked and the glibc compatibility header force-included) in which nvcc compiles the consumer test | ctest passes: imce.dependencies.consumer shows that the nlohmann_json header and GoogleTest''s fetched source declare the pinned versions 3.12.0 and 1.18.0, read from the checked-in docs/dependencies.json, that the preprocessor reports the configured compiler''s family and major version (under nvcc, those of the CUDA host compiler as CMake identified it, CMAKE_CUDA_HOST_COMPILER_ID and _VERSION, not of the C++ compiler), and that nvcc compiled the test file exactly in the CUDA build; imce.dependencies.cache shows that an offline configure with every proxy variable pointing at a closed port takes each library, by name, from the cache and downloads nothing (also when only the environment names the cache), that an empty offline cache, a tampered cached archive, a FETCHCONTENT_SOURCE_DIR_GOOGLETEST override, an archive downloaded from the loopback source whose hash differs from the pin (wrong_pin) and the truncated copy (truncated) are refused, that a download from the loopback source without its authority is refused by TLS verification (no_ca), and that in the empty-cache and the three download cases nothing is put into the cache; imce.dependencies.loopback shows that the source serves the staged files byte for byte, is refused without its authority, fails the run on a request for any other file (404) and passes on the command''s status with the server stopped; in the CPU builds imce.dependencies.tidy shows that clang-tidy 21 under the repository''s .clang-tidy reports nothing for the consumer test, with this project''s compile commands, and imce.dependencies.tidy_mutant that it reports a seeded implicit int-to-bool conversion there |
+
+  | the IMCE cpu-debug preset on the remote test host with g++-15 and with clang++-21 | it passes with cmake/dependencies present (the archives taken from the dependency cache the runner installs) |
+
+  | a dispatched run of the build workflow on GitHub, recorded for CTX-DEPS | each CPU job (gcc-debug, gcc-release, clang-debug, clang-release) configures from an empty cache, downloads the pinned GitHub release URLs of docs/dependencies.json through imce_dependency, and its build step''s reconfigure reports each library as the cached archive with its pinned SHA-256 |
+
+
+  Not shown: that the stand-alone project downloads from GitHub itself, and that the CUDA
+  build downloads from GitHub. In the configuration of the IMCE presets (the option
+  IMCE_WITH_OPENMP off, its default) the third-party libraries the layers consume are
+  GoogleTest, which their tests take through imce_dependency(GoogleTest), and nlohmann_json,
+  which foundation.io takes through imce_dependency(nlohmann_json); a library found on the
+  system instead of fetched, such as OpenMP, which foundation''s execution model 2 links under
+  IMCE_WITH_OPENMP=ON (ADR 0016), is outside this claim.'
+status: proposed
 inputs:
 - cmake/cuda
 - cmake/dependencies
