@@ -3,3 +3,4 @@
 {"commit": "be2fd7b1b670380b1ef38fe53ac9e2172f748be7", "context": "CTX-F-CORE", "event": "reopen-reason", "note": "M1 layer-end change (ctx/repair-2027-01-01-m1-layer-end): its claims are stale on this branch's content (scopes A-H of the lead brief); re-verification on the remote test host.", "time": "2027-01-01T13:07:59+00:00"}
 {"commit": "8637a651d1a699300f1fcb30a9754779c6316acd", "context": "CTX-F-CORE", "event": "evidence:pass", "note": "EVD-FCORE-DEBUG-GCC-11 test by claude", "time": "2027-01-02T19:31:44+00:00"}
 {"commit": "4c2efff1f43aaa31538e110aaa1725286f6dd630", "context": "CTX-F-CORE", "event": "evidence:pass", "note": "EVD-FCORE-DEBUG-CLANG-11 test by claude", "time": "2027-01-02T19:43:23+00:00"}
+{"commit": "6b289ba0e3774c362f4b8ea3cfe41fe022757c25", "context": "CTX-F-CORE", "event": "evidence:pass", "note": "EVD-FCORE-RELEASE-GCC-11 test by claude", "time": "2027-01-02T19:45:45+00:00"}
